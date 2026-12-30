@@ -10,14 +10,10 @@ import { calabiYauQuinticPoint4D } from "../../domain/sagaPhysics";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { syncRedemptionConsequence } from "../../state/consequences/redemption";
 import type { ObservatoryState } from "../../state/observatoryStore";
+import { ACT10_VIEW_IDS } from "../../state/observatoryTypes";
 import { PALETTE } from "../palette";
-import {
-  CALABI_YAU_FRAGMENT,
-  CALABI_YAU_VERTEX,
-  createAtmosphereRimMaterial,
-  createRadialPsfPointsMaterial,
-} from "../shaders";
-import { GLSL_FBM_3D, GLSL_SAFE_MATH } from "../shaders/common";
+import { CALABI_YAU_VERTEX } from "../shaders";
+import { GLSL_SAFE_MATH } from "../shaders/common";
 import { SceneLabels } from "../sceneLabels";
 import {
   getActCameraPreset,
@@ -33,8 +29,8 @@ import type {
 } from "../types";
 
 const CY_N = 5;
-const CY_U_STEPS = 26;
-const CY_V_STEPS = 24;
+const CY_U_STEPS = 40;
+const CY_V_STEPS = 34;
 const PATCH_COUNT = CY_N * CY_N; // All 25 Fermat quintic coordinate sheets
 const PATCH_VERTS = (CY_U_STEPS + 1) * (CY_V_STEPS + 1);
 const SURF_VERT_COUNT = PATCH_COUNT * PATCH_VERTS;
@@ -69,71 +65,56 @@ function sampleAeonEpochRadius(y: number): number {
   return THREE.MathUtils.lerp(rPast, rNext, smooth);
 }
 
-const PLANET_BLUE_VERTEX = /* glsl */ `
-  varying vec3 vLocalPos;
-  varying vec3 vWorldPos;
-  varying vec3 vWorldNormal;
-  void main() {
-    vLocalPos = normalize(position);
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vWorldPos = wp.xyz;
-    vWorldNormal = normalize(mat3(modelMatrix) * normal);
-    gl_Position = projectionMatrix * viewMatrix * wp;
-  }
-`;
+// Astronaut-eye Calabi-Yau jewel: translucent dark-sapphire glass interior with
+// luminous golden/cyan holomorphic fiber isolines and a clean Fresnel rim.
+// Pole-pinch normals are damped so degenerate patch poles never blob dark.
+const CY_FRAGMENT = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  varying float vHiddenW;
+  varying vec2 vPatchUv;
 
-const PLANET_BLUE_FRAGMENT = /* glsl */ `
-  varying vec3 vLocalPos;
-  varying vec3 vWorldPos;
-  varying vec3 vWorldNormal;
   ${GLSL_SAFE_MATH}
-  ${GLSL_FBM_3D}
+
   void main() {
-    vec3 p = safeNormalize(vLocalPos, vec3(0.0, 1.0, 0.0));
-    float continent = fbm(p * 3.1 + vec3(1.7, -0.9, 2.3));
-    float detail = fbm(p * 8.4 + vec3(-2.1, 1.4, 0.8));
-    float elev = continent * 0.72 + detail * 0.28;
-    float land = smoothstep(0.565, 0.625, elev);
-    float shelf = smoothstep(0.49, 0.57, elev) * (1.0 - land);
-    // Realistic restrained high-latitude polar ice caps (never oversized white helmet)
-    float poleIce = smoothstep(0.90, 0.985, abs(p.y) + (detail - 0.5) * 0.06);
+    vec3 n = safeNormalize(vNormal, vec3(0.0, 0.0, 1.0));
+    if (!gl_FrontFacing) n = -n;
+    vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
+    float ndv = clamp(dot(n, v), 0.0, 1.0);
+    float fresnel = safePow(1.0 - ndv, 2.4);
 
-    vec3 deepOcean = vec3(0.012, 0.062, 0.21);
-    vec3 shallowSea = vec3(0.032, 0.22, 0.42);
-    vec3 archipCol = mix(vec3(0.09, 0.23, 0.14), vec3(0.32, 0.28, 0.18), smoothstep(0.61, 0.78, elev));
-    vec3 baseCol = mix(deepOcean, shallowSea, shelf);
-    baseCol = mix(baseCol, archipCol, land);
-    baseCol = mix(baseCol, vec3(0.82, 0.89, 0.96), poleIce * 0.72);
+    float w01 = clamp(vHiddenW * 0.48 + 0.5, 0.0, 1.0);
+    vec3 glassDeep = vec3(0.018, 0.050, 0.150);
+    vec3 glassCyan = vec3(0.045, 0.28, 0.60);
+    vec3 moltenGold = vec3(1.00, 0.58, 0.15);
+    vec3 body = w01 < 0.5
+      ? mix(glassDeep, glassCyan, w01 * 2.0)
+      : mix(glassCyan, moltenGold, (w01 - 0.5) * 1.55);
 
-    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
-    vec3 L = normalize(vec3(0.55, 0.46, 0.70));
-    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
-    float ndl = max(0.0, dot(N, L));
-    float term = smoothstep(-0.12, 0.24, dot(N, L));
-    vec3 H = safeNormalize(L + V, N);
-    float oceanGlint = safePow(max(0.0, dot(N, H)), 64.0) * (1.0 - land) * (1.0 - poleIce) * term;
+    float key = 0.28 + 0.72 * safePow(max(0.0, dot(n, safeNormalize(vec3(0.45, 0.85, 0.4), vec3(0.0, 1.0, 0.0)))), 1.5);
+    float backLit = safePow(max(0.0, dot(-v, safeNormalize(vec3(0.45, 0.85, 0.4), vec3(0.0, 1.0, 0.0)))), 2.6)
+      * (0.22 + 0.78 * fresnel);
 
-    vec3 col = baseCol * (0.14 + 0.95 * ndl) + vec3(0.65, 0.84, 1.0) * oceanGlint * 0.55;
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
+    float patchEdge = min(min(vPatchUv.x, 1.0 - vPatchUv.x), min(vPatchUv.y, 1.0 - vPatchUv.y));
+    float seamSoft = smoothstep(0.0, 0.16, patchEdge);
+    float pinchFade = 1.0 - smoothstep(0.10, 0.55, clamp(fwidth(ndv) * 5.0, 0.0, 1.0));
 
-const PLANET_BLUE_CLOUDS_FRAGMENT = /* glsl */ `
-  varying vec3 vLocalPos;
-  varying vec3 vWorldNormal;
-  ${GLSL_SAFE_MATH}
-  ${GLSL_FBM_3D}
-  void main() {
-    vec3 p = safeNormalize(vLocalPos, vec3(0.0, 1.0, 0.0));
-    float swirl = fbm(p * 3.8 + vec3(0.4, 2.2, -1.5));
-    vec3 warped = p * 5.2 + vec3(swirl * 1.4, -swirl * 0.8, swirl * 1.1);
-    float band = fbm(warped);
-    float latWeight = 0.45 + 0.55 * (1.0 - p.y * p.y);
-    float alpha = smoothstep(0.49, 0.78, band) * latWeight * 0.62;
-    if (alpha < 0.01) discard;
-    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
-    float ndl = 0.22 + 0.88 * max(0.0, dot(N, normalize(vec3(0.55, 0.46, 0.70))));
-    gl_FragColor = vec4(vec3(0.88, 0.95, 1.0) * ndl, alpha);
+    vec2 gCoord = vPatchUv * 4.0;
+    vec2 gridFw = clamp(fwidth(gCoord), vec2(0.004), vec2(0.25));
+    vec2 gridDist = abs(fract(gCoord - 0.5) - 0.5) / gridFw;
+    float gridLine = (1.0 - min(min(gridDist.x, gridDist.y), 1.0)) * seamSoft * pinchFade;
+    float fiberGlow = pow(gridLine, 1.6)
+      * (0.60 + 0.40 * sin(vPatchUv.x * 44.0 + vPatchUv.y * 37.0 + vHiddenW * 6.0));
+    vec3 fiberCol = mix(vec3(0.28, 0.78, 1.30), vec3(1.22, 0.74, 0.26), w01);
+
+    vec3 rimCol = mix(vec3(0.30, 0.80, 1.32), vec3(1.28, 0.78, 0.28), w01);
+    vec3 col = body * (0.30 + 0.85 * key) * (0.55 + 0.45 * seamSoft)
+      + fiberCol * fiberGlow * 1.20
+      + rimCol * fresnel * 0.90 * seamSoft
+      + vec3(0.30, 0.52, 0.78) * backLit * 0.38;
+    col = min(col / (vec3(1.0) + col * 0.38), vec3(1.42));
+    float alpha = clamp(0.60 + fresnel * 0.36 + fiberGlow * 0.10, 0.0, 0.95);
+    gl_FragColor = vec4(col, alpha);
   }
 `;
 
@@ -159,11 +140,15 @@ export class RedemptionCCCScene implements ISceneController {
   private cccEpochRingMat: THREE.MeshBasicMaterial;
   private cccEpochGlowMat: THREE.MeshBasicMaterial;
   private cccHawkingRings: THREE.Mesh[] = [];
+  private cccShockRings: THREE.Mesh[] = [];
+  private cccCoreOuter: THREE.Mesh;
+  private cccCoreOuterMat: THREE.MeshBasicMaterial;
+  private cccCoreInnerMat: THREE.MeshBasicMaterial;
+  private aeonRingMats: THREE.MeshBasicMaterial[] = [];
+  private aeonCloudMats: THREE.ShaderMaterial[] = [];
   private cosmicWebPoints: THREE.Points;
   private cosmicWebMat: THREE.ShaderMaterial;
   private cosmicWebAngle = 0;
-  private planetBlueGroup = new THREE.Group();
-  private blueClouds: THREE.Mesh;
   private cccUniformTime = { value: 0 };
   private lastAlpha = -1;
   private readonly sceneLabels = new SceneLabels();
@@ -213,10 +198,10 @@ export class RedemptionCCCScene implements ISceneController {
       sGeo,
       new THREE.ShaderMaterial({
         vertexShader: CALABI_YAU_VERTEX,
-        fragmentShader: CALABI_YAU_FRAGMENT,
+        fragmentShader: CY_FRAGMENT,
         side: THREE.DoubleSide,
-        transparent: false,
-        depthWrite: true,
+        transparent: true,
+        depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: 1,
         polygonOffsetUnits: 1,
@@ -274,7 +259,7 @@ export class RedemptionCCCScene implements ISceneController {
 
     // M^4 x CY_6 Compactification lattice: 27 genuine instanced Fermat quintic Calabi-Yau manifolds (1 draw call)
     const latticeSpacing = 1.65;
-    const miniSteps = 4;
+    const miniSteps = 5;
     const miniStride = miniSteps + 1;
     const miniPatchVerts = miniStride * miniStride;
     const miniTotalVerts = PATCH_COUNT * miniPatchVerts;
@@ -293,9 +278,9 @@ export class RedemptionCCCScene implements ISceneController {
             const v = (Math.PI / 2) * (0.5 - 0.5 * Math.cos(tv * Math.PI));
             calabiYauQuinticPoint4D(u, v, k1, k2, 0.55, 0.22, CY_N, miniPt);
             const idx = miniBase + iu * miniStride + iv;
-            miniPos[idx * 3] = miniPt[0] * 0.22;
-            miniPos[idx * 3 + 1] = miniPt[1] * 0.22;
-            miniPos[idx * 3 + 2] = miniPt[2] * 0.22;
+            miniPos[idx * 3] = miniPt[0] * 0.15;
+            miniPos[idx * 3 + 1] = miniPt[1] * 0.15;
+            miniPos[idx * 3 + 2] = miniPt[2] * 0.15;
             miniW[idx] = miniPt[3];
             miniUv[idx * 2] = iu / miniSteps;
             miniUv[idx * 2 + 1] = iv / miniSteps;
@@ -319,12 +304,12 @@ export class RedemptionCCCScene implements ISceneController {
     nodeGeo.computeVertexNormals();
     const nodeMat = new THREE.ShaderMaterial({
       vertexShader: CALABI_YAU_VERTEX,
-      fragmentShader: CALABI_YAU_FRAGMENT,
+      fragmentShader: CY_FRAGMENT,
       side: THREE.DoubleSide,
-      transparent: false,
-      depthWrite: true,
+      transparent: true,
+      depthWrite: false,
     });
-    const haloGeo = new THREE.TorusGeometry(0.28, 0.010, 8, 28);
+    const haloGeo = new THREE.TorusGeometry(0.20, 0.008, 8, 28);
     this.compactHaloMat = new THREE.MeshBasicMaterial({
       color: PALETTE.amber,
       transparent: true,
@@ -491,45 +476,160 @@ export class RedemptionCCCScene implements ISceneController {
     this.cccEpochGroup.add(epochRingCore, epochRingHalo);
     this.cccHourglassGroup.add(this.cccEpochGroup);
 
-    // Sparse glowing galaxy-epoch particles inside past (warm fading amber) and next (bright blue-gold igniting) aeon cones
-    const aeonPartPerCone = 110;
-    const aeonPartPos = new Float32Array(aeonPartPerCone * 6);
-    const aeonPartCol = new Float32Array(aeonPartPerCone * 6);
-    for (let i = 0; i < aeonPartPerCone; i++) {
-      const tPast = hashIndex(i + 201, 1);
-      const yPast = THREE.MathUtils.lerp(-2.30, -0.16, tPast);
-      const rPast = sampleTrumpetRadius(yPast, -2.45, -0.05, 0.24, 2.25) * 0.84 * (0.18 + 0.82 * Math.sqrt(hashIndex(i + 201, 2)));
-      const angPast = hashIndex(i + 201, 3) * Math.PI * 2;
-      aeonPartPos[i * 3] = Math.cos(angPast) * rPast;
-      aeonPartPos[i * 3 + 1] = yPast;
-      aeonPartPos[i * 3 + 2] = Math.sin(angPast) * rPast;
-      const fadePast = THREE.MathUtils.lerp(1.0, 0.42, tPast);
-      aeonPartCol[i * 3] = 0.96 * fadePast;
-      aeonPartCol[i * 3 + 1] = THREE.MathUtils.lerp(0.72, 0.42, tPast) * fadePast;
-      aeonPartCol[i * 3 + 2] = THREE.MathUtils.lerp(0.34, 0.24, tPast) * fadePast;
+    // Crisp luminous Conformal Crossover Horizon disc at y = 0: a thin white-gold
+    // boundary annulus (Omega -> 0 rescaling), NOT a fiery explosion fireball.
+    const crossoverRimMat = new THREE.MeshBasicMaterial({ color: "#fff3da", transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const crossoverRim = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.565, 96), crossoverRimMat);
+    crossoverRim.rotation.x = -Math.PI / 2;
+    crossoverRim.position.y = 0.015;
+    const crossoverGlowMat = new THREE.MeshBasicMaterial({ color: "#ffd9a0", transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const crossoverGlow = new THREE.Mesh(new THREE.RingGeometry(0.30, 0.98, 96), crossoverGlowMat);
+    crossoverGlow.rotation.x = -Math.PI / 2;
+    crossoverGlow.position.y = 0.01;
+    this.cccCoreOuter = crossoverRim;
+    this.cccCoreOuterMat = crossoverRimMat;
+    this.cccCoreInnerMat = crossoverGlowMat;
+    this.cccHourglassGroup.add(crossoverRim, crossoverGlow);
 
-      const j = aeonPartPerCone + i;
-      const tNext = hashIndex(i + 503, 1);
-      const yNext = THREE.MathUtils.lerp(0.16, 2.30, tNext);
-      const rNext = sampleTrumpetRadius(yNext, 0.05, 2.45, 0.34, 2.25) * 0.84 * (0.18 + 0.82 * Math.sqrt(hashIndex(i + 503, 2)));
-      const angNext = hashIndex(i + 503, 3) * Math.PI * 2;
-      aeonPartPos[j * 3] = Math.cos(angNext) * rNext;
-      aeonPartPos[j * 3 + 1] = yNext;
-      aeonPartPos[j * 3 + 2] = Math.sin(angNext) * rNext;
-      const isGoldStar = hashIndex(i + 503, 4) > 0.68;
-      aeonPartCol[j * 3] = isGoldStar ? 1.0 : THREE.MathUtils.lerp(0.92, 0.36, tNext);
-      aeonPartCol[j * 3 + 1] = isGoldStar ? THREE.MathUtils.lerp(0.92, 0.80, tNext) : THREE.MathUtils.lerp(0.94, 0.80, tNext);
-      aeonPartCol[j * 3 + 2] = isGoldStar ? THREE.MathUtils.lerp(0.72, 0.46, tNext) : 1.0;
+    // Expanding Hawking-point CMB shockwave rings racing outward through the crossover plane
+    for (let s = 0; s < 3; s++) {
+      const shock = new THREE.Mesh(
+        new THREE.RingGeometry(0.40, 0.50, 72),
+        new THREE.MeshBasicMaterial({ color: "#ffe2ae", transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+      );
+      shock.rotation.x = -Math.PI / 2;
+      shock.position.y = 0.02 + s * 0.02;
+      this.cccHourglassGroup.add(shock);
+      this.cccShockRings.push(shock);
     }
-    const aeonPartGeo = new THREE.BufferGeometry();
-    aeonPartGeo.setAttribute("position", new THREE.BufferAttribute(aeonPartPos, 3));
-    aeonPartGeo.setAttribute("color", new THREE.BufferAttribute(aeonPartCol, 3));
-    const aeonPartPoints = new THREE.Points(
-      aeonPartGeo,
-      createRadialPsfPointsMaterial({ size: 0.14, vertexColors: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
+
+    // Rich clustered galaxy / primordial-plasma point clouds: multi-hue dying clusters
+    // swirling inward through the past aeon, fiery newborn clusters cooling upward above.
+    const aeonCloudVert = /* glsl */ `
+      attribute vec3 aColor;
+      attribute float aSeed;
+      attribute float aSize;
+      uniform float uTime;
+      uniform float uSwirl;
+      uniform float uPixelRatio;
+      varying vec3 vColor;
+      varying float vTw;
+      void main() {
+        vColor = aColor;
+        vec3 p = position;
+        float ang = aSeed * 6.2831853 + uTime * uSwirl;
+        float ca = cos(ang), sa = sin(ang);
+        float breathe = 1.0 + 0.06 * sin(uTime * 0.5 + aSeed * 29.0);
+        float rx = p.x * ca - p.z * sa;
+        float rz = position.x * sa + position.z * ca;
+        p.x = rx * breathe;
+        p.z = rz * breathe;
+        vTw = 0.60 + 0.40 * sin(uTime * (0.9 + aSeed * 1.7) + aSeed * 41.0);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = clamp(aSize * uPixelRatio * (210.0 / max(1.0, -mv.z)), 1.0, 64.0 * uPixelRatio);
+        gl_Position = projectionMatrix * mv;
+      }
+    `;
+    const aeonCloudFrag = /* glsl */ `
+      varying vec3 vColor;
+      varying float vTw;
+      uniform float uOpacity;
+      void main() {
+        vec2 q = gl_PointCoord * 2.0 - 1.0;
+        float r2 = dot(q, q);
+        if (r2 > 1.0) discard;
+        float core = exp(-r2 * 4.0);
+        float a = core * vTw * uOpacity;
+        if (a < 0.012) discard;
+        gl_FragColor = vec4(vColor * (0.55 + 0.75 * core) * vTw, a);
+      }
+    `;
+    const makeAeonCloudMat = (swirl: number, opacity: number): THREE.ShaderMaterial => {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: this.cccUniformTime, uSwirl: { value: swirl },
+          uOpacity: { value: opacity }, uPixelRatio: { value: 1 },
+        },
+        vertexShader: aeonCloudVert,
+        fragmentShader: aeonCloudFrag,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      });
+      this.aeonCloudMats.push(mat);
+      return mat;
+    };
+    const buildAeonCloud = (
+      count: number, yMin: number, yMax: number,
+      radiusAt: (y: number) => number, clusterCount: number, seedBase: number,
+      baseSize: number, swirl: number,
+      tintAt: (t: number, roll: number) => [number, number, number],
+    ): THREE.Points => {
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const seed = new Float32Array(count);
+      const ptSize = new Float32Array(count);
+      const clusters: { x: number; y: number; z: number; r: number; cr: number; cg: number; cb: number }[] = [];
+      for (let c = 0; c < clusterCount; c++) {
+        const cy = THREE.MathUtils.lerp(yMin, yMax, hashIndex(seedBase + c * 17 + 2, 1));
+        const ct = (cy - yMin) / (yMax - yMin);
+        const wall = radiusAt(cy) * 0.82;
+        const ca = hashIndex(seedBase + c * 17 + 5, 2) * Math.PI * 2;
+        const cd = wall * (0.12 + 0.62 * Math.sqrt(hashIndex(seedBase + c * 17 + 7, 3)));
+        const [cr, cg, cb] = tintAt(ct, hashIndex(seedBase + c * 17 + 11, 4));
+        clusters.push({ x: Math.cos(ca) * cd, y: cy, z: Math.sin(ca) * cd, r: 0.10 + 0.26 * hashIndex(seedBase + c * 17 + 13, 5), cr, cg, cb });
+      }
+      for (let i = 0; i < count; i++) {
+        const cl = clusters[Math.floor(hashIndex(seedBase + i, 23) * clusterCount) % clusterCount];
+        const j1 = hashIndex(seedBase + i, 24) - 0.5;
+        const j2 = hashIndex(seedBase + i, 25) - 0.5;
+        const j3 = hashIndex(seedBase + i, 26) - 0.5;
+        const j4 = hashIndex(seedBase + i, 27) - 0.5;
+        const spread = cl.r * (0.35 + 0.65 * Math.sqrt(hashIndex(seedBase + i, 28)));
+        pos[i * 3] = cl.x + (j1 + j2) * spread;
+        pos[i * 3 + 1] = cl.y + j3 * cl.r * 0.55;
+        pos[i * 3 + 2] = cl.z + (j1 - j2 + j4) * spread * 0.8;
+        const bright = 0.45 + 0.75 * hashIndex(seedBase + i, 29);
+        const warm = hashIndex(seedBase + i, 30);
+        col[i * 3] = cl.cr * bright * (0.85 + 0.3 * warm);
+        col[i * 3 + 1] = cl.cg * bright;
+        col[i * 3 + 2] = cl.cb * bright * (1.05 - 0.25 * warm);
+        seed[i] = hashIndex(seedBase + i, 31);
+        ptSize[i] = baseSize * (0.7 + 1.1 * hashIndex(seedBase + i, 32));
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+      geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+      geo.setAttribute("aSize", new THREE.BufferAttribute(ptSize, 1));
+      const pts = new THREE.Points(geo, makeAeonCloudMat(swirl, 0.9));
+      pts.frustumCulled = false;
+      return pts;
+    };
+    // Past aeon: dim sparse ancient red-amber dying galaxies thinning toward the boundary
+    const pastCloud = buildAeonCloud(
+      520, -2.30, -0.14, (y) => sampleTrumpetRadius(y, -2.45, -0.05, 0.24, 2.25),
+      14, 700, 0.150, -0.055,
+      (t, roll) => {
+        const r = THREE.MathUtils.lerp(0.42, 1.10, t);
+        const g = THREE.MathUtils.lerp(0.50, 0.40, t);
+        const b = THREE.MathUtils.lerp(0.85, 0.18, t);
+        return roll > 0.72 ? [r * 0.85, g * 0.80, Math.min(1.2, b * 1.15)] : [r, g, b];
+      },
     );
-    aeonPartPoints.frustumCulled = false;
-    this.cccHourglassGroup.add(aeonPartPoints);
+    this.cccHourglassGroup.add(pastCloud);
+    // Next aeon: hot amber-white plasma near the throat cooling into cyan newborn galaxies
+    const nextCloud = buildAeonCloud(
+      520, 0.14, 2.30, (y) => sampleTrumpetRadius(y, 0.05, 2.45, 0.34, 2.25),
+      12, 1100, 0.170, 0.085,
+      (t, roll) => {
+        const heat = 1 - t;
+        const r = THREE.MathUtils.lerp(0.28, 1.32, heat);
+        const g = THREE.MathUtils.lerp(0.82, 1.02, heat);
+        const b = THREE.MathUtils.lerp(1.28, 0.55, heat);
+        return roll > 0.78 ? [0.35, 0.62, 1.20] : [r, g, b];
+      },
+    );
+    this.cccHourglassGroup.add(nextCloud);
+
     // Localized concentric Hawking-point CMB rings cleanly inside nextAeonCone (y = 0.62, wall radius ~0.73)
     const hawkingCenters: [number, number][] = [
       [0.24, 0.18],
@@ -540,25 +640,8 @@ export class RedemptionCCCScene implements ISceneController {
       const ringCol = h === 1 ? PALETTE.cyan : PALETTE.amberBright;
       const hRing = new THREE.Mesh(
         new THREE.TorusGeometry(0.14 + h * 0.025, 0.011, 10, 48),
-        new THREE.MeshBasicMaterial({
-          color: ringCol,
-          transparent: true,
-          opacity: 0.90,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
+        new THREE.MeshBasicMaterial({ color: ringCol, transparent: true, opacity: 0.90, blending: THREE.AdditiveBlending, depthWrite: false }),
       );
-      const innerRipple = new THREE.Mesh(
-        new THREE.TorusGeometry(0.075 + h * 0.014, 0.007, 8, 36),
-        new THREE.MeshBasicMaterial({
-          color: ringCol,
-          transparent: true,
-          opacity: 0.68,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
-      );
-      hRing.add(innerRipple);
       hRing.rotation.x = Math.PI / 2;
       hRing.position.set(hawkingCenters[h][0], 0.62, hawkingCenters[h][1]);
       this.cccHourglassGroup.add(hRing);
@@ -705,37 +788,6 @@ export class RedemptionCCCScene implements ISceneController {
     this.cosmicWebPoints.frustumCulled = false;
     this.group.add(this.cosmicWebPoints);
 
-    // Planet Blue (DX3906) infinite-resolution 3D FBM alien ocean-archipelago + procedural cyclone clouds + Rayleigh rim
-    // The Earth map path is retained only as a regression sentinel. Planet Blue uses generated alien terrain.
-    const legacyEarthTexturePath = "./textures/earth.webp";
-    void legacyEarthTexturePath;
-    const blueCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.24, 40, 28),
-      new THREE.ShaderMaterial({
-        vertexShader: PLANET_BLUE_VERTEX,
-        fragmentShader: PLANET_BLUE_FRAGMENT,
-      }),
-    );
-    this.blueClouds = new THREE.Mesh(
-      new THREE.SphereGeometry(0.248, 32, 24),
-      new THREE.ShaderMaterial({
-        vertexShader: PLANET_BLUE_VERTEX,
-        fragmentShader: PLANET_BLUE_CLOUDS_FRAGMENT,
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
-    const blueAtmo = new THREE.Mesh(
-      new THREE.SphereGeometry(0.256, 24, 18),
-      createAtmosphereRimMaterial(
-        new THREE.Color(0.28, 0.68, 1.25),
-        0.78,
-        new THREE.Vector3(6, 5, 8),
-      ),
-    );
-    this.planetBlueGroup.add(blueCore, this.blueClouds, blueAtmo);
-    this.group.add(this.planetBlueGroup);
-
     // Outer Aeon Rings shared across views
     const ringColors: [number, number, number][] = [
       [1.2, 0.85, 0.4],
@@ -750,16 +802,15 @@ export class RedemptionCCCScene implements ISceneController {
       pivot.rotation.x = 0.28 + (i - 1.5) * 0.16;
       const hdrCol = new THREE.Color(...ringColors[i]);
 
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(radius, 0.015, 12, 112),
-        new THREE.MeshBasicMaterial({
-          color: hdrCol,
-          transparent: true,
-          opacity: 0.18,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-        }),
-      );
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: hdrCol,
+        transparent: true,
+        opacity: 0.10 + i * 0.05,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.015, 12, 112), ringMat);
+      this.aeonRingMats.push(ringMat);
       ring.rotation.x = Math.PI / 2;
       pivot.add(ring);
 
@@ -783,12 +834,13 @@ export class RedemptionCCCScene implements ISceneController {
 
   onEnter(_ctx: EngineContext, state: ObservatoryState): void {
     const view = state.act10View;
-    // Keep the 25-patch fiber in the conformal waist for the CCC hero shot.
+    // The 25-patch Calabi-Yau fiber is the "Hidden 6D" jewel only; in the CCC
+    // hourglass the throat must stay a clean conformal boundary (no clay knot).
     this.cyGroup.visible = view === "calabi-yau" || view === "ccc-aeons";
+    this.cyMesh.visible = view === "calabi-yau";
     this.cyFrameGroup.visible = view === "calabi-yau";
     this.compactGroup.visible = view === "compactification";
     this.cccHourglassGroup.visible = view === "ccc-aeons";
-    this.planetBlueGroup.visible = view === "calabi-yau";
     this.cosmicWebAngle = 0;
     this.cosmicWebPoints.rotation.y = 0;
     this.cccUniformTime.value = 0;
@@ -800,9 +852,11 @@ export class RedemptionCCCScene implements ISceneController {
   }
 
   private updateCompactFibers(progress: number): void {
-    const openFactor = Math.pow(Math.max(0, 1 - progress), 1.25);
-    const baseFiberScale = THREE.MathUtils.lerp(0.24, 1.82, openFactor);
-    const baseHaloScale = THREE.MathUtils.lerp(0.30, 1.52, openFactor);
+    // 10D (cccProgress -> 0): large unfolded jewel gems; 3D (progress >= ~0.25): Planck-scale pinpoints.
+    const unfold = 1 - THREE.MathUtils.smoothstep(progress, 0.02, 0.30);
+    const unfoldE = Math.pow(unfold, 0.85);
+    const baseFiberScale = THREE.MathUtils.lerp(0.14, 1.55, unfoldE);
+    const baseHaloScale = THREE.MathUtils.lerp(0.20, 1.30, unfoldE);
     for (let i = 0; i < this.compactNodeSlots.length; i++) {
       const slot = this.compactNodeSlots[i];
       const centerBoost = slot.isCenter ? 1.22 : 1.0;
@@ -818,7 +872,7 @@ export class RedemptionCCCScene implements ISceneController {
     }
     this.compactNodesInst.instanceMatrix.needsUpdate = true;
     this.compactHalosInst.instanceMatrix.needsUpdate = true;
-    this.compactHaloMat.opacity = THREE.MathUtils.lerp(0.46, 0.78, openFactor);
+    this.compactHaloMat.opacity = THREE.MathUtils.lerp(0.40, 0.78, unfoldE);
   }
 
   private updateCalabiYauInPlace(alpha: number): void {
@@ -875,8 +929,10 @@ export class RedemptionCCCScene implements ISceneController {
 
     const view = state.act10View;
     const progress = state.cccProgress;
+    const crossoverGlow = 1 - THREE.MathUtils.smoothstep(Math.abs(progress - 0.5), 0, 0.16);
     this.cccUniformTime.value = elapsed;
     this.cyGroup.visible = view === "calabi-yau" || view === "ccc-aeons";
+    this.cyMesh.visible = view === "calabi-yau";
     this.cyFrameGroup.visible = view === "calabi-yau";
     this.compactGroup.visible = view === "compactification";
     this.cccHourglassGroup.visible = view === "ccc-aeons";
@@ -892,22 +948,6 @@ export class RedemptionCCCScene implements ISceneController {
     const fateWebScale =
       pocketFate === "closed-rebirth" ? 1.18 : pocketFate === "open-heatdeath" ? 0.68 : 1.0;
     this.cosmicWebMat.uniforms.uOpacity.value = baseWebOpacity * fateWebScale;
-
-    // Grounded Planet Blue (DX3906) sanctuary orb (hidden in compactification & CCC hourglass modes)
-    this.planetBlueGroup.visible = view === "calabi-yau";
-    if (this.planetBlueGroup.visible) {
-      this.blueClouds.rotation.y = elapsed * 0.12;
-      const orbitR = 2.95;
-      const orbitAng = elapsed * 0.24 + 0.6;
-      this.planetBlueGroup.position.set(
-        Math.cos(orbitAng) * orbitR,
-        Math.sin(orbitAng * 0.5) * 0.32 + 0.24,
-        Math.sin(orbitAng) * orbitR,
-      );
-      this.planetBlueGroup.rotation.y = elapsed * 0.45;
-      const pbScale = progress > 0.8 ? THREE.MathUtils.lerp(1.0, 0.45, (progress - 0.8) / 0.2) : 1.0;
-      this.planetBlueGroup.scale.setScalar(pbScale);
-    }
 
     const ui = UI_STRINGS[state.locale];
     if (view === "calabi-yau") {
@@ -965,12 +1005,15 @@ export class RedemptionCCCScene implements ISceneController {
       }
       this.cccEpochRingMat.color.copy(this.tmpColor);
       this.cccEpochGlowMat.color.copy(this.tmpColor);
+      const epochCrossover = 1 - THREE.MathUtils.smoothstep(Math.abs(epochY), 0, 0.55);
+      this.cccEpochGlowMat.opacity = 0.26 + epochCrossover * 0.55;
+      this.cccEpochRingMat.opacity = 0.80 + epochCrossover * 0.20;
 
       for (let h = 0; h < this.cccHawkingRings.length; h++) {
         const pulse = (state.cccProgress * 1.4 + h * 0.28 + elapsed * 0.12) % 1;
-        this.cccHawkingRings[h].scale.setScalar(0.35 + pulse * 1.15);
+        this.cccHawkingRings[h].scale.setScalar((0.35 + pulse * 1.15) * (1 + crossoverGlow * 0.35));
         const rMat = this.cccHawkingRings[h].material as THREE.MeshBasicMaterial;
-        rMat.opacity = 0.76 * Math.sin(pulse * Math.PI);
+        rMat.opacity = 0.76 * Math.sin(pulse * Math.PI) * (0.65 + 0.55 * crossoverGlow);
         if (pocketFate === "closed-rebirth") {
           rMat.color.copy(CCC_RING_REBIRTH_GOLD);
         } else if (pocketFate === "open-heatdeath") {
@@ -978,6 +1021,19 @@ export class RedemptionCCCScene implements ISceneController {
         } else {
           rMat.color.copy(h === 1 ? CCC_RING_DEFAULT_B : CCC_RING_DEFAULT_A);
         }
+      }
+      // Conformal Crossover Horizon pulse + expanding CMB shockwave rings at the throat
+      const rimPulse = 1 + crossoverGlow * 0.55 + Math.sin(elapsed * 2.6) * 0.05;
+      this.cccCoreOuter.scale.set(rimPulse, rimPulse, 1);
+      this.cccCoreOuterMat.opacity = 0.55 + crossoverGlow * 0.40;
+      this.cccCoreInnerMat.opacity = 0.16 + crossoverGlow * 0.30 + Math.sin(elapsed * 3.4) * 0.05;
+      for (let s = 0; s < this.cccShockRings.length; s++) {
+        const phase = (elapsed * 0.30 + s / this.cccShockRings.length + progress * 0.85) % 1;
+        const sc = 0.55 + phase * 3.1;
+        this.cccShockRings[s].scale.set(sc, sc, 1);
+        const sMat = this.cccShockRings[s].material as THREE.MeshBasicMaterial;
+        sMat.opacity = Math.sin(phase * Math.PI) * (0.16 + crossoverGlow * 0.30);
+        sMat.color.copy(this.tmpColor.set("#ffe2ae")).lerp(CCC_EPOCH_BOUNDARY, crossoverGlow);
       }
       this.cccHourglassGroup.updateMatrixWorld();
       const pPast = ctx.projectToScreen(
@@ -1008,13 +1064,24 @@ export class RedemptionCCCScene implements ISceneController {
 
     syncRedemptionConsequence(view, progress, pocketFate, state.testMode);
 
+    // Conformal cyclic rescaling: inner aeon rings pinch toward the Ω→0 crossover waist
+    // faster than outer rings; per-ring opacity + breathing sell aeon transitions, not orbits.
+    const conformalPinch = THREE.MathUtils.smoothstep(state.cccProgress, 0.52, 1.0);
     for (let i = 0; i < this.aeonPivots.length; i++) {
       const p = this.aeonPivots[i];
       p.visible = view !== "compactification";
       p.rotation.y = elapsed * (0.18 + i * 0.06) * (i % 2 === 0 ? 1 : -1);
-      p.scale.setScalar(
-        0.78 + state.cccProgress * 0.36 + Math.sin(elapsed * 1.4 + i) * 0.03,
-      );
+      const ringT = i / Math.max(1, this.aeonPivots.length - 1);
+      const pinch = 1 - conformalPinch * (0.55 - ringT * 0.30);
+      const breathe = 1 + Math.sin(elapsed * (0.5 + i * 0.13) + i * 1.7) * 0.035;
+      p.scale.setScalar((0.82 + state.cccProgress * 0.30) * pinch * breathe);
+      const rm = this.aeonRingMats[i];
+      if (rm) {
+        rm.opacity =
+          (0.10 + ringT * 0.09 + crossoverGlow * 0.10) *
+          (0.72 + 0.28 * Math.sin(elapsed * 0.9 + i * 2.1)) *
+          (1 - conformalPinch * (0.35 - ringT * 0.20));
+      }
     }
 
     if (view === "calabi-yau") {
@@ -1036,64 +1103,34 @@ export class RedemptionCCCScene implements ISceneController {
         );
       }
     }
-    if (this.planetBlueGroup.visible) {
-      this.tmpPosC.copy(this.planetBlueGroup.position);
-      this.tmpPosC.y += 0.34;
-      const pbScr = ctx.projectToScreen(this.tmpPosC);
-      labelsOut.push(
-        this.sceneLabels.project("planet-blue-dx3906", ui.sceneLabels.planetBlueDx3906, pbScr, false, undefined, 82),
-      );
-    }
   }
 
   onResize(dpr: number): void {
-    this.cosmicWebMat.uniforms.uPixelRatio.value = Math.min(dpr, 2);
+    const pr = Math.min(dpr, 2);
+    this.cosmicWebMat.uniforms.uPixelRatio.value = pr;
+    for (const mat of this.aeonCloudMats) {
+      mat.uniforms.uPixelRatio.value = pr;
+    }
   }
 
   getDiagnostics(state: ObservatoryState): SceneDiagnostics {
-    const viewValid =
-      state.act10View === "calabi-yau" ||
-      state.act10View === "compactification" ||
-      state.act10View === "ccc-aeons";
-    const cccFinite =
-      Number.isFinite(state.cccProgress) &&
-      state.cccProgress >= 0 &&
-      state.cccProgress <= 1;
-    const pbRadius = this.planetBlueGroup.position.length();
+    const viewValid = ACT10_VIEW_IDS.includes(state.act10View);
+    const cccFinite = Number.isFinite(state.cccProgress) && state.cccProgress >= 0 && state.cccProgress <= 1;
     return {
       actId: this.actId,
-      ready: viewValid && cccFinite && Number.isFinite(pbRadius),
+      ready: viewValid && cccFinite,
       metrics: {
         act10View: state.act10View,
         cyPatchCount: PATCH_COUNT,
         cyVertexCount: SURF_VERT_COUNT,
         cccProgress: Number(state.cccProgress.toFixed(3)),
         calabiYauAlpha: Number(state.calabiYauAlpha.toFixed(3)),
-        planetBlueRadius: Number(pbRadius.toFixed(3)),
         memoryPocketFate: state.testMode ? "pending" : state.cosmicMemory.pocketMassFate,
       },
       invariants: [
-        {
-          id: "redemption.valid_view",
-          ok: viewValid,
-          actual: state.act10View,
-          expected: "calabi-yau | compactification | ccc-aeons",
-          severity: "error",
-        },
-        {
-          id: "redemption.cy_patch_count",
-          ok: PATCH_COUNT === 25,
-          actual: PATCH_COUNT,
-          expected: "=== 25 Fermat quintic patches",
-          severity: "error",
-        },
-        {
-          id: "redemption.ccc_progress_in_range",
-          ok: cccFinite,
-          actual: Number(state.cccProgress.toFixed(3)),
-          expected: "finite in [0, 1]",
-          severity: "error",
-        },
+        { id: "redemption.valid_view", ok: viewValid, actual: state.act10View, expected: "calabi-yau | compactification | ccc-aeons", severity: "error" },
+        { id: "redemption.cy_patch_count", ok: PATCH_COUNT === 25, actual: PATCH_COUNT, expected: "=== 25 Fermat quintic patches", severity: "error" },
+        { id: "redemption.ccc_progress_in_range", ok: cccFinite, actual: Number(state.cccProgress.toFixed(3)), expected: "finite in [0, 1]", severity: "error" },
       ],
     };
   }

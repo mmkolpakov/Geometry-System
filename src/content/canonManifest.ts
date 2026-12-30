@@ -718,14 +718,14 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "弦论紧化与共形循环宇宙学假说",
     },
     entryMetaTop: {
-      ru: "Гипотеза · 6D-узел + циклы эонов",
-      en: "Hypothesis · 6D Fiber + Aeon Cycles",
-      "zh-CN": "前沿假说 · 六维纤维与世代循环",
+      ru: "Гипотеза CCC · угасание и перезапуск эона",
+      en: "CCC Hypothesis · Aeon Fade & Conformal Rebirth",
+      "zh-CN": "CCC假说 · 旧宇宙冷却与共形重启",
     },
     entryMetaBottom: {
-      ru: "В центре — 6 скрытых измерений; кнопка открывает песочные часы эонов (CCC)",
-      en: "Center = 6 curled dims; button opens the Penrose Aeon Hourglass (past → rebirth)",
-      "zh-CN": "中心为卷缩六维；点击按钮切换彭罗斯世代沙漏（旧宇宙 → 重生）",
+      ru: "Внизу остывает прошлый эон, в центре рубеж (Ω→0), выше новый Большой взрыв; в пульте — 6D и 10D→3D",
+      en: "Below: cooling past aeon; center: conformal boundary (Ω→0); above: next aeon. Switch 6D / 10D→3D in Console",
+      "zh-CN": "下方旧宇宙冷却，中心为共形边界（Ω→0），上方开启新世代；控制台可切换六维与10D→3D",
     },
     animationCanonNote: "Alien Planet Blue (DX3906, generated non-Earth terrain) alongside monumental 10D Calabi-Yau & CCC aeon conformal horizon.",
     cameraPresets: [

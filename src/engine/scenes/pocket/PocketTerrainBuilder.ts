@@ -316,6 +316,7 @@ export function buildPastoralValley(
       uFogColor: { value: new THREE.Color("#8c5236") },
       uFogDensity: { value: 0.011 },
       uRecollapse: { value: 1.0 },
+      uTime: { value: 0 },
       uAtmoTransLut: { value: ctx.assets.atmoLuts.transmittanceTex },
       uAtmoMsLut: { value: ctx.assets.atmoLuts.multiScatterTex },
     },
@@ -469,7 +470,7 @@ export function buildPocketTerrain(
     const gy = pastoralTerrainY(gx, gz) - 0.010;
     dummy.position.set(gx, gy, gz);
     dummy.rotation.set((nextRand() - 0.5) * 0.20, nextRand() * Math.PI * 2, (nextRand() - 0.5) * 0.20);
-    const edgeFade = Math.max(0.45, 1.0 - Math.max(0, Math.max(Math.abs(gx), Math.abs(gz)) - 1.02) * 1.8);
+    const edgeFade = Math.max(0.35, 1.0 - Math.max(0, Math.hypot(gx, gz) - 1.02) * 1.8);
     const gs = (0.68 + nextRand() * 0.78) * edgeFade;
     dummy.scale.set(gs, gs * (0.82 + nextRand() * 0.34), gs);
     dummy.updateMatrix();

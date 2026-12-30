@@ -10,6 +10,7 @@ import {
 import {
   useObservatoryStore,
   type DepthLevel,
+  type Locale,
   type SurfaceAimTarget,
 } from "../../state/observatoryStore";
 import { SegmentedControl } from "../components/SegmentedControl";
@@ -122,6 +123,25 @@ function SurfaceSkyFooterTelemetry({ depth }: { depth: DepthLevel }) {
   const sky = sim.sky;
   const renderedAlt = (rawDeg: number) =>
     Math.max(-85, Math.min(85, rawDeg + surfaceSkyAltOffsetDeg));
+  const sunDirs = sky.stars.map((star) => {
+    const alt = (renderedAlt(star.altitudeDeg) * Math.PI) / 180;
+    const az = (star.azimuthDeg * Math.PI) / 180;
+    return { x: Math.cos(alt) * Math.sin(az), y: Math.sin(alt), z: -Math.cos(alt) * Math.cos(az) };
+  });
+  let tidal = 0;
+  for (let i = 0; i < sunDirs.length; i++) {
+    for (let j = i + 1; j < sunDirs.length; j++) {
+      const dot = sunDirs[i].x * sunDirs[j].x + sunDirs[i].y * sunDirs[j].y + sunDirs[i].z * sunDirs[j].z;
+      const high = Math.max(0, Math.min(1, (Math.min(sunDirs[i].y, sunDirs[j].y) - 0.08) / 0.34));
+      tidal = Math.max(tidal, Math.max(0, Math.min(1, (dot - 0.78) / 0.20)) * high);
+    }
+  }
+  const effectiveGravity = 9.81 - tidal * 3.99;
+  const tidalLabel: Record<Locale, string> = {
+    ru: tidal > 0.62 ? "Великий разрыв · левитация" : "Приливное поле",
+    en: tidal > 0.62 ? "Great Rip · levitation" : "Tidal field",
+    "zh-CN": tidal > 0.62 ? "大撕裂 · 漂浮" : "潮汐场",
+  };
 
   return (
     <>
@@ -137,6 +157,12 @@ function SurfaceSkyFooterTelemetry({ depth }: { depth: DepthLevel }) {
           <div className="text-cyan">
             {sky.equilibriumTempK.toFixed(0)} K (
             {(sky.equilibriumTempK - 273.15).toFixed(0)}°C)
+          </div>
+        </div>
+        <div className="obs-card rounded-xl px-2.5 py-1.5">
+          <div className="text-[11px] text-ink-muted">{tidalLabel[locale]}</div>
+          <div className={tidal > 0.62 ? "text-amber-bright" : "text-cyan"}>
+            g<sub>eff</sub> {effectiveGravity.toFixed(2)} m/s²
           </div>
         </div>
       </div>
@@ -188,6 +214,23 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
   );
 
   const ui = UI_STRINGS[locale];
+  const eraBarTitle: Record<Locale, string> = {
+    ru: "Канонические эпохи хаоса",
+    en: "Canonical Era Events",
+    "zh-CN": "混沌纪元事件",
+  };
+  const eraEvents: {
+    id: string;
+    preset: (typeof TRIPLE_PRESET_IDS)[number];
+    speed: number;
+    offset: number;
+    label: Record<Locale, string>;
+  }[] = [
+    { id: "stable-basin", preset: "alpha-centauri", speed: 0.25, offset: 0, label: { ru: "Эра стабильности · бассейн регидратации", en: "Stable Era · rehydration basin", "zh-CN": "稳定纪元 · 再水化盆地" } },
+    { id: "dual-sun-scorch", preset: "chaotic", speed: 3, offset: 7, label: { ru: "Двойное солнце · выжигание", en: "Dual-Sun Scorch", "zh-CN": "双日灼烧" } },
+    { id: "three-flying-stars", preset: "kozai-lidov", speed: 0.5, offset: -8, label: { ru: "Три летящие звезды · великий холод", en: "Three Flying Stars · Great Cold", "zh-CN": "三颗飞星 · 大寒" } },
+    { id: "triple-sun-syzygy", preset: "chaotic", speed: 3, offset: 12, label: { ru: "Тройная сизигия · великий разрыв", en: "Triple-Sun Syzygy · Great Rip", "zh-CN": "三星连珠 · 大撕裂" } },
+  ];
 
   return (
     <div className="space-y-3">
@@ -202,6 +245,30 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
           label: ui.presets[id],
         }))}
       />
+
+      <div className="space-y-1.5 rounded-xl border border-amber/25 bg-amber/5 p-2.5">
+        <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-bright">
+          {eraBarTitle[locale]}
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {eraEvents.map((event) => (
+            <button
+              key={event.id}
+              type="button"
+              data-testid={`era-event-${event.id}`}
+              aria-label={event.label[locale]}
+              onClick={() => patch({ triplePreset: event.preset, tripleSpeed: event.speed, surfaceSkyAltOffsetDeg: event.offset })}
+              className={`min-h-12 rounded-lg border px-2 py-1.5 text-left text-[10px] leading-tight transition ${
+                triplePreset === event.preset
+                  ? "border-amber/65 bg-amber/15 text-amber-bright"
+                  : "border-white/12 bg-white/5 text-ink-secondary hover:border-amber/45 hover:text-amber-bright"
+              }`}
+            >
+              {event.label[locale]}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="space-y-2 rounded-xl border border-white/10 bg-white/4 p-2.5">
         <SliderControl

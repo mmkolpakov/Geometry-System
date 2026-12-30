@@ -41,14 +41,19 @@ export const SLICE_4D_STRUT_FRAGMENT = /* glsl */ `
     float key = 0.08 + 0.52 * safePow(max(0.0, dot(n, normalize(vec3(0.45, 0.85, 0.5)))), 1.5);
     float spec = safePow(max(0.0, dot(reflect(-v, n), normalize(vec3(0.45, 0.85, 0.5)))), 48.0);
     float wTint = clamp(uSliceW * 0.5 + 0.5, 0.0, 1.0);
-    vec3 obsidianSapphire = mix(vec3(0.008, 0.025, 0.075), vec3(0.04, 0.22, 0.52), wTint);
-    vec3 crystalCol = mix(obsidianSapphire, vec3(0.78, 0.46, 0.12), smoothstep(0.55, 1.0, wTint));
-    vec3 rimCol = mix(vec3(0.32, 0.88, 1.45), vec3(1.45, 0.92, 0.34), wTint);
+    vec3 obsidianSapphire = mix(vec3(0.006, 0.020, 0.065), vec3(0.030, 0.16, 0.46), wTint);
+    // Luminous thin-film spectral body: deep sapphire -> cyan-violet, never muddy tan
+    vec3 crystalCol = mix(obsidianSapphire, vec3(0.10, 0.24, 0.52), smoothstep(0.55, 1.0, wTint));
+    vec3 rimCol = mix(vec3(0.30, 0.88, 1.48), vec3(0.98, 0.72, 1.22), wTint);
     // Subtle optical thin-film iridescence along grazed 4D hyperplane facets
     float iriPhase = (1.0 - ndv) * 6.283 + uSliceW * 2.2;
     vec3 iridescence = 0.5 + 0.5 * cos(iriPhase + vec3(0.0, 2.094, 4.188));
-    vec3 finalCol = crystalCol * key + (rimCol + iridescence * 0.28) * fresnel * 1.12 + vec3(1.38, 1.42, 1.5) * spec * 1.25;
-    gl_FragColor = vec4(finalCol, clamp(uOpacity * (0.58 + 0.42 * fresnel), 0.0, 0.94));
+    // Smooth front/back depth-faded opacity hierarchy: filaments glow, never opaque slabs
+    float depthFade = 0.42 + 0.58 * fresnel;
+    vec3 finalCol = crystalCol * key * (0.75 + 0.45 * wTint)
+      + (rimCol + iridescence * 0.55) * fresnel * 1.30
+      + vec3(1.38, 1.42, 1.5) * spec * 1.25;
+    gl_FragColor = vec4(finalCol, clamp(uOpacity * depthFade * (0.55 + 0.45 * fresnel), 0.0, 0.92));
   }
 `;
 
@@ -104,9 +109,9 @@ export const SPHERE_VAULT_4D_FRAGMENT = /* glsl */ `
     vec3 brassGold = vec3(1.42, 0.78, 0.22);
     vec3 edge = mix(iceCyan, brassGold, smoothstep(0.48, 0.92, slice));
     vec3 col = membrane * (0.28 + 0.72 * fresnel)
-      + edge * (fresnel * 1.18 + contourCaustic * 0.72)
+      + edge * (fresnel * 1.30 + contourCaustic * 0.95)
       + brassGold * equatorialW * 1.35;
-    float alpha = (0.06 + 0.78 * fresnel + contourCaustic * 0.22 + equatorialW * 0.34) * uOpacity;
+    float alpha = (0.06 + 0.80 * fresnel + contourCaustic * 0.30 + equatorialW * 0.34) * uOpacity;
     if (alpha < 0.008) discard;
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.90));
   }
@@ -194,7 +199,7 @@ export const DUAL_VECTOR_FOIL_FRAGMENT = /* glsl */ `
     vec3 unbindCore = vec3(0.42, 0.58, 0.78) * exp(-dEdge * dEdge * 32.0) * (0.35 + 0.65 * eddyN);
 
     vec3 col = paint * inside + rim + unbindCore * 0.35 + vec3(1.2, 1.6, 1.9) * slip;
-    float alpha = clamp(inside * (0.22 + impasto * 0.26 + solarCore * 0.16 + ridges * 0.18) + edge * 0.58 + slip * 0.52, 0.0, 0.74);
+    float alpha = clamp(inside * (0.22 + impasto * 0.26 + solarCore * 0.16 + ridges * 0.18) + edge * 0.70 + slip * 0.52, 0.0, 0.86);
     if (alpha < 0.005) discard;
     gl_FragColor = vec4(col, alpha);
   }

@@ -304,10 +304,16 @@ export class PocketUniverseScene implements ISceneController {
 
     // 6. Orbiting miniature artificial sun casting warm golden-hour shadows across cottage & furrows
     this.miniSunMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.068, 20, 14),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.92, 1.48, 0.84) }),
+      new THREE.SphereGeometry(0.054, 20, 14),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(1.95, 0.96, 0.24),
+        fog: false,
+      }),
     );
-    const sunHalo = ctx.createCoronaSprite(4600, 1.35, 0.78);
+    // Pure additive warm-gold radial glare (depthWrite:false, fog:false inside
+    // createCoronaSprite) — zero opaque/alpha grey mud can ever smear the canopy.
+    const sunHalo = ctx.createCoronaSprite(2900, 1.12, 0.76);
+    sunHalo.renderOrder = 6;
     this.miniSunMesh.add(sunHalo);
     this.sanctuaryGroup.add(this.miniSunMesh);
 
@@ -606,9 +612,11 @@ export class PocketUniverseScene implements ISceneController {
     const sx = POCKET647_SUN_DIRECTION.x;
     const sy = POCKET647_SUN_DIRECTION.y;
     const sz = POCKET647_SUN_DIRECTION.z;
-    this.miniSunMesh.position.set(sx, sy, sz);
     this.miniSunMesh.visible = isPortal;
     this.sunDirVec.set(sx, sy, sz);
+    // Placed cleanly in the upper-right golden sky horizon band above the distant hillside.
+    const mSunLift = 1.92;
+    this.miniSunMesh.position.set(sx * mSunLift, sy * mSunLift + 0.50, sz * mSunLift);
     this.miniSunLight.position.copy(this.sunDirVec).multiplyScalar(3.6);
     this.miniSunLight.castShadow = isPortal;
     this.miniSunLight.intensity = recollapsePreserved ? 4.35 : 2.04;
@@ -646,6 +654,7 @@ export class PocketUniverseScene implements ISceneController {
     this.skyVaultMat.uniforms.uRecollapse.value = recollapsePreserved ? 1.0 : 0.0;
     this.skyVaultMat.uniforms.uReturnerPulse.value = this.returnerPulse;
     this.hillsMat.uniforms.uSunDir.value.copy(this.sunDirVec);
+    this.hillsMat.uniforms.uTime.value = elapsed;
     this.hillsMat.uniforms.uRecollapse.value = recollapsePreserved ? 1.0 : 0.0;
     this.brookMat.uniforms.uTime.value = elapsed;
     this.brookMat.uniforms.uSunDir.value.copy(this.sunDirVec);

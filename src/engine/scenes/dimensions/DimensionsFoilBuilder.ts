@@ -375,6 +375,7 @@ export class DimensionsFoilBuilder {
     foilCircleGeo.rotateX(-Math.PI / 2);
     host.flattenPlane = new THREE.Mesh(foilCircleGeo, host.flattenPlaneMat);
     host.flattenPlane.position.set(FOIL_ORIGIN_X, 0.0, 0);
+    host.flattenPlane.renderOrder = 2;
     host.flatten2DGroup.add(host.flattenPlane);
 
     // Vertical 3D -> 2D matter/plasma infall veil draining smoothly into the expanding Dual-Vector Foil horizon (seam-free domain-warped noise, zero diagonal sine checkerboard!)
@@ -449,6 +450,7 @@ export class DimensionsFoilBuilder {
     curtainGeo.translate(0, 0.36, 0);
     host.infallCurtain = new THREE.Mesh(curtainGeo, host.infallCurtainMat);
     host.infallCurtain.position.set(FOIL_ORIGIN_X, 0.0, 0);
+    host.infallCurtain.renderOrder = 3;
     host.flatten2DGroup.add(host.infallCurtain);
 
     // Iridescent zero-thickness crystalline Dual-Vector Foil slip + swirling infall vortex halo

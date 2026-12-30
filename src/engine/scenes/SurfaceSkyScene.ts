@@ -82,6 +82,16 @@ export class SurfaceSkyScene implements ISceneController {
   secondarySunLight!: THREE.DirectionalLight;
   surfaceHemiLight!: THREE.HemisphereLight;
   surfaceTerrainMat!: THREE.MeshPhysicalMaterial;
+  basinWaterMesh!: THREE.Mesh;
+  basinLavaMesh!: THREE.Mesh;
+  basinIceMesh!: THREE.Mesh;
+  basinSteamMesh!: THREE.Mesh;
+  basinBraziers: THREE.Mesh[] = [];
+  basinTorchLights: THREE.PointLight[] = [];
+  syzygyBoulders!: THREE.InstancedMesh;
+  syzygyBoulderBases: { x: number; y: number; z: number; scale: number; phase: number }[] = [];
+  syzygyStrength = 0;
+  effectiveSurfaceGravity = 9.81;
   syzygyStarRgb: [number, number, number][] = SYZYGY.map(({ temp }) => kelvinToLinearRgb(temp));
   cachedLiveTemps = [Number.NaN, Number.NaN, Number.NaN];
   cachedLiveRgb: [number, number, number][] = [
@@ -360,6 +370,46 @@ export class SurfaceSkyScene implements ISceneController {
     }
 
     const daylight = THREE.MathUtils.clamp(daylightAccum * 1.1, 0.015, 1.0);
+    const sTime = this.surfaceLocalTime;
+
+    // Tidal clustering rises ONLY during extreme live multi-sun syzygy (not at calm t=0 landing — Roche-limit honesty).
+    let syzygy = 0;
+    for (let i = 0; i < 3; i++) {
+      for (let j = i + 1; j < 3; j++) {
+        const pair = dirs[i].dot(dirs[j]);
+        const cluster = THREE.MathUtils.smoothstep(pair, 0.90, 0.992);
+        const high = THREE.MathUtils.smoothstep(Math.min(dirs[i].y, dirs[j].y), 0.14, 0.48);
+        syzygy = Math.max(syzygy, cluster * high * Math.min(1, (sunWeights[i] + sunWeights[j]) * 0.72));
+      }
+    }
+    this.syzygyStrength = THREE.MathUtils.clamp(syzygy, 0, 1);
+    this.effectiveSurfaceGravity = THREE.MathUtils.lerp(9.81, 6.20, this.syzygyStrength);
+    const scorching = THREE.MathUtils.smoothstep(sky.equilibriumTempK, 285, 355);
+    const frozen = 1 - THREE.MathUtils.smoothstep(sky.equilibriumTempK, 165, 215);
+    const stable = THREE.MathUtils.clamp(1 - scorching - frozen, 0, 1);
+    if (this.basinWaterMesh) {
+      const waterMat = this.basinWaterMesh.material as THREE.MeshPhysicalMaterial;
+      waterMat.opacity = 0.16 + stable * 0.7;
+      waterMat.emissiveIntensity = 0.12 + stable * 0.42;
+      this.basinWaterMesh.visible = stable > 0.02;
+      this.basinLavaMesh.visible = scorching > 0.02;
+      this.basinIceMesh.visible = frozen > 0.02;
+      this.basinSteamMesh.visible = scorching > 0.08;
+      const iceMat = this.basinIceMesh.material as THREE.MeshPhysicalMaterial;
+      iceMat.opacity = 0.35 + frozen * 0.58;
+      const lavaMat = this.basinLavaMesh.material as THREE.MeshStandardMaterial;
+      lavaMat.opacity = 0.25 + scorching * 0.72;
+      lavaMat.emissiveIntensity = 0.6 + scorching * 2.4;
+    }
+    for (let i = 0; i < this.basinBraziers.length; i++) {
+      const lit = stable * (0.7 + 0.3 * Math.sin(sTime * 4 + i));
+      this.basinBraziers[i].scale.y = 0.75 + lit * 0.65;
+      const light = this.basinTorchLights[i];
+      if (light) {
+        light.visible = stable > 0.08;
+        light.intensity = 0.4 + lit * 1.8;
+      }
+    }
 
     // Secondary actinic rim: strongest non-dominant sun backlights the pyramid faces
     // the key light leaves in shadow, keeping the multi-sun terminator readable.
@@ -386,7 +436,6 @@ export class SurfaceSkyScene implements ISceneController {
     } else {
       this.secondarySunLight.intensity = 0;
     }
-    const sTime = this.surfaceLocalTime;
     const lstRad =
       THREE.MathUtils.degToRad(TRISOLARIS_INITIAL_LST_DEG) +
       sky.elapsedRotations * Math.PI * 2;
@@ -464,11 +513,30 @@ export class SurfaceSkyScene implements ISceneController {
     // Warm desert sand light with cool slate shadow bounce for cinematic chiaroscuro on the Pyramid.
     SurfaceAtmosphereBuilder.updateSkyLighting(this, state, daylight, tempNorm, sTime, dirs, cols, dominantSunIdx);
 
+    if (this.syzygyBoulders) {
+      const dummy = this.tmpPendulumDummy;
+      const rocheLift = THREE.MathUtils.smoothstep(this.syzygyStrength, 0.35, 0.95);
+      for (let i = 0; i < this.syzygyBoulderBases.length; i++) {
+        const b = this.syzygyBoulderBases[i];
+        const lift = rocheLift * (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(sTime * 0.65 + b.phase)));
+        dummy.position.set(b.x, b.y + lift * 2.4, b.z);
+        dummy.rotation.set(
+          hashIndex(i, 85) * 0.4 + Math.sin(sTime * 0.46 + b.phase) * lift * 0.28,
+          hashIndex(i, 86) * Math.PI * 2 + lift * 0.4,
+          hashIndex(i, 87) * 0.4 + Math.cos(sTime * 0.38 + b.phase) * lift * 0.22,
+        );
+        dummy.scale.set(b.scale * 1.32, b.scale * 0.52, b.scale * 0.94);
+        dummy.updateMatrix();
+        this.syzygyBoulders.setMatrixAt(i, dummy.matrix);
+      }
+      this.syzygyBoulders.instanceMatrix.needsUpdate = true;
+    }
+
     // Dual-cable heavy iron pendulums swing cleanly perpendicular to the crossbar around local X,
     // batched into 2 InstancedMeshes (wires + bobs) with amplitude driven by multi-sun tidal flux.
     if (stepDt > 0 || !this.pendulumsInitialized) {
       this.pendulumsInitialized = true;
-      const tidalAmp = 0.25 + Math.min(0.24, Math.sqrt(Math.max(0, sky.totalFluxSolar)) * 0.09);
+       const tidalAmp = 0.25 + Math.min(0.24, Math.sqrt(Math.max(0, sky.totalFluxSolar)) * 0.09) + this.syzygyStrength * 0.16;
       const tidalFreq = 0.92 + Math.min(0.36, sky.totalFluxSolar * 0.04);
       const dummy = this.tmpPendulumDummy;
       for (let i = 0; i < this.pendulumGates.length; i++) {
@@ -476,7 +544,7 @@ export class SurfaceSkyScene implements ISceneController {
         const gatePhase = hashIndex(i, 41) * Math.PI * 2;
         const gateFreq = tidalFreq * (0.86 + hashIndex(i, 42) * 0.30);
         const gateAmp = tidalAmp * (0.80 + hashIndex(i, 43) * 0.40);
-        const swing = Math.sin(sTime * gateFreq + gatePhase) * gateAmp;
+         const swing = Math.sin(sTime * gateFreq + gatePhase) * gateAmp * (1 + this.syzygyStrength * 0.22);
         const sinS = Math.sin(swing);
         const cosS = Math.cos(swing);
 

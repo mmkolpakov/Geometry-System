@@ -532,11 +532,105 @@ export class SurfaceTerrainBuilder {
     }
     causewayWall.dispose();
 
-    // Terraced stone steps framing Rehydration Basin rim (sunk cleanly behind observer plaza, outside frontal dune vista)
-    const lakeStep = new THREE.RingGeometry(6.3, 7.6, 36, 1, Math.PI * 0.75, Math.PI * 1.5);
-    lakeStep.rotateX(-Math.PI / 2);
-    pushPart(envStoneParts, lakeStep, 0, -0.32, 34.0);
-    lakeStep.dispose();
+    // Foreground Rehydration Basin seated cleanly on the left sanctuary terrace (visible above dune foreground)
+    const basinX = -6.2;
+    const basinZ = 15.6;
+    const basinGroundY = terrainHeightAt(basinX, pyrZ + basinZ) - baseGroundY;
+    const basinRing = new THREE.CylinderGeometry(3.15, 3.55, 0.72, 16);
+    const basinInner = new THREE.CylinderGeometry(2.55, 2.75, 0.24, 16);
+    const basinWater = new THREE.CircleGeometry(2.42, 40);
+    basinWater.rotateX(-Math.PI / 2);
+    pushPart(envStoneParts, basinRing, basinX, basinGroundY + 0.16, basinZ);
+    pushPart(envStoneParts, basinInner, basinX, basinGroundY + 0.42, basinZ);
+    const basinGroup = new THREE.Group();
+    basinGroup.position.set(basinX, basinGroundY + 0.28, basinZ);
+    const water = new THREE.Mesh(basinWater, new THREE.MeshPhysicalMaterial({
+      color: "#39d9df", emissive: "#0b6670", emissiveIntensity: 0.45,
+      transparent: true, opacity: 0.82, roughness: 0.12, metalness: 0.08,
+      transmission: 0.25, thickness: 0.12,
+    }));
+    water.position.set(0, 0.26, 0);
+    water.rotation.x = 0;
+    host.basinWaterMesh = water;
+    basinGroup.add(water);
+    const lava = new THREE.Mesh(new THREE.RingGeometry(0.25, 2.35, 16, 3), new THREE.MeshStandardMaterial({
+      color: "#ff451d", emissive: "#e52d0a", emissiveIntensity: 2.2,
+      transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending,
+    }));
+    lava.position.set(0, 0.30, 0);
+    lava.rotation.x = -Math.PI / 2;
+    host.basinLavaMesh = lava;
+    basinGroup.add(lava);
+    const ice = new THREE.Mesh(new THREE.CircleGeometry(2.44, 40), new THREE.MeshPhysicalMaterial({
+      color: "#c9f4ff", emissive: "#4b9fc5", emissiveIntensity: 0.22,
+      transparent: true, opacity: 0.82, roughness: 0.06, metalness: 0.05,
+    }));
+    ice.position.set(0, 0.31, 0);
+    ice.rotation.x = -Math.PI / 2;
+    host.basinIceMesh = ice;
+    basinGroup.add(ice);
+    const steam = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.8, 24), new THREE.MeshBasicMaterial({
+      color: "#f7d8ae", transparent: true, opacity: 0.35, side: THREE.DoubleSide,
+    }));
+    steam.position.set(0, 1.1, 0);
+    steam.rotation.x = -Math.PI / 2;
+    host.basinSteamMesh = steam;
+    basinGroup.add(steam);
+    monumentGroup.add(basinGroup);
+
+    // Low weathered basalt Dehydration Scroll Granary plinths with neatly stacked parchment rolls (no tall cross shapes)
+    const rackGeo = new THREE.BoxGeometry(1.85, 0.46, 0.78);
+    const scrollGeo = new THREE.CylinderGeometry(0.10, 0.10, 1.38, 10);
+    for (const [rx, rz] of [[-10.4, basinZ + 0.8], [6.2, basinZ - 1.2]] as const) {
+      const rY = terrainHeightAt(rx, pyrZ + rz) - baseGroundY;
+      pushPart(envStoneParts, rackGeo, rx, rY + 0.20, rz);
+      for (const dz of [-0.18, 0.0, 0.18]) {
+        pushPart(envIronParts, scrollGeo, rx, rY + 0.52, rz + dz, 0, 0, Math.PI / 2);
+      }
+    }
+    rackGeo.dispose();
+    scrollGeo.dispose();
+
+    const torchGeo = new THREE.CylinderGeometry(0.12, 0.18, 0.75, 8);
+    for (const [x, z] of [[-2.7, 10.0], [2.7, 10.0], [-2.7, 13.0], [2.7, 13.0]] as const) {
+      const torch = new THREE.Mesh(torchGeo, ironBronzeMat);
+      torch.position.set(x, 0.5, z);
+      torch.scale.y = 0.95;
+      host.basinBraziers.push(torch);
+      monumentGroup.add(torch);
+      const light = new THREE.PointLight("#ff9a43", 1.4, 8, 2);
+      light.position.set(x, 1.1, z);
+      host.basinTorchLights.push(light);
+      monumentGroup.add(light);
+    }
+    torchGeo.dispose();
+
+    // Angular faceted desert basalt/sandstone rock crags grounded on outer dunes (zero smooth black spheres in front of portal)
+    const boulderGeo = new THREE.DodecahedronGeometry(0.40, 0);
+    const boulderMat = new THREE.MeshPhysicalMaterial({
+      color: "#8b7358", roughness: 0.92, metalness: 0.02,
+    });
+    host.syzygyBoulders = new THREE.InstancedMesh(boulderGeo, boulderMat, 36);
+    host.syzygyBoulders.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    host.syzygyBoulders.castShadow = true;
+    host.syzygyBoulders.receiveShadow = true;
+    const boulderDummy = new THREE.Object3D();
+    for (let i = 0; i < 36; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const x = side * (7.5 + hashIndex(i, 81) * 18.0);
+      const z = 8.0 + hashIndex(i, 82) * 17.0;
+      const scale = 0.42 + hashIndex(i, 83) * 0.65;
+      const y = terrainHeightAt(x, pyrZ + z) - baseGroundY + scale * 0.16;
+      host.syzygyBoulderBases.push({ x, y, z, scale, phase: hashIndex(i, 84) * Math.PI * 2 });
+      boulderDummy.position.set(x, y, z);
+      boulderDummy.rotation.set(hashIndex(i, 85) * 0.4, hashIndex(i, 86) * Math.PI * 2, hashIndex(i, 87) * 0.4);
+      boulderDummy.scale.set(scale * 1.32, scale * 0.52, scale * 0.94);
+      boulderDummy.updateMatrix();
+      host.syzygyBoulders.setMatrixAt(i, boulderDummy.matrix);
+    }
+    host.syzygyBoulders.frustumCulled = false;
+    monumentGroup.add(host.syzygyBoulders);
+    boulderGeo.dispose();
 
     // Dehydration Scroll Storage Vaults recessed into distant outer flank ridges (well outside colonnade vista)
     const vaultBody = new THREE.BoxGeometry(5.2, 2.4, 3.8);

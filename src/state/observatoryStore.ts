@@ -260,7 +260,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
 
   cccProgress: urlInit.cccProgress ?? DEFAULT_OBSERVATORY_PARAMS.cccProgress,
   calabiYauAlpha: 0.55,
-  act10View: urlInit.act10View ?? "calabi-yau",
+  act10View: urlInit.act10View ?? "ccc-aeons",
 
   setLocale: (locale) => set({ locale }),
   setDepth: (depth) => set({ depth }),

@@ -379,7 +379,7 @@ export const CURVATURE_SURFACE_FRAGMENT = /* glsl */ `
     vec3 col = surfCol * key
       + vec3(0.76, 0.86, 1.0) * glassSpec
       + lineCol * (line * 0.34 + majorR * 0.56)
-      + rimCol * (fresnel * 0.58);
+      + rimCol * (fresnel * 0.22);
     gl_FragColor = vec4(col, 0.94);
   }
 `;
@@ -471,12 +471,18 @@ export const SCORCHED_WORLD_FRAGMENT = /* glsl */ `
     vec3 p = safeNormalize(vRock, up);
     vec3 n = safeNormalize(vNormalWorld, up);
     vec3 l = safeNormalize(vLight, up);
-    float day = max(dot(n,l),0.0);
-    float limb = safePow(1.0-abs(dot(n,safeNormalize(vEye,up))), 3.0);
+    float sunDot = dot(n, l);
+    float day = smoothstep(-0.035, 0.16, sunDot);
+    // Fresnel rim strictly gated to the star-lit hemisphere: the anti-stellar night
+    // limb stays genuinely dark so only the glowing orange-yellow fissures remain.
+    float limb = safePow(1.0-abs(dot(n,safeNormalize(vEye,up))), 3.0) * smoothstep(-0.08, 0.25, sunDot);
     float plate = fbm(p*3.8);
     float basalt = noise(p*31.0);
     float fault = abs(plate - 0.5 + 0.05*(basalt-0.5));
-    float lava = 1.0-smoothstep(0.003,0.026,fault);
+    float branchNoise = noise(p*57.0 + vec3(1.7,-2.3,0.8));
+    float branchField = abs(fault - 0.018 * (branchNoise - 0.5));
+    float lava = 1.0-smoothstep(0.0025,0.018,branchField);
+    float fissureHeat = smoothstep(0.42, 0.9, lava) * (0.65 + 0.35 * noise(p*118.0));
     float relief = 0.0;
     for(int i=0; i<12; ++i){
       float k = float(i);
@@ -486,10 +492,14 @@ export const SCORCHED_WORLD_FRAGMENT = /* glsl */ `
       float r = length(p-center)/(0.09+0.14*hash(center));
       relief += smoothstep(0.62,0.94,r) - smoothstep(1.,1.32,r) - 0.65*(1.-smoothstep(0.45,0.88,r));
     }
-    vec3 crust = mix(vec3(0.048,0.022,0.018),vec3(0.97,0.51,0.22),smoothstep(0.28,0.74,plate));
-    vec3 c = crust*(0.065+day*2.6)*(0.64+0.58*basalt+0.56*relief);
-    c += vec3(1.,0.12,0.008)*(lava*(0.52+uScorch)+uScorch*plate);
-    c += vec3(3.,0.72,0.08)*limb*smoothstep(0.02,0.32,dot(n,l));
+    vec3 cooledCrust = vec3(0.018,0.012,0.014);
+    vec3 warmCrust = vec3(0.22,0.045,0.018);
+    vec3 crust = mix(cooledCrust, warmCrust, smoothstep(0.32,0.76,plate));
+    vec3 dayCrust = crust * (0.12 + day*1.75) * (0.64+0.58*basalt+0.56*relief);
+    vec3 deepRed = vec3(0.85,0.055,0.012) * fissureHeat;
+    vec3 orangeYellow = vec3(3.2,0.58,0.045) * smoothstep(0.58,0.96,fissureHeat);
+    vec3 c = dayCrust + (deepRed + orangeYellow) * (0.32 + 0.92 * uScorch);
+    c += vec3(3.,0.72,0.08)*limb*smoothstep(0.02,0.32,sunDot);
     gl_FragColor = vec4(c,1.);
   }
 `;
@@ -516,5 +526,44 @@ export const PHOTOID_LENS_FRAGMENT = /* glsl */ `
     float arc = exp(-18.*length(source-vec2(-0.06,0.04)));
     float glow = exp(-6.*b) + arc;
     gl_FragColor = vec4(vec3(1.5,3.2,5.8)*vBeam,glow*(1.-smoothstep(0.65,1.,b)));
+  }
+`;
+
+/** Star-lit gated variant of the Act 06 planetary rim: identical warm limb-scatter
+ *  falloff but multiplied by smoothstep(-0.08, 0.25, ndl) so the anti-stellar night
+ *  hemisphere renders no pale rim. */
+export const PHOTOID_ATMOSPHERE_NDL_VERTEX = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDirection;
+  varying vec3 vLightDir;
+
+  void main() {
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vViewDirection = normalize(-mvPosition.xyz);
+    // Central star sits at the world origin; bring the star direction into view space.
+    vLightDir = normalize((viewMatrix * vec4(normalize(-worldPosition.xyz), 0.0)).xyz);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+export const PHOTOID_ATMOSPHERE_NDL_FRAGMENT = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDirection;
+  varying vec3 vLightDir;
+
+  float safePow(float base, float exponent) {
+    return pow(max(base, 0.0), exponent);
+  }
+
+  void main() {
+    float rim = safePow(
+      1.0 - clamp(abs(dot(normalize(vNormal), normalize(vViewDirection))), 0.0, 1.0),
+      3.4
+    );
+    if (rim < 0.002) discard;
+    float ndl = dot(normalize(vNormal), normalize(vLightDir));
+    gl_FragColor = vec4(vec3(0.949, 0.714, 0.427), rim * 0.82 * smoothstep(-0.08, 0.25, ndl));
   }
 `;

@@ -118,7 +118,8 @@ export class Dimensions4DBuilder {
     const host = this.host;
 
     // 1) Volumetric Instanced Luminous 4D Struts + Vertices for 4D Polytopes (HDR w-depth glow)
-    const strutGeo = new THREE.CylinderGeometry(0.017, 0.017, 1, 8);
+    // Slim spectral filaments (~70% slimmer than legacy cardboard-CAD ribbons)
+    const strutGeo = new THREE.CylinderGeometry(0.010, 0.010, 1, 8);
     host.polytopeStruts = new THREE.InstancedMesh(
       strutGeo,
       new THREE.ShaderMaterial({
@@ -136,8 +137,13 @@ export class Dimensions4DBuilder {
     host.slice4DGroup.add(host.polytopeStruts);
 
     host.polytopeBeads = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.044, 12, 10),
-      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.92 }),
+      new THREE.SphereGeometry(0.030, 12, 10),
+      new THREE.MeshBasicMaterial({
+        color: "#dff4ff",
+        transparent: true,
+        opacity: 0.8,
+        depthWrite: false,
+      }),
       MAX_POLYTOPE_VERTS,
     );
     host.polytopeBeads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -159,7 +165,7 @@ export class Dimensions4DBuilder {
       fragmentShader: SLICE_4D_STRUT_FRAGMENT,
       uniforms: {
         uSliceW: { value: 0 },
-        uOpacity: { value: 0.9 },
+        uOpacity: { value: 0.82 },
       },
       transparent: true,
       side: THREE.DoubleSide,
@@ -176,14 +182,14 @@ export class Dimensions4DBuilder {
     host.sliceEdgeGeo.setDrawRange(0, 0);
     host.sliceEdgeLines = new THREE.LineSegments(
       host.sliceEdgeGeo,
-      new THREE.LineBasicMaterial({ color: "#dff7ff", transparent: true, opacity: 0.92 }),
+      new THREE.LineBasicMaterial({ color: "#8fd8f2", transparent: true, opacity: 0.5 }),
     );
     host.sliceEdgeLines.frustumCulled = false;
     host.slice4DGroup.add(host.sliceEdgeLines);
 
     host.sliceRefRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.55, 0.008, 8, 72),
-      new THREE.MeshBasicMaterial({ color: "#4ebde0", transparent: true, opacity: 0.28 }),
+      new THREE.TorusGeometry(1.55, 0.005, 8, 72),
+      new THREE.MeshBasicMaterial({ color: "#4ebde0", transparent: true, opacity: 0.15 }),
     );
     host.sliceRefRing.rotation.x = Math.PI / 2;
     host.slice4DGroup.add(host.sliceRefRing);
@@ -508,22 +514,45 @@ export class Dimensions4DBuilder {
       }
     };
 
+    // Book III outer tomb arc: slim luminous depth-faded spectral filament (75% thinner than
+    // the legacy matte-tan cardboard ribbon) so the 4D fragment & collapse dominate the frame.
+    const tombFilamentGeo = new THREE.TorusGeometry(2.15, 0.008, 8, 96, Math.PI * 1.62);
+    {
+      const uvAttr = tombFilamentGeo.attributes.uv as THREE.BufferAttribute;
+      const filCol = new Float32Array(uvAttr.count * 3);
+      const spectral = new THREE.Color();
+      for (let i = 0; i < uvAttr.count; i++) {
+        const t = uvAttr.getX(i);
+        spectral.setHSL(0.52 - 0.52 * t + 0.06 * Math.sin(t * Math.PI * 4), 0.85, 0.62);
+        filCol[i * 3] = spectral.r;
+        filCol[i * 3 + 1] = spectral.g;
+        filCol[i * 3 + 2] = spectral.b;
+      }
+      tombFilamentGeo.setAttribute("color", new THREE.BufferAttribute(filCol, 3));
+    }
     host.tombRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.15, 0.032, 12, 72, Math.PI * 1.62),
-      tombMat,
+      tombFilamentGeo,
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
     );
     host.tombRing.rotation.set(0.38, -0.45, 0.18);
     addFracturedEndShards(host.tombRing, 2.15, Math.PI * 1.62, tombMat, tombObsidianMat, 1);
 
     const tombMidArc = new THREE.Mesh(
-      new THREE.TorusGeometry(1.78, 0.024, 10, 64, Math.PI * 1.38),
+      new THREE.TorusGeometry(1.78, 0.008, 8, 72, Math.PI * 1.38),
       tombObsidianMat,
     );
     tombMidArc.rotation.set(-0.62, 0.54, 1.15);
     addFracturedEndShards(tombMidArc, 1.78, Math.PI * 1.38, tombObsidianMat, tombMat, 4);
 
     const tombInnerArc = new THREE.Mesh(
-      new THREE.TorusGeometry(1.42, 0.018, 10, 56, Math.PI * 1.18),
+      new THREE.TorusGeometry(1.42, 0.007, 8, 64, Math.PI * 1.18),
       tombMat,
     );
     tombInnerArc.rotation.set(0.84, 0.78, -0.48);
@@ -532,17 +561,17 @@ export class Dimensions4DBuilder {
     bakeShardInstances(host.tombRing);
     host.vaultGroup.add(host.tombRing);
 
-    // Book III 4D Tomb "drying puddle" evaporating 4D-bubble horizon ring
+    // Book III 4D Tomb "drying puddle" evaporating 4D-bubble horizon filament (slim luminous ring, zero matte cardboard band)
     host.tombEvapMat = new THREE.MeshBasicMaterial({
-      color: "#d99b4e",
+      color: "#7cd8ff",
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.30,
       side: THREE.DoubleSide,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     host.tombEvapRing = new THREE.Mesh(
-      new THREE.RingGeometry(2.18, 2.34, 72),
+      new THREE.RingGeometry(2.14, 2.165, 96),
       host.tombEvapMat,
     );
     host.tombEvapRing.rotation.set(0.38, -0.45, 0.18);
@@ -606,13 +635,13 @@ export class Dimensions4DBuilder {
       } else {
         this.dummy.quaternion.setFromUnitVectors(this.tmpUp, this.tmpDir);
       }
-      this.dummy.scale.set(0.48 + wMid * 1.15, len, 0.48 + wMid * 1.15);
+      this.dummy.scale.set(0.34 + wMid * 0.9, len, 0.34 + wMid * 0.9);
       this.dummy.updateMatrix();
       host.polytopeStruts.setMatrixAt(eIdx, this.dummy.matrix);
       this.tmpColC
         .copy(this.tmpColA)
         .lerp(this.tmpColB, wMid)
-        .multiplyScalar(0.40 + wMid * 1.38);
+        .multiplyScalar(0.30 + wMid * 1.0);
       host.polytopeStruts.setColorAt(eIdx, this.tmpColC);
     }
     host.polytopeStruts.instanceMatrix.needsUpdate = true;
@@ -626,14 +655,14 @@ export class Dimensions4DBuilder {
       this.tmpColC
         .copy(this.tmpColA)
         .lerp(this.tmpColB, wi)
-        .multiplyScalar(0.45 + wi * 1.42);
+        .multiplyScalar(0.38 + wi * 1.15);
       this.dummy.position.set(
         this.tmpProj3[i][0],
         this.tmpProj3[i][1],
         this.tmpProj3[i][2],
       );
       this.dummy.rotation.set(0, 0, 0);
-      this.dummy.scale.setScalar(0.55 + wi * 1.05);
+      this.dummy.scale.setScalar(0.40 + wi * 0.75);
       this.dummy.updateMatrix();
       host.polytopeBeads.setMatrixAt(i, this.dummy.matrix);
       host.polytopeBeads.setColorAt(i, this.tmpColC);
@@ -668,6 +697,11 @@ export class Dimensions4DBuilder {
       const normAttr = host.sliceSolidGeo.getAttribute("normal") as THREE.BufferAttribute;
       (posAttr.array as Float32Array).set(slice.positions.subarray(0, triVerts * 3));
       (normAttr.array as Float32Array).set(slice.normals.subarray(0, triVerts * 3));
+      this.smoothSliceNormals(
+        posAttr.array as Float32Array,
+        normAttr.array as Float32Array,
+        triVerts,
+      );
       posAttr.needsUpdate = true;
       normAttr.needsUpdate = true;
     }
@@ -683,6 +717,40 @@ export class Dimensions4DBuilder {
       eAttr.needsUpdate = true;
     }
     host.sliceEdgeGeo.setDrawRange(0, edgeVerts);
+  }
+
+  /** Area-weighted smooth vertex normals across duplicated slice vertices (kills faceted CAD look). */
+  private smoothSliceNormals(
+    posArr: Float32Array,
+    normArr: Float32Array,
+    vertCount: number,
+  ): void {
+    const q = 8192;
+    const acc = new Map<string, [number, number, number, number]>();
+    const keys = new Array<string>(vertCount);
+    for (let i = 0; i < vertCount; i++) {
+      const o = i * 3;
+      const key = `${Math.round(posArr[o] * q)},${Math.round(posArr[o + 1] * q)},${Math.round(posArr[o + 2] * q)}`;
+      keys[i] = key;
+      const e = acc.get(key);
+      if (e) {
+        e[0] += normArr[o];
+        e[1] += normArr[o + 1];
+        e[2] += normArr[o + 2];
+        e[3] += 1;
+      } else {
+        acc.set(key, [normArr[o], normArr[o + 1], normArr[o + 2], 1]);
+      }
+    }
+    for (let i = 0; i < vertCount; i++) {
+      const e = acc.get(keys[i]);
+      if (!e) continue;
+      const o = i * 3;
+      const inv = 1 / Math.max(1e-6, Math.hypot(e[0], e[1], e[2]));
+      normArr[o] = e[0] * inv;
+      normArr[o + 1] = e[1] * inv;
+      normArr[o + 2] = e[2] * inv;
+    }
   }
 
   updateHopfFibration(angles: RotationAngles4D): void {

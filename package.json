@@ -1,7 +1,7 @@
 {
   "name": "ephemeris-observatory",
   "private": true,
-  "version": "36.95.0",
+  "version": "36.96.0",
   "license": "AGPL-3.0-or-later",
   "author": "Maksim Maksimovich Kolpakov <mkolpakov2002@yandex.ru>",
   "contributors": [
@@ -35,7 +35,7 @@
     "audit:shaders": "node scripts/audit-shaders.mjs",
     "audit:responsive": "node scripts/audit-responsive-ui.mjs",
     "audit:concert": "python3 scripts/audit_concert_tracks.py --strict",
-    "audit:music-masterwork": "python3 scripts/audit_music_masterwork.py",
+    "audit:music-neural": "python3 scripts/audit_music_semantic.py --strict-neural",
     "audit:music-semantic": "python3 scripts/audit_music_semantic.py",
     "audit:voices": "python3 scripts/audit_tomoko_voices.py --strict",
     "audit:voices-prosody": "python3 scripts/audit_tomoko_voices.py --strict-prosody",

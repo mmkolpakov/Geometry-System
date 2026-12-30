@@ -40,6 +40,9 @@ import type {
 import { WarpMetricOverlay } from "./geometry/GeometryWarpBuilder";
 const CURVATURE_RAD_SEGS = 40;
 const CURVATURE_ANG_SEGS = 64;
+// Whole curvature dome + triangle assembly tips ~17° forward so the upper geodesic arc
+// curves visibly INSIDE the sphere silhouette at the default entry framing.
+const CURVATURE_FORWARD_TILT = THREE.MathUtils.degToRad(30);
 
 export class GeometryCosmosScene implements ISceneController {
   readonly actId = "geometry-cosmos" as const;
@@ -160,12 +163,12 @@ export class GeometryCosmosScene implements ISceneController {
       metalness: 0.35,
     });
     this.geodesicFillMat = new THREE.MeshBasicMaterial({
-      color: PALETTE.amber,
+      color: new THREE.Color(0.24, 0.78, 0.92),
       transparent: true,
       opacity: 0.16,
       side: THREE.DoubleSide,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
     });
     this.group.add(this.geodesicGroup);
 
@@ -186,9 +189,9 @@ export class GeometryCosmosScene implements ISceneController {
 
     // Compact solid 3D tangent arrows raised cleanly above tubes & pins (zero burial, zero sort flip):
     // cyan reference V_0, coral-rose final V_N, opaque ice-white animated sweep + compass puck
-    this.holonomyRefArrow = createTangentArrow(0x38bdf8, 0.24, 0.12, 0.015, 0.042, false);
-    this.holonomyRotArrow = createTangentArrow(0xfb7185, 0.24, 0.12, 0.015, 0.042, false);
-    this.holonomySweepArrow = createTangentArrow(0xf0fdff, 0.27, 0.13, 0.017, 0.046, true);
+    this.holonomyRefArrow = createTangentArrow(0x22d3ee, 0.39, 0.19, 0.018, 0.052, false);
+    this.holonomyRotArrow = createTangentArrow(0xf0526f, 0.39, 0.19, 0.018, 0.052, false);
+    this.holonomySweepArrow = createTangentArrow(0xf0fdff, 0.43, 0.21, 0.019, 0.056, true);
     this.holonomySweepArrow.material.transparent = false;
     this.holonomySweepArrow.material.depthWrite = true;
     this.holonomyGroup.renderOrder = 3;
@@ -203,17 +206,20 @@ export class GeometryCosmosScene implements ISceneController {
     this.holonomyGroup.add(this.holonomyRefArrow.group, this.holonomyRotArrow.group);
     this.geodesicGroup.add(this.holonomyGroup, this.holonomySweepArrow.group);
 
-    // 9 translucent breadcrumb ghost arrows revealed progressively behind the sweep arrow
-    for (let b = 0; b < 9; b++) {
-      const handle = createTangentArrow(0xa8e0ff, 0.22, 0.09, 0.0085, 0.024, false);
+    // 6 bright stepped parallel-transport ghost arrows: two per geodesic edge at 1/3 & 2/3,
+    // permanently visible along all 3 arcs (never stacked on the shared bottom vertex).
+    for (let b = 0; b < 6; b++) {
+      const handle = createTangentArrow(0x8ff2ff, 0.35, 0.165, 0.014, 0.044, false);
       handle.material.transparent = true;
-      handle.material.opacity = 0.42;
+      handle.material.opacity = 0.6;
+      handle.material.emissiveIntensity = 0.85;
       handle.material.depthWrite = false;
       handle.group.visible = false;
       handle.group.renderOrder = 4;
       this.geodesicGroup.add(handle.group);
-      this.holonomyBreadcrumbs.push({ handle, sampleIdx: 0, uThreshold: (b + 1) / 10 });
+      this.holonomyBreadcrumbs.push({ handle, sampleIdx: 0, uThreshold: [1, 2, 4, 5, 7, 8][b] / 9 });
     }
+    this.geodesicGroup.rotation.x = THREE.MathUtils.degToRad(-18) + CURVATURE_FORWARD_TILT;
 
     const ringGeo = new THREE.BufferGeometry();
     ringGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(48 * 3), 3));
@@ -485,6 +491,7 @@ export class GeometryCosmosScene implements ISceneController {
       );
       // Keep curvature dome & geodesics stationary facing the viewer (no involuntary spin confusion)
       this.curvatureMesh.rotation.y = 0;
+      this.curvatureMesh.rotation.x = CURVATURE_FORWARD_TILT;
       this.geodesicGroup.rotation.y = 0;
       if (!state.gwRipples && probe === "triangle") {
         const samples = this.holonomySamples;
@@ -531,12 +538,11 @@ export class GeometryCosmosScene implements ISceneController {
           this.tmpQuat.copy(s0.quat).slerp(s1.quat, alpha);
           this.holonomySweepArrow.group.quaternion.copy(this.tmpQuat);
 
-          // Progressive breadcrumb ghost arrows reveal behind the live sweep arrow
+          // Stepped ghost arrows stay visible along all 3 geodesic arcs for the whole cycle
           for (const bc of this.holonomyBreadcrumbs) {
-            const passed = u >= bc.uThreshold;
-            bc.handle.group.visible = passed && opacity > 0.08;
+            bc.handle.group.visible = opacity > 0.08;
             if (bc.handle.group.visible) {
-              bc.handle.material.opacity = 0.44 * opacity;
+              bc.handle.material.opacity = 0.6 * opacity;
             }
           }
         }

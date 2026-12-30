@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { computeGeodesicCircle, computeParallelPencil, computeParallelTransportLoop, signedAngleInTangentPlane, type Point3 } from "../../../domain/geometry";
 import { useObservatoryStore, type GeometryProbeId } from "../../../state/observatoryStore";
-import { PALETTE } from "../../palette";
 import type { GeometryCosmosScene } from "../GeometryCosmosScene";
 
 const CURVATURE_RAD_SEGS = 40;
@@ -28,9 +27,9 @@ export function createTangentArrow(
   const material = new THREE.MeshStandardMaterial({
     color: colorHex,
     emissive: colorHex,
-    emissiveIntensity: 0.95,
-    roughness: 0.25,
-    metalness: 0.3,
+    emissiveIntensity: 0.48,
+    roughness: 0.9,
+    metalness: 0.0,
     transparent: withPuck,
     opacity: 1,
   });
@@ -38,9 +37,9 @@ export function createTangentArrow(
     new THREE.SphereGeometry(shaftRadius * 1.35, 10, 8),
     material,
   );
-  const shaftGeo = new THREE.CylinderGeometry(shaftRadius, shaftRadius, shaftLen, 12);
+  const shaftGeo = new THREE.CylinderGeometry(shaftRadius, shaftRadius, shaftLen, 24);
   shaftGeo.translate(0, shaftLen * 0.5, 0);
-  const headGeo = new THREE.ConeGeometry(headRadius, headLen, 14);
+  const headGeo = new THREE.ConeGeometry(headRadius, headLen, 24);
   headGeo.translate(0, shaftLen + headLen * 0.5, 0);
   group.add(
     base,
@@ -565,7 +564,11 @@ export class GeometryManifoldBuilder {
 
         // Curved surface-conforming translucent fill mesh (6 radial rings, reusable material)
         if (perimeterPts.length >= 3) {
-          this.host.geodesicFillMat.color.set(K >= 0 ? PALETTE.amber : PALETTE.cyan);
+          this.host.geodesicFillMat.color.setRGB(
+            K >= 0 ? 0.28 : 0.18,
+            K >= 0 ? 0.72 : 0.78,
+            K >= 0 ? 0.86 : 0.94,
+          );
           const apex = this.host.mapPolarCurvature(0, 0, K, new THREE.Vector3(), 0.016);
           const rings = 6;
           const nPerim = perimeterPts.length;
@@ -645,7 +648,7 @@ export class GeometryManifoldBuilder {
           this.host.holonomyRotArrow.group.quaternion.copy(last.quat);
           // Separate the transported cone from the reference cone at the shared vertex:
           // local -Y is -dir (back along the shaft) and local +Z is +normal (surface lift).
-          this.host.holonomyRotArrow.group.position.set(0, -0.055, 0.028);
+          this.host.holonomyRotArrow.group.position.set(0, -0.17, 0.045);
 
           const deltaRad = signedAngleInTangentPlane(
             { x: first.dir.x, y: first.dir.y, z: first.dir.z },
@@ -661,16 +664,17 @@ export class GeometryManifoldBuilder {
           // Avoid K = 0 coincident cyan/coral Z-fighting when angle defect vanishes
           this.host.holonomyRotArrow.group.visible = Math.abs(this.host.measuredHolonomyDeg) >= 1.0;
 
-          // Map 9 breadcrumb ghost arrows evenly across the 3 edges (1/3, 2/3, corner)
+          // Map 6 stepped ghost arrows at 1/3 & 2/3 of each geodesic edge (two per arc,
+          // none stacked on the shared vertices)
           const nTotal = this.host.holonomySamples.length - 1;
           for (let b = 0; b < this.host.holonomyBreadcrumbs.length; b++) {
             const bc = this.host.holonomyBreadcrumbs[b];
-            const uPos = (b + 1) / (this.host.holonomyBreadcrumbs.length + 1);
+            const uPos = [1, 2, 4, 5, 7, 8][b] / 9;
             const sIdx = Math.min(nTotal, Math.round(uPos * nTotal));
             const sample = this.host.holonomySamples[sIdx];
             bc.sampleIdx = sIdx;
             bc.uThreshold = uPos;
-            bc.handle.group.position.copy(sample.pos);
+            bc.handle.group.position.copy(sample.pos).addScaledVector(sample.normal, -0.058);
             bc.handle.group.quaternion.copy(sample.quat);
             bc.handle.group.visible = false;
           }

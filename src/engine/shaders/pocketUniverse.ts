@@ -182,6 +182,9 @@ export const BROOK_WATER_FRAGMENT = /* glsl */ `
     float depth = mix(1.0, 0.14, smoothstep(0.20, 0.96, bankDist));
     vec3 bedCol = vec3(0.14, 0.17, 0.11);
     vec3 waterTint = bedCol * exp(-depth * vec3(1.15, 0.58, 0.44)) + vec3(0.025, 0.065, 0.085) * depth;
+    // Shoreline wetness: banks darken & saturate where the waterline laps the gravel
+    float wetBand = smoothstep(0.52, 0.97, bankDist);
+    waterTint *= 1.0 - 0.38 * wetBand;
     vec3 reflDir = reflect(-viewDir, n);
     float reflElev = clamp(reflDir.y, 0.0, 1.0);
     float sunRefl = max(0.0, dot(reflDir, sunDir));
@@ -202,6 +205,10 @@ export const BROOK_WATER_FRAGMENT = /* glsl */ `
 
     vec3 hVec = safeNormalize(sunDir + viewDir, vec3(0.0, 1.0, 0.0));
     float spec = safePow(max(0.0, dot(n, hVec)), 160.0) * 2.15;
+    // Animated capillary sparkle shimmer riding the two scrolling ripple octaves
+    float sparkleSeed = n2d(vec2(vUv.x * 140.0 - uTime * 3.1, vUv.y * 240.0 - uTime * 6.7)).x;
+    float sparkle = smoothstep(0.90, 0.995, sparkleSeed) * (0.35 + 0.65 * n1.y) * (1.0 - wetBand * 0.45);
+    spec *= 0.8 + 0.6 * sparkle;
     float caustic = smoothstep(0.38, 0.88, n1.x * 0.6 + n2.x * 0.4) * (1.0 - bankDist * 0.45) * 0.16;
 
     float bfD = (vUv.y - 0.5) * 15.0;
@@ -209,7 +216,7 @@ export const BROOK_WATER_FRAGMENT = /* glsl */ `
     float bankFoam = smoothstep(0.80, 0.98, bankDist) * 0.20 * (0.45 + 0.55 * n1.x);
 
     vec3 col = mix(waterTint + vec3(0.18, 0.24, 0.14) * caustic, skyRefl, clamp(fresnel * 0.78 + 0.06, 0.0, 0.88));
-    col += vec3(1.0, 0.93, 0.76) * spec;
+    col += vec3(1.0, 0.93, 0.76) * spec + vec3(1.0, 0.96, 0.82) * sparkle * 0.55;
     col = mix(col, vec3(0.88, 0.91, 0.90), clamp(bridgeFoam + bankFoam, 0.0, 0.34));
 
     float edgeAlpha = (1.0 - smoothstep(0.60, 1.0, bankDist)) * 0.74;
@@ -235,6 +242,7 @@ export const HILLS_SKIRT_FRAGMENT = /* glsl */ `
   uniform vec3 uFogColor;
   uniform float uFogDensity;
   uniform float uRecollapse;
+  uniform float uTime;
   uniform sampler2D uAtmoTransLut;
   uniform sampler2D uAtmoMsLut;
   varying vec3 vWorldPos;
@@ -291,6 +299,11 @@ export const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     float grainField = meadowFBM(p * 0.92 + warp * 1.8 + vec2(-17.0, 6.5));
     float hedgerowNoise = meadowFBM(p * 0.16 + warp * 0.72 + vec2(21.0, -12.0));
     float hedgerowCurve = abs(hedgerowNoise - 0.56);
+    // Additional multi-scale world-space micro-detail: fine soil grain, mid-scale
+    // turf patchiness and broad wildflower drift so the plain never reads as one flat olive slab.
+    float soilMicro = meadowFBM(p * 6.9 + warp * 2.3 + vec2(-3.1, 11.2));
+    float turfMicro = meadowFBM(p * 3.3 - warp * 1.1 + vec2(8.4, -4.7));
+    float blossomMicro = meadowFBM(p * 1.35 + warp * 0.6 + vec2(-12.0, 7.0));
 
     vec3 detail = hillFBM(p * 2.15);
     float grain = detail.x;
@@ -299,7 +312,8 @@ export const HILLS_SKIRT_FRAGMENT = /* glsl */ `
 
     // Seamless rounded-square transition from the GLB meadow border into rolling hills with macro variation.
     float seamRadius = mix(max(abs(p.x), abs(p.y)), length(p), 0.34);
-    float nearSeam = 1.0 - smoothstep(0.98, 3.6, seamRadius + (grain - 0.5) * 0.52);
+    // Wide dual-octave noise feather dissolves the rounded-square meadow border into the rolling hills.
+    float nearSeam = 1.0 - smoothstep(0.90, 4.9, seamRadius + (grain - 0.5) * 0.85 + (meadow - 0.5) * 0.60);
     vec3 sanctuaryTurf = mix(vec3(0.085, 0.145, 0.048), vec3(0.32, 0.35, 0.125), smoothstep(0.22, 0.78, grain));
     vec3 moss = vec3(0.052, 0.105, 0.038);
     vec3 clover = vec3(0.108, 0.192, 0.064);
@@ -329,6 +343,11 @@ export const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     float horizonRelief = smoothstep(8.0, 17.0, vRadial);
     farCol = mix(farCol, vec3(0.105, 0.12, 0.24), horizonRelief * 0.28);
     farCol *= 0.84 + 0.32 * grain;
+    // Multi-scale micro-detail pass: soil grain mottling, sunlit turf patchiness, wildflower drift
+    farCol *= 0.90 + 0.20 * soilMicro;
+    farCol = mix(farCol, farCol * vec3(1.10, 1.03, 0.82), turfMicro * 0.38 * smoothstep(0.30, 0.75, meadow));
+    float wildflowerDrift = smoothstep(0.62, 0.86, blossomMicro) * smoothstep(2.0, 6.5, vRadial) * (1.0 - smoothstep(0.10, 0.42, slope));
+    farCol = mix(farCol, vec3(0.50, 0.42, 0.17), wildflowerDrift * 0.30);
 
     vec3 albedo = mix(farCol, sanctuaryTurf, nearSeam * 0.88);
 
@@ -340,12 +359,18 @@ export const HILLS_SKIRT_FRAGMENT = /* glsl */ `
     grad -= N * dot(N, grad);
     vec3 microN = safeNormalize(N - grad * (0.095 * detailFade), N);
 
+    // Traveling meadow wind waves: gentle brightness & raking-light shimmer (uTime driven)
+    vec2 windDirW = vec2(0.83, 0.55);
+    float windPhase = dot(p, windDirW) * 2.6 - uTime * 1.35 + meadow * 4.2;
+    float windGust = 0.5 + 0.5 * sin(windPhase) * sin(windPhase * 0.37 + 1.7);
+    float windAmt = windGust * smoothstep(1.4, 4.5, vRadial) * (1.0 - smoothstep(18.0, 32.0, vRadial)) * detailFade;
+
     float macroLight = dot(N, L);
     float microLight = dot(microN, L);
     float raking = 1.0 - smoothstep(0.05, 0.70, abs(macroLight));
     float vis = smoothstep(-0.14, 0.25, microLight);
     float microShadow = mix(1.0, 0.56 + 0.44 * vis, raking * detailFade);
-    float diffuse = max(microLight, 0.0) * microShadow;
+    float diffuse = max(microLight, 0.0) * microShadow * (1.0 + 0.12 * windAmt * max(macroLight, 0.0));
     float ao = (1.0 - 0.38 * hollow) * (1.0 - 0.32 * hedgerow);
 
     // Projected directional canopy shadows & trunk contact AO generated from OAK_TREES SSOT
@@ -359,17 +384,20 @@ ${OAK_TREES_GLSL}
       vec2 canopyProj = baseXZ + shDir * (th * 0.68);
       float dCanopy = length(p - canopyProj) / (th * 0.52);
       float dTrunk = length(p - baseXZ) / (th * 0.28);
-      float cMask = smoothstep(0.30, 1.18, dCanopy);
+      float cMask = smoothstep(0.26, 1.18, dCanopy);
       float tMask = smoothstep(0.24, 1.04, dTrunk);
-      treeShade = min(treeShade, mix(0.30, 1.0, cMask) * mix(0.42, 1.0, tMask));
+      treeShade = min(treeShade, mix(0.26, 1.0, cMask) * mix(0.34, 1.0, tMask));
     }
-    // Analytical contact ambient occlusion under sanctuary structures (cottage, obsidian Gate, raised bed, pedestal)
+    // Analytical contact ambient occlusion under sanctuary structures (farmhouse, footbridge,
+    // obsidian Gate plinth, raised kitchen bed, ecosphere pedestal & stone abutments)
     float cottageAo = smoothstep(0.18, 0.62, length((p - vec2(-0.48, -0.22)) * vec2(1.0, 1.25)));
     float bridgeAo = smoothstep(0.10, 0.34, length((p - vec2(-0.06, 0.02)) * vec2(1.8, 0.8)));
     float gateAo = smoothstep(0.12, 0.46, length((p - vec2(0.0, -0.64)) * vec2(1.15, 1.65)));
     float bedAo = smoothstep(0.14, 0.44, length((p - vec2(-0.62, 0.50)) * vec2(1.0, 1.1)));
-    float pedAo = smoothstep(0.05, 0.20, length(p - vec2(0.30, -0.58)));
-    float propAo = mix(0.22, 1.0, cottageAo) * mix(0.24, 1.0, bridgeAo) * mix(0.20, 1.0, gateAo) * mix(0.34, 1.0, bedAo) * mix(0.30, 1.0, pedAo);
+    float pedAo = smoothstep(0.05, 0.22, length(p - vec2(0.44, -0.40)));
+    float abutAoL = smoothstep(0.06, 0.20, length((p - vec2(-0.30, 0.02)) * vec2(1.6, 1.0)));
+    float abutAoR = smoothstep(0.06, 0.20, length((p - vec2(0.18, 0.02)) * vec2(1.6, 1.0)));
+    float propAo = mix(0.20, 1.0, cottageAo) * mix(0.22, 1.0, bridgeAo) * mix(0.18, 1.0, gateAo) * mix(0.30, 1.0, bedAo) * mix(0.26, 1.0, pedAo) * mix(0.45, 1.0, abutAoL) * mix(0.45, 1.0, abutAoR);
     vec2 fence = p - vec2(-0.59,0.79);
     fence.x -= clamp(fence.x,-0.34,0.34);
     propAo *= mix(0.38, 1.0, smoothstep(0.01,0.085,length(fence)));
@@ -413,10 +441,20 @@ ${OAK_TREES_GLSL}
     vec3 atmosphere = mix(horizonSky, uFogColor, 0.06 * (1.0 - horizon));
 
     float fd = dist * uFogDensity * (1.0 + 0.50 * horizon + 0.40 * radialNorm);
-    float fogFactor = 1.0 - exp(-(fd * fd));
-    float edgeFade = smoothstep(6.0, 24.0, vRadial);
-    vec3 valleyMist = mix(atmosphere, horizonSky, smoothstep(0.25, 0.92, radialNorm));
-    col = mix(col, valleyMist, clamp(mix(fogFactor, 1.0, edgeFade), 0.0, 1.0));
+    // Continuous aerial perspective: haze asymptotes smoothly into the sky vault's own
+    // golden horizon radiance (identical Hillaire/aureole colour at elev = 0) instead of
+    // slamming into a flat beige fog slab at the skirt edge. Grazing views haze sooner.
+    float aerial = 1.0 - exp(-(fd * fd) * 1.35);
+    float grazing = pow(clamp(1.0 - abs(V.y), 0.0, 1.0), 1.6);
+    float farBlend = smoothstep(7.0, 30.0, vRadial);
+    float hazeAmt = clamp(aerial * (0.62 + 0.55 * grazing) + farBlend * 0.38, 0.0, 0.94);
+    float horizonLift = smoothstep(0.25, 0.92, radialNorm);
+    vec3 aerialCol = mix(
+      mix(atmosphere, horizonSky, horizonLift),
+      mix(horizonHaze, horizonSky, 0.35),
+      clamp(grazing * 0.7 + farBlend * 0.3, 0.0, 1.0)
+    );
+    col = mix(col, aerialCol, hazeAmt);
     gl_FragColor = vec4(clamp(col, vec3(0.0), vec3(3.0)), 1.0);
   }
 `;

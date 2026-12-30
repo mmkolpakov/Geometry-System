@@ -22,8 +22,8 @@ import {
   SCORCHED_WORLD_VERTEX, SCORCHED_WORLD_FRAGMENT, PHOTOID_LENS_VERTEX, PHOTOID_LENS_FRAGMENT,
   MACH_WAKE_FRAGMENT,
   MACH_WAKE_VERTEX,
-  PHOTOID_ATMOSPHERE_FRAGMENT,
-  PHOTOID_ATMOSPHERE_VERTEX,
+  PHOTOID_ATMOSPHERE_NDL_FRAGMENT,
+  PHOTOID_ATMOSPHERE_NDL_VERTEX,
   PHOTOID_BREAKOUT_JET_FRAGMENT,
   PHOTOID_BREAKOUT_JET_VERTEX,
   PHOTOID_DEBRIS_FRAGMENT,
@@ -50,8 +50,8 @@ const PHOTOID_RESTING_EMISSIVE_INTENSITY = 0.015;
 
 function createPhotoidAtmosphereMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    vertexShader: PHOTOID_ATMOSPHERE_VERTEX,
-    fragmentShader: PHOTOID_ATMOSPHERE_FRAGMENT,
+    vertexShader: PHOTOID_ATMOSPHERE_NDL_VERTEX,
+    fragmentShader: PHOTOID_ATMOSPHERE_NDL_FRAGMENT,
     transparent: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
@@ -362,17 +362,17 @@ export class PhotoidTimeScene implements ISceneController {
 
     // Relativistic photoid projectile + bright Cherenkov bow shock wake
     const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.036, 16, 12),
+      new THREE.SphereGeometry(0.052, 24, 16),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 6.2, 9.0) }),
     );
-    core.scale.setScalar(0.68);
-    const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.48), new THREE.ShaderMaterial({
+    core.scale.setScalar(1.15);
+    const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), new THREE.ShaderMaterial({
       vertexShader: PHOTOID_LENS_VERTEX, fragmentShader: PHOTOID_LENS_FRAGMENT,
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     }));
     this.photoidGroup.add(lens);
     this.wakeCone = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.018, 0.16, 2.8, 24, 1, true),
+      new THREE.CylinderGeometry(0.022, 0.19, 3.6, 32, 1, true),
       new THREE.ShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
@@ -388,7 +388,7 @@ export class PhotoidTimeScene implements ISceneController {
       }),
     );
     this.wakeCone.rotation.z = -Math.PI / 2;
-    this.wakeCone.position.x = -1.4;
+    this.wakeCone.position.x = -1.8;
     // Outer translucent Cherenkov Mach bow-shock envelope inherits wakeCone beamWidth scaling & disposal cleanly
     const wakeEnvelope = new THREE.Mesh(
       new THREE.CylinderGeometry(0.012, 0.34, 3.2, 24, 1, true),
@@ -409,6 +409,15 @@ export class PhotoidTimeScene implements ISceneController {
     wakeEnvelope.position.y = -0.15;
     this.wakeCone.add(wakeEnvelope);
     this.photoidGroup.add(core, this.wakeCone);
+    // Crisp forward relativistic beam lance aimed squarely at the central star (+X)
+    const beamLance = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.045, 1.2, 12, 1, true), new THREE.ShaderMaterial({
+      vertexShader: MACH_WAKE_VERTEX, fragmentShader: MACH_WAKE_FRAGMENT,
+      uniforms: { uTime: ctx.uGlobalTime, uColor: { value: new THREE.Color(2.4, 5.0, 10.5) }, uOpacity: { value: 0.9 } },
+      transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    beamLance.rotation.z = -Math.PI / 2;
+    beamLance.position.set(0.68, 0, 0);
+    this.photoidGroup.add(beamLance);
     this.starRoot.add(this.photoidGroup);
 
     // 520 soft-glow plasma filament & unbinding envelope particles expanding radially from core
@@ -734,7 +743,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.starMat.uniforms.uRupture.value = 0;
     this.starMat.uniforms.uCoreHeat.value = 0;
     this.photoidGroup.visible = isStrike;
-    this.photoidGroup.position.set(-5.6, 0, 0);
+    this.photoidGroup.position.set(-4.45, 0, 0);
     this.exitJetMesh.visible = false;
     this.remnantCore.visible = false;
     this.remnantNebula.visible = false;
@@ -829,7 +838,7 @@ export class PhotoidTimeScene implements ISceneController {
       // Pass continuously into the stellar core right at impact (no mid-air pause at x = +0.05)
       const approachFrac = Math.min(1, cycle / 0.205);
       this.photoidGroup.visible = cycle < 0.205;
-      this.photoidGroup.position.set(-5.6 + approachFrac * 5.62, 0, 0);
+      this.photoidGroup.position.set(-4.45 + approachFrac * 4.47, 0, 0);
 
       const beamWidth = Math.max(
         0.12,
