@@ -573,26 +573,97 @@ def finalize_mesh(name, bm, mat, smooth_angle_deg=32.0, bake_ao=False):
     return obj
 
 
+def add_radiator_mount(bm, x_center, length, r_hull, r_panel_inner, axis="Y", sign=1):
+    """Rigid structural pylons, heat-exchanger root fairing, and coolant manifold clamping a radiator to the hull."""
+    r_inner = r_hull - 0.025
+    r_outer = r_panel_inner + 0.016
+    half_len = length * 0.5
+
+    def pt(x, r):
+        return (x, sign * r, 0.0) if axis == "Y" else (x, 0.0, sign * r)
+
+    fair_scale = (length * 0.84, 0.036, 0.044) if axis == "Y" else (length * 0.84, 0.044, 0.036)
+    add_box(bm, pt(x_center, r_hull + 0.004), fair_scale, bevel=0.005)
+    rail_scale = (length * 0.96, 0.026, 0.028) if axis == "Y" else (length * 0.96, 0.028, 0.026)
+    add_box(bm, pt(x_center, r_panel_inner + 0.006), rail_scale, bevel=0.004)
+    for frac in (-0.36, 0.0, 0.36):
+        rx = x_center + frac * length
+        add_strut(bm, pt(rx, r_inner), pt(rx, r_outer), 0.012, 6)
+    add_strut(bm, pt(x_center + half_len * 0.95, r_inner), pt(x_center + half_len * 0.55, r_outer), 0.009, 6)
+    add_strut(bm, pt(x_center - half_len * 0.95, r_inner), pt(x_center - half_len * 0.55, r_outer), 0.009, 6)
+
+
+def add_whipple_truss_bow(bm, x_bulkhead, r_bulkhead, layers, segs=12, brace_count=6):
+    """Engineered multi-layer Whipple shield assembly on a central armored stem with inter-layer stand-off trusses.
+
+    `layers` is a sequence of `(x_aft, x_fwd, r_aft, r_fwd, rim_r)` tuples ordered aft-to-forward.
+    """
+    x_tip = layers[-1][1]
+    stem_len = (x_tip - x_bulkhead) + 0.06
+    add_cyl(bm, ((x_bulkhead - 0.04 + x_tip + 0.02) * 0.5, 0.0, 0.0), 0.046, 0.028, stem_len, 12)
+    # Forward ablative stagnation nose cap (flush with forward Whipple bumper face)
+    r_last_fwd = layers[-1][3]
+    add_torus(bm, (x_tip, 0.0, 0.0), r_last_fwd * 0.98, 0.008, max(18, segs * 2), 6)
+    add_cyl(bm, (x_tip + 0.024, 0.0, 0.0), r_last_fwd * 0.94, max(0.024, r_last_fwd * 0.34), 0.052, segs)
+
+    prev_x = x_bulkhead
+    prev_r = r_bulkhead
+    for idx, (x_aft, x_fwd, r_aft, r_fwd, rim_r) in enumerate(layers):
+        depth = max(0.018, x_fwd - x_aft)
+        x_mid = (x_aft + x_fwd) * 0.5
+        add_cyl(bm, (x_mid, 0.0, 0.0), r_aft, r_fwd, depth, segs)
+        add_torus(bm, (x_aft + 0.006, 0.0, 0.0), r_aft * 0.99, rim_r, max(18, segs * 2), 6)
+        # Radial stiffening ribs tying shield perimeter into the central stem
+        for k in range(brace_count):
+            a = k * math.tau / brace_count
+            ca, sa = math.cos(a), math.sin(a)
+            add_strut(bm, (x_aft + 0.004, ca * 0.025, sa * 0.025), (x_aft + 0.004, ca * (r_aft * 0.96), sa * (r_aft * 0.96)), 0.010, 6)
+            # Load-transfer struts from previous stage/bulkhead
+            r_anchor = prev_r * (0.90 if idx == 0 else 0.82)
+            r_target = r_aft * 0.86
+            add_strut(bm, (prev_x, ca * r_anchor, sa * r_anchor), (x_aft + 0.006, ca * r_target, sa * r_target), 0.011 if idx == 0 else 0.0095, 6)
+            # Diagonal shear cross-brace to next vertex
+            a_next = (k + 1) * math.tau / brace_count
+            add_strut(
+                bm,
+                (prev_x, ca * r_anchor, sa * r_anchor),
+                (x_aft + 0.006, math.cos(a_next) * r_target, math.sin(a_next) * r_target),
+                0.0075,
+                5,
+            )
+        prev_x = x_fwd - 0.006
+        prev_r = r_fwd
+
+
 def build_dreadnought(hull_mat, eng_mat, rad_mat):
-    """Axial octagonal dreadnought with forward Whipple armor, glowing X-radiators, and aft fusion bells."""
+    """Axial octagonal dreadnought with engineered forward Whipple armor, pylon-mounted X-radiators, and aft fusion bells."""
     bm = bmesh.new()
     eng_bm = bmesh.new()
     rad_bm = bmesh.new()
     add_cyl(bm, (0.05, 0.0, 0.0), 0.23, 0.19, 1.42, 8)
-    add_cyl(bm, (0.82, 0.0, 0.0), 0.19, 0.12, 0.28, 8)
-    for x, r in ((0.76, 0.26), (0.88, 0.31), (1.00, 0.36)):
-        add_torus(bm, (x, 0.0, 0.0), r, 0.012, 20, 6)
+    add_cyl(bm, (0.76, 0.0, 0.0), 0.19, 0.13, 0.22, 8)
+    add_whipple_truss_bow(
+        bm,
+        x_bulkhead=0.72,
+        r_bulkhead=0.19,
+        layers=[
+            (0.84, 0.90, 0.34, 0.28, 0.013),
+            (0.97, 1.03, 0.26, 0.17, 0.011),
+        ],
+        segs=8,
+        brace_count=6,
+    )
     add_truss_bay(bm, -0.76, -0.40, 0.19, 0.15, bays=4, r=0.010)
     for dy in (-0.12, 0.12):
         for dz in (-0.09, 0.09):
             add_sphere(bm, (-0.54, dy, dz), 0.065, 12, 8)
     for sy in (-1, 1):
         add_radiator_panel(rad_bm, (-0.48, sy * 0.42, 0.0), 0.64, 0.34, 0.013, louvers=7)
+        add_radiator_mount(bm, -0.48, 0.64, 0.21, 0.25, axis="Y", sign=sy)
     for sz in (-1, 1):
         add_radiator_panel(rad_bm, (-0.48, 0.0, sz * 0.38), 0.58, 0.30, 0.013, rot=(math.pi / 2, 0.0, 0.0), louvers=6)
-    for x, r in ((0.76, 0.27), (0.88, 0.33), (1.00, 0.39)):
-        add_cyl(bm, (x, 0.0, 0.0), r, r * 0.94, 0.018, 16)
-    add_box(bm, (-0.83, 0.0, 0.0), (0.22, 0.38, 0.29), bevel=0.018)
+        add_radiator_mount(bm, -0.48, 0.58, 0.20, 0.23, axis="Z", sign=sz)
+    add_box(bm, (-0.85, 0.0, 0.0), (0.28, 0.38, 0.29), bevel=0.018)
     for ey in (-0.115, 0.115):
         for ez in (-0.082, 0.082):
             add_fusion_bell(bm, eng_bm, -1.06, ey, ez, 0.078, 0.22)
@@ -604,24 +675,38 @@ def build_dreadnought(hull_mat, eng_mat, rad_mat):
 
 
 def build_natural_selection(hull_mat, eng_mat, rad_mat):
-    """Pearl-silver monolithic Asian Fleet cruiser with Whipple shield, symmetrical radiators and fusion cluster."""
+    """Pearl-silver monolithic Asian Fleet cruiser with braced Whipple prow, pylon radiators, and outrigger fusion cluster."""
     bm = bmesh.new()
     eng_bm = bmesh.new()
     rad_bm = bmesh.new()
     add_cyl(bm, (0.12, 0.0, 0.0), 0.19, 0.15, 1.72, 12)
-    add_cyl(bm, (0.96, 0.0, 0.0), 0.15, 0.07, 0.34, 12)
-    add_torus(bm, (1.10, 0.0, 0.0), 0.16, 0.018, 24, 8)
+    add_cyl(bm, (0.94, 0.0, 0.0), 0.15, 0.09, 0.24, 12)
+    add_whipple_truss_bow(
+        bm,
+        x_bulkhead=0.90,
+        r_bulkhead=0.15,
+        layers=[
+            (1.00, 1.055, 0.28, 0.22, 0.012),
+            (1.11, 1.16, 0.20, 0.12, 0.010),
+        ],
+        segs=12,
+        brace_count=6,
+    )
     for sy in (-1, 1):
         add_radiator_panel(rad_bm, (-0.42, sy * 0.36, 0.0), 0.72, 0.26, 0.012, louvers=6)
-        add_sphere(bm, (-0.44, sy * 0.20, 0.0), 0.055, 12, 8)
+        add_radiator_mount(bm, -0.42, 0.72, 0.175, 0.23, axis="Y", sign=sy)
+        add_sphere(bm, (-0.44, sy * 0.19, 0.0), 0.055, 12, 8)
     for sz in (-1, 1):
         add_radiator_panel(rad_bm, (-0.46, 0.0, sz * 0.30), 0.56, 0.20, 0.011, rot=(math.pi / 2, 0.0, 0.0), louvers=5)
-    for x, r in ((0.94, 0.22), (1.04, 0.27), (1.14, 0.31)):
-        add_cyl(bm, (x, 0.0, 0.0), r, r * 0.92, 0.016, 16)
-    add_box(bm, (-0.76, 0.0, 0.0), (0.24, 0.28, 0.22), bevel=0.016)
+        add_radiator_mount(bm, -0.46, 0.56, 0.175, 0.20, axis="Z", sign=sz)
+    add_box(bm, (-0.80, 0.0, 0.0), (0.34, 0.28, 0.22), bevel=0.016)
     add_fusion_bell(bm, eng_bm, -1.04, 0.0, 0.0, 0.082, 0.21)
-    add_fusion_bell(bm, eng_bm, -1.02, -0.25, 0.0, 0.062, 0.19)
-    add_fusion_bell(bm, eng_bm, -1.02, 0.25, 0.0, 0.062, 0.19)
+    # Outrigger engine pods & swept structural pylons for port/starboard fusion bells
+    for sy in (-1, 1):
+        add_box(bm, (-0.87, sy * 0.25, 0.0), (0.16, 0.11, 0.11), bevel=0.012)
+        add_box(bm, (-0.82, sy * 0.17, 0.0), (0.18, 0.14, 0.06), bevel=0.008)
+        add_strut(bm, (-0.68, sy * 0.13, 0.0), (-0.88, sy * 0.25, 0.0), 0.014, 6)
+        add_fusion_bell(bm, eng_bm, -1.02, sy * 0.25, 0.0, 0.062, 0.19)
 
     hull = finalize_mesh("natural_selection_hull", bm, hull_mat, bake_ao=True)
     engines = finalize_mesh("natural_selection_throats", eng_bm, eng_mat, bake_ao=False)
@@ -630,26 +715,36 @@ def build_natural_selection(hull_mat, eng_mat, rad_mat):
 
 
 def build_ring_carrier(hull_mat, eng_mat, rad_mat):
-    """Sleek Asian Fleet carrier with one continuous clean spin-gravity ring and symmetrical radiators."""
+    """Sleek Asian Fleet carrier with continuous spin-gravity ring, braced Whipple bow, and pylon-mounted radiators."""
     bm = bmesh.new()
     eng_bm = bmesh.new()
     rad_bm = bmesh.new()
 
     add_box(bm, (0.02, 0.0, 0.0), (1.92, 0.24, 0.20), bevel=0.018)
-    add_cyl(bm, (0.95, 0.0, 0.0), 0.15, 0.07, 0.30, 8)
-    for x, r in ((0.96, 0.22), (1.06, 0.26)):
-        add_cyl(bm, (x, 0.0, 0.0), r, r * 0.92, 0.016, 16)
+    add_cyl(bm, (0.94, 0.0, 0.0), 0.14, 0.085, 0.22, 8)
+    add_whipple_truss_bow(
+        bm,
+        x_bulkhead=0.92,
+        r_bulkhead=0.14,
+        layers=[
+            (1.01, 1.07, 0.25, 0.18, 0.011),
+        ],
+        segs=12,
+        brace_count=6,
+    )
     add_torus(bm, (-0.18, 0.0, 0.0), 0.52, 0.052, 40, 10)
     for s in range(8):
         ang = s * math.tau / 8.0
-        add_strut(bm, (-0.18, math.cos(ang) * 0.12, math.sin(ang) * 0.12), (-0.18, math.cos(ang) * 0.48, math.sin(ang) * 0.48), 0.009, 6)
+        add_strut(bm, (-0.18, math.cos(ang) * 0.10, math.sin(ang) * 0.10), (-0.18, math.cos(ang) * 0.49, math.sin(ang) * 0.49), 0.010, 6)
     for dy in (-0.10, 0.10):
         add_sphere(bm, (-0.58, dy, 0.0), 0.065, 12, 8)
     for sz in (-1, 1):
         add_radiator_panel(rad_bm, (-0.64, 0.0, sz * 0.34), 0.58, 0.26, 0.012, rot=(math.pi / 2, 0.0, 0.0), louvers=6)
+        add_radiator_mount(bm, -0.64, 0.58, 0.10, 0.21, axis="Z", sign=sz)
     for sy in (-1, 1):
         add_radiator_panel(rad_bm, (-0.64, sy * 0.34, 0.0), 0.54, 0.24, 0.012, louvers=6)
-    add_box(bm, (-0.90, 0.0, 0.0), (0.28, 0.30, 0.24), bevel=0.018)
+        add_radiator_mount(bm, -0.64, 0.54, 0.12, 0.22, axis="Y", sign=sy)
+    add_box(bm, (-0.90, 0.0, 0.0), (0.30, 0.30, 0.24), bevel=0.018)
     for ey in (-0.105, 0.105):
         for ez in (-0.092, 0.092):
             add_fusion_bell(bm, eng_bm, -1.10, ey, ez, 0.072, 0.19)
@@ -661,25 +756,43 @@ def build_ring_carrier(hull_mat, eng_mat, rad_mat):
 
 
 def build_gravity_frigate(hull_mat, eng_mat, rad_mat):
-    """Capital truss frigate with a suspended axial GW resonator, Whipple bow, and symmetrical radiators."""
+    """Capital truss frigate with structurally suspended axial GW resonator, braced Whipple bow, and pylon radiators."""
     bm = bmesh.new()
     eng_bm = bmesh.new()
     rad_bm = bmesh.new()
 
     add_truss_bay(bm, -0.84, 0.82, 0.26, 0.20, bays=5, r=0.010)
-    add_cyl(bm, (0.0, 0.0, 0.0), 0.115, 0.115, 1.42, 16)
+    add_cyl(bm, (0.0, 0.0, 0.0), 0.115, 0.115, 1.56, 16)
     for x in (-0.52, -0.18, 0.18, 0.52):
-        add_torus(bm, (x, 0.0, 0.0), 0.135, 0.014, 24, 8)
-    for x, r in ((0.84, 0.24), (0.92, 0.29)):
-        add_cyl(bm, (x, 0.0, 0.0), r, r * 0.94, 0.016, 16)
+        add_torus(bm, (x, 0.0, 0.0), 0.132, 0.016, 24, 8)
+        # 4 radial suspension struts locking resonator + torus coil directly to truss corners
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                add_strut(bm, (x, sy * 0.09, sz * 0.07), (x, sy * 0.26, sz * 0.20), 0.009, 6)
+    # Forward bulkhead frame at x=0.82 uniting truss bay with Whipple bow
+    add_box(bm, (0.80, 0.0, 0.0), (0.08, 0.52, 0.40), bevel=0.014)
+    add_whipple_truss_bow(
+        bm,
+        x_bulkhead=0.82,
+        r_bulkhead=0.22,
+        layers=[
+            (0.91, 0.965, 0.28, 0.20, 0.011),
+        ],
+        segs=12,
+        brace_count=6,
+    )
     for sy in (-1, 1):
         for sz in (-1, 1):
-            add_strut(bm, (-0.70, sy * 0.22, sz * 0.16), (0.70, sy * 0.22, sz * 0.16), 0.008, 6)
+            add_strut(bm, (-0.82, sy * 0.22, sz * 0.16), (0.80, sy * 0.22, sz * 0.16), 0.009, 6)
+            for bx in (-0.52, 0.0, 0.52):
+                add_strut(bm, (bx, sy * 0.22, sz * 0.16), (bx, sy * 0.26, sz * 0.20), 0.008, 5)
     for sy in (-1, 1):
         add_radiator_panel(rad_bm, (-0.50, sy * 0.38, 0.0), 0.54, 0.26, 0.012, louvers=6)
+        add_radiator_mount(bm, -0.50, 0.54, 0.25, 0.25, axis="Y", sign=sy)
     for sz in (-1, 1):
         add_radiator_panel(rad_bm, (-0.50, 0.0, sz * 0.32), 0.48, 0.22, 0.012, rot=(math.pi / 2, 0.0, 0.0), louvers=5)
-    add_box(bm, (-0.84, 0.0, 0.0), (0.24, 0.34, 0.26), bevel=0.018)
+        add_radiator_mount(bm, -0.50, 0.48, 0.195, 0.21, axis="Z", sign=sz)
+    add_box(bm, (-0.84, 0.0, 0.0), (0.28, 0.52, 0.40), bevel=0.018)
     add_fusion_bell(bm, eng_bm, -1.04, -0.078, 0.0, 0.064, 0.18)
     add_fusion_bell(bm, eng_bm, -1.04, 0.078, 0.0, 0.064, 0.18)
 
@@ -690,27 +803,83 @@ def build_gravity_frigate(hull_mat, eng_mat, rad_mat):
 
 
 def build_curvature_halo(hull_mat, eng_mat, rad_mat):
-    """Relativistic spindle inside a layered forward Whipple shield, annular curvature ring, radiators, and aft fusion nozzles."""
+    """Relativistic Halo starship: tapered titanium spindle, braced two-stage conical Whipple dust shield,
+    swept-pylon annular curvature ring, pylon-mounted droplet radiators, and quad magnetic-pinch fusion bells."""
     bm = bmesh.new()
     eng_bm = bmesh.new()
     rad_bm = bmesh.new()
 
-    add_cyl(bm, (-0.08, 0.0, 0.0), 0.17, 0.13, 1.58, 24)
-    add_cyl(bm, (0.78, 0.0, 0.0), 0.13, 0.06, 0.30, 24)
-    for x, r in ((0.96, 0.24), (1.06, 0.30), (1.16, 0.36)):
-        add_cyl(bm, (x, 0.0, 0.0), r, r * 0.93, 0.018, 24)
-        add_torus(bm, (x, 0.0, 0.0), r, 0.010, 24, 6)
-    for cx in (-0.48, -0.18, 0.14, 0.46, 0.72):
-        add_cyl(bm, (cx, 0.0, 0.0), 0.158, 0.158, 0.045, 24)
+    # 1. Tapered relativistic pressure spindle + hull-hugging load-bearing ring frames & spine rails
+    add_cyl(bm, (-0.08, 0.0, 0.0), 0.172, 0.132, 1.58, 24)
+    for cx in (-0.56, -0.26, 0.04, 0.30, 0.68):
+        r_local = 0.172 - ((cx + 0.87) / 1.58) * 0.040
+        add_cyl(bm, (cx, 0.0, 0.0), r_local + 0.017, r_local + 0.017, 0.042, 24)
+    for sz in (-1, 1):
+        add_box(bm, (-0.06, 0.0, sz * 0.152), (1.46, 0.030, 0.026), bevel=0.005)
+
+    # 2. Forward armored thrust bulkhead + faceted instrument cone + two-stage relativistic Whipple bow
+    add_cyl(bm, (0.71, 0.0, 0.0), 0.158, 0.140, 0.072, 16)
+    add_cyl(bm, (0.82, 0.0, 0.0), 0.132, 0.068, 0.24, 16)
+    # Continuous central titanium prow stem / forward spar (форштевень) from bulkhead to stagnation tip
+    add_cyl(bm, (0.86, 0.0, 0.0), 0.046, 0.038, 0.34, 12)
+    add_cyl(bm, (1.06, 0.0, 0.0), 0.038, 0.026, 0.20, 12)
+
+    # Stage 1: Primary Rear Whipple Plasma-Capture Shield (sloped 12-faceted conical deflector)
+    add_cyl(bm, (0.94, 0.0, 0.0), 0.265, 0.205, 0.074, 12)
+    add_torus(bm, (0.908, 0.0, 0.0), 0.262, 0.013, 24, 8)
+    add_torus(bm, (0.975, 0.0, 0.0), 0.204, 0.009, 24, 6)
+
+    # Stage 2: Forward Sacrificial Beryllium-Carbide Bumper Shield & Faceted Ogival Nose Cap
+    add_cyl(bm, (1.103, 0.0, 0.0), 0.190, 0.114, 0.064, 12)
+    add_torus(bm, (1.076, 0.0, 0.0), 0.188, 0.011, 24, 6)
+    add_torus(bm, (1.135, 0.0, 0.0), 0.114, 0.008, 24, 6)
+    add_cyl(bm, (1.174, 0.0, 0.0), 0.108, 0.022, 0.076, 12)
+    add_cyl(bm, (1.216, 0.0, 0.0), 0.022, 0.009, 0.014, 12)
+
+    # 6-fold space-frame trusses: bulkhead -> primary shield -> stand-off hexapod -> forward bumper
+    for k in range(6):
+        a = k * math.tau / 6.0
+        a_next = (k + 1) * math.tau / 6.0
+        ca, sa = math.cos(a), math.sin(a)
+        cn, sn = math.cos(a_next), math.sin(a_next)
+        # Heavy diagonal braces from forward bulkhead collar to rear primary Whipple shield
+        add_strut(bm, (0.71, ca * 0.138, sa * 0.138), (0.912, ca * 0.246, sa * 0.246), 0.013, 6)
+        # Secondary bulkhead triangulation brace to next rib
+        add_strut(bm, (0.71, ca * 0.138, sa * 0.138), (0.912, cn * 0.246, sn * 0.246), 0.008, 5)
+        # Radial stiffening ribs on rear face of primary Whipple shield
+        add_strut(bm, (0.910, ca * 0.036, sa * 0.036), (0.910, ca * 0.256, sa * 0.256), 0.011, 6)
+        # Inter-stage open Whipple stand-off struts (primary shield -> forward bumper)
+        add_strut(bm, (0.968, ca * 0.192, sa * 0.192), (1.078, ca * 0.168, sa * 0.168), 0.0105, 6)
+        # Inter-stage diagonal Warren cross-braces
+        add_strut(bm, (0.968, ca * 0.192, sa * 0.192), (1.078, cn * 0.168, sn * 0.168), 0.0075, 5)
+        # Radial stiffening ribs inside forward bumper linking rim to central stem
+        add_strut(bm, (1.078, ca * 0.025, sa * 0.025), (1.078, ca * 0.180, sa * 0.180), 0.009, 6)
+
+    # 3. Annular Superconducting Curvature-Drive Ring (symmetric Y-pylon A-frame mount at x=0.45)
+    ring_x = 0.45
+    add_cyl(bm, (ring_x, 0.0, 0.0), 0.162, 0.162, 0.095, 24)
+    add_torus(bm, (ring_x, 0.0, 0.0), 0.315, 0.032, 36, 10)
+    for dx in (-0.022, 0.022):
+        add_torus(bm, (ring_x + dx, 0.0, 0.0), 0.318, 0.009, 36, 6)
+    add_torus(eng_bm, (ring_x, 0.0, 0.0), 0.282, 0.011, 36, 8)
+    for ang in (math.pi / 6.0, 5.0 * math.pi / 6.0, 3.0 * math.pi / 2.0):
+        ca, sa = math.cos(ang), math.sin(ang)
+        # Primary radial pylon spar + forward/aft swept A-frame struts + emitter clamp pod
+        add_strut(bm, (ring_x, ca * 0.130, sa * 0.130), (ring_x, ca * 0.312, sa * 0.312), 0.015, 8)
+        add_strut(bm, (ring_x - 0.072, ca * 0.135, sa * 0.135), (ring_x, ca * 0.296, sa * 0.296), 0.010, 6)
+        add_strut(bm, (ring_x + 0.072, ca * 0.135, sa * 0.135), (ring_x, ca * 0.296, sa * 0.296), 0.010, 6)
+        add_box(bm, (ring_x, ca * 0.315, sa * 0.315), (0.088, 0.056, 0.052), rot=(ang, 0.0, 0.0), bevel=0.007)
+
+    # 4. Louvered Waste-Heat Radiators clamped to hull via coolant manifolds & structural pylons
     for sy in (-1, 1):
         add_radiator_panel(rad_bm, (-0.54, sy * 0.32, 0.0), 0.56, 0.24, 0.012, louvers=6)
+        add_radiator_mount(bm, -0.54, 0.56, 0.152, 0.200, axis="Y", sign=sy)
     for sz in (-1, 1):
         add_radiator_panel(rad_bm, (-0.54, 0.0, sz * 0.28), 0.48, 0.20, 0.011, rot=(math.pi / 2, 0.0, 0.0), louvers=5)
-    for ang in (0.0, math.tau / 3.0, 2.0 * math.tau / 3.0):
-        add_strut(bm, (0.58, 0.0, 0.0), (0.58, math.cos(ang) * 0.30, math.sin(ang) * 0.30), 0.014, 6)
-    add_torus(bm, (0.58, 0.0, 0.0), 0.30, 0.032, 36, 10)
-    add_torus(eng_bm, (0.58, 0.0, 0.0), 0.27, 0.010, 36, 8)
-    add_box(bm, (-0.76, 0.0, 0.0), (0.24, 0.28, 0.22), bevel=0.018)
+        add_radiator_mount(bm, -0.54, 0.48, 0.152, 0.180, axis="Z", sign=sz)
+
+    # 5. Aft Thrust Bulkhead & Quad Magnetic-Pinch D-He3 Fusion Engine Bells
+    add_box(bm, (-0.78, 0.0, 0.0), (0.28, 0.28, 0.22), bevel=0.018)
     for ey in (-0.088, 0.088):
         for ez in (-0.070, 0.070):
             add_fusion_bell(bm, eng_bm, -0.98, ey, ez, 0.056, 0.19)
