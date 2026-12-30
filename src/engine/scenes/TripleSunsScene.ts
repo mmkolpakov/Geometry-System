@@ -371,7 +371,12 @@ export class TripleSunsScene implements ISceneController {
   onEnter(_ctx: EngineContext, state: ObservatoryState): void {
     const sim = getLiveSimFrame(state.sim);
     this.resetTrails();
-    this.seedTrails(sim.bodies, state.triplePreset, state.integrator);
+    this.seedTrails(
+      sim.bodies,
+      state.triplePreset,
+      state.integrator,
+      state.customTripleSystem?.softeningSq ?? presetSofteningSq(state.triplePreset),
+    );
     this.lastTriplePreset = state.triplePreset;
     this.lastTriplePerturbation = state.perturbationVx;
     this.lastTripleSimTime = sim.time;
@@ -381,12 +386,12 @@ export class TripleSunsScene implements ISceneController {
     bodies: readonly Body3D[],
     preset: TriplePresetId,
     integrator: IntegratorId,
+    softeningSq = presetSofteningSq(preset),
   ): void {
     const n = Math.min(bodies.length, this.tripleTrails.length);
     if (n === 0) return;
     const steps = 84;
     const backDt = -0.026;
-    const softSq = presetSofteningSq(preset);
     const work = cloneBodies(bodies);
     const history: Float32Array[] = Array.from({ length: n }, () => new Float32Array((steps + 1) * 3));
     const colors: [number, number, number][] = [];
@@ -419,7 +424,7 @@ export class TripleSunsScene implements ISceneController {
     };
     writeSample(steps);
     for (let s = steps - 1; s >= 0; s--) {
-      stepBodies3D(work, backDt, integrator, 2, softSq);
+      stepBodies3D(work, backDt, integrator, 2, softeningSq);
       writeSample(s);
     }
     for (let s = 0; s <= steps; s++) {

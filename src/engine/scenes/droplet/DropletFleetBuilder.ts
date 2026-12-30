@@ -339,6 +339,8 @@ export class DropletFleetBuilder {
 
     const flashGeo = new THREE.SphereGeometry(0.16, 14, 10);
     const fireballGeo = new THREE.SphereGeometry(1.0, 22, 16);
+    fireballGeo.computeBoundingSphere();
+    fireballGeo.boundingSphere!.radius = 2.5;
     const shockRingGeo = new THREE.RingGeometry(0.68, 1.0, 32);
     const sparkCount = 64;
 
