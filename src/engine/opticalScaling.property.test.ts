@@ -694,7 +694,7 @@ describe("PBT: 3D multi-body optical scaling integration (Solar System & Exoplan
 
     trappist.dispose(ctx);
 
-    // Also verify Alpha Centauri AB finiteness & selection invariance
+    // Also verify Alpha Centauri AB finiteness, selection invariance, and continuity across the suppressBlend ≈ 1e-5 threshold
     const aRoot = new THREE.Group();
     const alphaCen = new PresetStarSystemRenderer(aRoot, ctx, ALPHA_CEN_AB_PRESET);
     alphaCen.updatePositions(0, false);
@@ -722,6 +722,74 @@ describe("PBT: 3D multi-body optical scaling integration (Solar System & Exoplan
           alphaCen.updateOpticalScaling(cam, aIds[aIds.length - 1], "outer", false, 44, 1080);
           for (let i = 0; i < aObjs.length; i++) {
             expect(aObjs[i].scale.x).toBe(before[i]);
+          }
+        },
+      ),
+      { numRuns: PBT_SCENE_RUNS, seed: PBT_SEED },
+    );
+
+    alphaCen.dispose(ctx);
+  });
+
+  it("Alpha Centauri AB applyPresetOpticalScaling stays continuous across suppressBlend ≈ 1e-5 threshold on Alpha Cen B (zero 23x cliff)", () => {
+    const ctx = makeOpticalTestContext();
+    const aRoot = new THREE.Group();
+    const alphaCen = new PresetStarSystemRenderer(aRoot, ctx, ALPHA_CEN_AB_PRESET);
+    alphaCen.updatePositions(0, false);
+    aRoot.updateMatrixWorld(true);
+
+    const starObj = alphaCen.targets.get("alpha-cen-a")!.object;
+    const c1Obj = alphaCen.targets.get("alpha-cen-a-c1")!.object;
+    const cenBObj = alphaCen.targets.get("alpha-cen-b-companion")!.object;
+    const c1Radius = ALPHA_CEN_AB_PRESET.planets.find((p) => p.id === "alpha-cen-a-c1")!.visual.overviewRadius;
+    const starRadius = ALPHA_CEN_AB_PRESET.stars[0].visual.overviewRadius;
+    const cenBRadius = ALPHA_CEN_AB_PRESET.planets.find((p) => p.id === "alpha-cen-b-companion")!.visual.overviewRadius;
+    const allObjs = [starObj, c1Obj, cenBObj];
+
+    // Probe tiny +/- 1e-3 steps crossing the outer close-up threshold (28*R_c1, 4.6*R_star, 28*R_cenB)
+    // and radial rays from Alpha Cen A/C1 toward Alpha Cen B where suppressBlend crosses 1e-5.
+    fc.assert(
+      fc.property(
+        fc.constantFrom<"star-edge" | "c1-edge" | "cenB-edge" | "c1-to-cenB">("star-edge", "c1-edge", "cenB-edge", "c1-to-cenB"),
+        fc.integer({ min: 0, max: 3599 }).map((d) => (d / 3600) * Math.PI * 2),
+        fc.integer({ min: 50, max: 1750 }).map((d) => (d / 1800) * Math.PI),
+        fc.integer({ min: -50, max: 50 }).map((k) => k / 1000),
+        (probeKind, theta, phi, radialOffset) => {
+          const dir = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
+          let baseCam: THREE.Vector3;
+          let stepDir: THREE.Vector3;
+          if (probeKind === "star-edge") {
+            const edgeR = starRadius * 4.6 + radialOffset;
+            baseCam = starObj.position.clone().addScaledVector(dir, edgeR);
+            stepDir = dir;
+          } else if (probeKind === "c1-edge") {
+            const edgeR = c1Radius * 28.0 + radialOffset;
+            baseCam = c1Obj.position.clone().addScaledVector(dir, edgeR);
+            stepDir = dir;
+          } else if (probeKind === "cenB-edge") {
+            const edgeR = cenBRadius * 28.0 + radialOffset;
+            baseCam = cenBObj.position.clone().addScaledVector(dir, edgeR);
+            stepDir = dir;
+          } else {
+            // Segment between Alpha Cen A C1 and Alpha Cen B near C1's 28R boundary
+            const axis = cenBObj.position.clone().sub(c1Obj.position).normalize();
+            const dFromC1 = c1Radius * 28.0 + radialOffset;
+            baseCam = c1Obj.position.clone().addScaledVector(axis, dFromC1);
+            stepDir = axis;
+          }
+
+          const camBefore = baseCam.clone().addScaledVector(stepDir, -1e-3);
+          const camAfter = baseCam.clone().addScaledVector(stepDir, 1e-3);
+
+          alphaCen.updateOpticalScaling(camBefore, "alpha-cen-a-c1", null, false, 44, 1080);
+          const s1 = allObjs.map((o) => o.scale.x);
+          alphaCen.updateOpticalScaling(camAfter, "alpha-cen-a-c1", null, false, 44, 1080);
+          const s2 = allObjs.map((o) => o.scale.x);
+
+          for (let i = 0; i < allObjs.length; i++) {
+            expect(Number.isFinite(s1[i]) && Number.isFinite(s2[i])).toBe(true);
+            const logJump = Math.abs(Math.log(Math.max(1e-6, s2[i]) / Math.max(1e-6, s1[i])));
+            expect(logJump).toBeLessThan(0.2);
           }
         },
       ),

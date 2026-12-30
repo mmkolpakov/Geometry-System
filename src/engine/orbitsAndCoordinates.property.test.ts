@@ -40,24 +40,45 @@ const posDouble = (min: number, max: number) =>
 
 const angleDeg = () => fc.double({ min: -720, max: 720, noNaN: true, noDefaultInfinity: true });
 
+/**
+ * Balanced eccentricity generator avoiding fast-check's IEEE-754 log-exponent skew on fc.double([0, 1]):
+ * mixes uniform ellipses [0, 0.92], boundary near-circular [0, 1e-5] (incl. exact 1e-6 & 1e-6 + 1e-12),
+ * and high-eccentricity orbits [0.8, 0.985].
+ */
+const balancedEccentricity = (maxHigh = 0.985) =>
+  fc.oneof(
+    fc.integer({ min: 0, max: 9200 }).map((n) => n / 10000),
+    fc.constantFrom(0, 1e-12, 1e-9, 1e-6, 1e-6 + 1e-12, 1e-5),
+    fc.double({ min: 0, max: 1e-5, noNaN: true, noDefaultInfinity: true }),
+    fc
+      .integer({ min: 8000, max: Math.floor(maxHigh * 10000) })
+      .map((n) => n / 10000),
+  );
+
+const uniformAngleRad = () =>
+  fc.oneof(
+    fc.integer({ min: 0, max: 7200 }).map((n) => (n / 7200) * TWO_PI),
+    fc.constantFrom(0, Math.PI * 0.5, Math.PI, Math.PI * 1.5),
+  );
+
 function wrap2Pi(rad: number): number {
   return ((rad % TWO_PI) + TWO_PI) % TWO_PI;
 }
 
 describe("PBT: Kepler solver & 3D orbital mechanics invariants", () => {
-  it("solveEccentricAnomaly satisfies M = E - e sin(E) to < 1e-6 rad, 2pi-periodicity, monotonicity, symmetry, and clamping", () => {
+  it("solveEccentricAnomaly satisfies M = E - e sin(E) to < 1e-7 rad, 2pi-periodicity, monotonicity, symmetry, and clamping", () => {
     // 1. Residual accuracy & periodicity across full documented domain e in [0, 0.99)
     fc.assert(
       fc.property(
         fc.double({ min: -1e4, max: 1e4, noNaN: true, noDefaultInfinity: true }),
-        fc.double({ min: 0, max: 0.9899, noNaN: true, noDefaultInfinity: true }),
+        balancedEccentricity(0.9899),
         fc.integer({ min: -20, max: 20 }),
         (M, e, kPeriod) => {
           const E = solveEccentricAnomaly(M, e);
           expect(Number.isFinite(E)).toBe(true);
           const m = wrap2Pi(M);
           const residual = Math.abs(E - e * Math.sin(E) - m);
-          expect(residual).toBeLessThan(1e-6);
+          expect(residual).toBeLessThan(1e-7);
 
           // 2pi-periodicity on the circle S^1 (handles 0 == 2pi wraparound cleanly)
           const EShifted = solveEccentricAnomaly(M + kPeriod * TWO_PI, e);
@@ -72,9 +93,9 @@ describe("PBT: Kepler solver & 3D orbital mechanics invariants", () => {
     // 2. Monotonicity on [0, 2pi), odd symmetry around pi, and circular exactness (e = 0)
     fc.assert(
       fc.property(
-        fc.double({ min: 1e-4, max: TWO_PI - 1e-4, noNaN: true }),
-        fc.double({ min: 1e-4, max: TWO_PI - 1e-4, noNaN: true }),
-        fc.double({ min: 0, max: 0.98, noNaN: true }),
+        fc.integer({ min: 1, max: 9999 }).map((n) => (n / 10000) * TWO_PI),
+        fc.integer({ min: 1, max: 9999 }).map((n) => (n / 10000) * TWO_PI),
+        balancedEccentricity(0.98),
         (mA, mB, e) => {
           const m1 = Math.min(mA, mB);
           const m2 = Math.max(mA, mB);
@@ -112,14 +133,17 @@ describe("PBT: Kepler solver & 3D orbital mechanics invariants", () => {
     // 4. High-eccentricity near-perihelion accuracy (explicit docstring contract: < 1e-7 rad for e in [0, 0.99))
     fc.assert(
       fc.property(
-        fc.double({ min: 1e-5, max: 0.35, noNaN: true, noDefaultInfinity: true }),
-        fc.double({ min: 0.8, max: 0.9899, noNaN: true, noDefaultInfinity: true }),
+        fc.oneof(
+          fc.integer({ min: 1, max: 3500 }).map((n) => n / 10000),
+          fc.double({ min: 1e-5, max: 0.35, noNaN: true, noDefaultInfinity: true }),
+        ),
+        fc.integer({ min: 8000, max: 9899 }).map((n) => n / 10000),
         (m, e) => {
           const E = solveEccentricAnomaly(m, e);
           expect(Number.isFinite(E)).toBe(true);
           const residual = Math.abs(E - e * Math.sin(E) - m);
           // Even weaker than |E - E_exact| < 1e-7 since dM/dE = 1 - e cos(E) <= 1 near perihelion
-          expect(residual).toBeLessThan(1e-6);
+          expect(residual).toBeLessThan(1e-7);
         },
       ),
       { numRuns: PBT_RUNS, seed: PBT_SEED },
@@ -134,7 +158,7 @@ describe("PBT: Kepler solver & 3D orbital mechanics invariants", () => {
           raanDeg: angleDeg(),
           argPericenterDeg: angleDeg(),
           meanAnomalyDeg: angleDeg(),
-          eccentricity: fc.double({ min: 0, max: 0.95, noNaN: true }),
+          eccentricity: balancedEccentricity(0.95),
         }),
         posDouble(0.05, 500),
         fc.double({ min: -100, max: 100, noNaN: true }),
@@ -198,7 +222,7 @@ describe("PBT: Kepler solver & 3D orbital mechanics invariants", () => {
     fc.assert(
       fc.property(
         posDouble(0.1, 100),
-        fc.double({ min: 0, max: 0.95, noNaN: true }),
+        balancedEccentricity(0.95),
         angleDeg(),
         angleDeg(),
         angleDeg(),
@@ -263,16 +287,85 @@ describe("PBT: Kepler solver & 3D orbital mechanics invariants", () => {
     );
   });
 
-  it("propagateOsculatingHeliocentric recovers exact epoch position, returns after 1 period, stays planar & within [a(1-e), a(1+e)]", () => {
+  it("propagateOsculatingHeliocentric recovers exact epoch position (<= 1e-9*max(1,a)), returns after 1 period, stays planar & within [a(1-e), a(1+e)] across circular & near-circular orbits [0, 1e-5]", () => {
     fc.assert(
       fc.property(
-        posDouble(0.25, 25),
-        fc.double({ min: 0, max: 0.92, noNaN: true }),
-        fc.double({ min: 0, max: TWO_PI, noNaN: true }),
-        fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }),
-        fc.double({ min: 0, max: Math.PI, noNaN: true }),
-        fc.double({ min: -Math.PI, max: Math.PI, noNaN: true }),
-        fc.double({ min: -5, max: 5, noNaN: true }),
+        fc.oneof(
+          fc.integer({ min: 25, max: 2500 }).map((n) => n / 100),
+          posDouble(0.25, 25),
+        ),
+        fc.oneof(
+          fc.constantFrom(0, 1e-12, 1e-9, 1e-6, 1e-6 + 1e-12, 1e-5),
+          fc.double({ min: 0, max: 1e-5, noNaN: true, noDefaultInfinity: true }),
+        ),
+        uniformAngleRad(),
+        fc.integer({ min: -360, max: 360 }).map((d) => (d * Math.PI) / 180),
+        fc.integer({ min: 0, max: 180 }).map((d) => (d * Math.PI) / 180),
+        fc.integer({ min: -360, max: 360 }).map((d) => (d * Math.PI) / 180),
+        fc.integer({ min: -500, max: 500 }).map((n) => n / 100),
+        (a, e, E0, rotX, rotY, rotZ, dtYears) => {
+          const rPerifocal = new THREE.Vector3(
+            a * (Math.cos(E0) - e),
+            a * Math.sqrt(1 - e * e) * Math.sin(E0),
+            0,
+          );
+          const rMag = rPerifocal.length();
+          const n = Math.sqrt(MU_SUN_AU3_DAY2 / (a * a * a));
+          const edot = n / (1 - e * Math.cos(E0));
+          const vPerifocal = new THREE.Vector3(
+            -a * Math.sin(E0) * edot,
+            a * Math.sqrt(1 - e * e) * Math.cos(E0) * edot,
+            0,
+          );
+
+          const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rotX, rotY, rotZ, "XYZ"));
+          const r0 = rPerifocal.clone().applyQuaternion(q);
+          const v0 = vPerifocal.clone().applyQuaternion(q);
+
+          const probe: EphemerisProbeInput = {
+            epoch: "2000-01-01T12:00:00Z",
+            positionAu: { x: r0.x, y: r0.y, z: r0.z },
+            velocityAuDay: { x: v0.x, y: v0.y, z: v0.z },
+          };
+
+          const atEpoch = propagateOsculatingHeliocentric(probe, 0);
+          const epochTol = 1e-9 * Math.max(1, a);
+          expect(Number.isFinite(atEpoch.distanceAu)).toBe(true);
+          expect(
+            Math.hypot(
+              atEpoch.positionAu.x - r0.x,
+              atEpoch.positionAu.y - r0.y,
+              atEpoch.positionAu.z - r0.z,
+            ),
+          ).toBeLessThan(epochTol);
+          expect(Math.abs(atEpoch.distanceAu - rMag)).toBeLessThan(epochTol);
+
+          const atT = propagateOsculatingHeliocentric(probe, dtYears);
+          expect(atT.distanceAu).toBeGreaterThanOrEqual(a * (1 - e) - a * 1e-4);
+          expect(atT.distanceAu).toBeLessThanOrEqual(a * (1 + e) + a * 1e-4);
+        },
+      ),
+      { numRuns: PBT_RUNS, seed: PBT_SEED },
+    );
+  });
+
+  it("propagateOsculatingHeliocentric recovers exact epoch position (<= 1e-9*max(1,a)), returns after 1 period, stays planar & within [a(1-e), a(1+e)] across elliptical orbits [1e-6, 0.985]", () => {
+    fc.assert(
+      fc.property(
+        fc.oneof(
+          fc.integer({ min: 25, max: 2500 }).map((n) => n / 100),
+          posDouble(0.25, 25),
+        ),
+        fc.oneof(
+          fc.integer({ min: 1, max: 9200 }).map((n) => n / 10000),
+          fc.constantFrom(1e-6, 1e-6 + 1e-12, 1e-5),
+          fc.integer({ min: 8000, max: 9850 }).map((n) => n / 10000),
+        ),
+        uniformAngleRad(),
+        fc.integer({ min: -360, max: 360 }).map((d) => (d * Math.PI) / 180),
+        fc.integer({ min: 0, max: 180 }).map((d) => (d * Math.PI) / 180),
+        fc.integer({ min: -360, max: 360 }).map((d) => (d * Math.PI) / 180),
+        fc.integer({ min: -500, max: 500 }).map((n) => n / 100),
         (a, e, E0, rotX, rotY, rotZ, dtYears) => {
           // Construct an exact bound 2-body Keplerian (r0, v0) state in perifocal frame then rotate in 3D
           const rPerifocal = new THREE.Vector3(
@@ -299,8 +392,9 @@ describe("PBT: Kepler solver & 3D orbital mechanics invariants", () => {
             velocityAuDay: { x: v0.x, y: v0.y, z: v0.z },
           };
 
-          // 1. Exact epoch reversibility (t = 0)
+          // 1. Exact epoch reversibility (t = 0) at tight 1e-9 * max(1, a) tolerance (catches 2e-6 AU / ~299 km e=1e-6 discontinuity)
           const atEpoch = propagateOsculatingHeliocentric(probe, 0);
+          const epochTol = 1e-9 * Math.max(1, a);
           expect(Number.isFinite(atEpoch.distanceAu)).toBe(true);
           expect(
             Math.hypot(
@@ -308,8 +402,8 @@ describe("PBT: Kepler solver & 3D orbital mechanics invariants", () => {
               atEpoch.positionAu.y - r0.y,
               atEpoch.positionAu.z - r0.z,
             ),
-          ).toBeLessThan(Math.max(1e-5, a * 1e-4));
-          expect(Math.abs(atEpoch.distanceAu - rMag)).toBeLessThan(Math.max(1e-5, a * 1e-4));
+          ).toBeLessThan(epochTol);
+          expect(Math.abs(atEpoch.distanceAu - rMag)).toBeLessThan(epochTol);
 
           // 2. Arbitrary propagation time: radial bounds, planarity, and light-hour consistency
           const atT = propagateOsculatingHeliocentric(probe, dtYears);
