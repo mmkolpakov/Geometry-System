@@ -26,6 +26,43 @@ export type TomokoSpeechResult = {
 /** Module-level singleton stop callback so panel & post-action tray never talk over each other. */
 let activeAudioStop: (() => void) | null = null;
 
+type VisibilityAudio = Pick<HTMLAudioElement, "paused" | "currentTime" | "pause" | "play">;
+
+export function createTomokoVisibilityController(
+  getAudio: () => VisibilityAudio | null,
+  getActKey: () => string,
+  canResume: () => boolean,
+  setDucking: (ducked: boolean) => void,
+): { onVisibilityChange: (visibility: DocumentVisibilityState) => void; reset: () => void } {
+  let pausedTime: number | null = null;
+  let pausedActKey: string | null = null;
+
+  return {
+    onVisibilityChange: (visibility) => {
+      const audio = getAudio();
+      if (visibility === "hidden") {
+        if (audio && !audio.paused) {
+          pausedTime = audio.currentTime;
+          pausedActKey = getActKey();
+          audio.pause();
+          setDucking(false);
+        }
+        return;
+      }
+      if (pausedTime === null || pausedActKey !== getActKey() || !canResume() || !audio) return;
+      audio.currentTime = pausedTime;
+      pausedTime = null;
+      pausedActKey = null;
+      setDucking(true);
+      void audio.play().catch(() => setDucking(false));
+    },
+    reset: () => {
+      pausedTime = null;
+      pausedActKey = null;
+    },
+  };
+}
+
 /**
  * Studio-audio-only observatory audio-guide hook (`./audio/voice/{locale}/{actId}.ogg`).
  * Deliberately omits browser SpeechSynthesis fallback so narration never degrades to robotic OS TTS.
@@ -47,6 +84,7 @@ export function useTomokoSpeech({
   const tokenRef = useRef(0);
   const lastSpokenKeyRef = useRef<string | null>(null);
   const mountedRef = useRef(false);
+  const visibilityControllerRef = useRef<ReturnType<typeof createTomokoVisibilityController> | null>(null);
   const bundledUrl = `./audio/voice/${locale}/${actId}.ogg`;
 
   const stop = useCallback(() => {
@@ -62,6 +100,7 @@ export function useTomokoSpeech({
       audio.pause();
       audio.currentTime = 0;
     }
+    visibilityControllerRef.current?.reset();
     const owned = activeAudioStop === stop;
     if (owned) activeAudioStop = null;
     if (owned || audio) setGlobalVoiceDucking(false);
@@ -147,12 +186,34 @@ export function useTomokoSpeech({
   }, [stop]);
 
   useEffect(() => {
+    if (typeof document === "undefined") return;
+    const controller = createTomokoVisibilityController(
+      () => audioRef.current,
+      () => `${locale}:${actId}`,
+      () => enabled && isGreeting && !document.hidden,
+      setGlobalVoiceDucking,
+    );
+    visibilityControllerRef.current = controller;
+    const onVisibilityChange = () => controller.onVisibilityChange(document.visibilityState);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      controller.reset();
+      if (visibilityControllerRef.current === controller) visibilityControllerRef.current = null;
+    };
+  }, [actId, enabled, isGreeting, locale]);
+
+  useEffect(() => {
     if (!enabled || !isGreeting) {
       stop();
       return;
     }
     const key = `${locale}:${actId}:${text.trim()}`;
     if (lastSpokenKeyRef.current === key) return;
+    if (typeof document !== "undefined" && document.hidden) {
+      stop();
+      return;
+    }
     speakNow(text);
   }, [actId, enabled, isGreeting, locale, speakNow, stop, text]);
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACT_MOTIFS, THEME_MOTIFS } from "./audio/motifs";
 import { CosmicAudioEngine, setGlobalVoiceDucking } from "./cosmicAudio";
+import { createTomokoVisibilityController } from "../hooks/useTomokoSpeech";
 
 describe("Audio director", () => {
   const engine = new CosmicAudioEngine();
@@ -65,5 +66,43 @@ describe("audio director contracts", () => {
     expect(AUDIO_THEME_IDS).toContain("droplet-menace");
     expect(AUDIO_THEME_IDS).toContain("bunker-requiem");
     expect(AUDIO_THEME_IDS).toContain("arrival-eternity");
+  });
+
+  it("pauses and restores Tomoko at the same position, while rejecting a changed act", async () => {
+    let hidden = false;
+    let actKey = "en:red-coast";
+    let ducked = true;
+    const audio = {
+      paused: false,
+      currentTime: 12.5,
+      pause: vi.fn(() => { audio.paused = true; }),
+      play: vi.fn(async () => { audio.paused = false; }),
+    };
+    const controller = createTomokoVisibilityController(
+      () => audio,
+      () => actKey,
+      () => !hidden,
+      (value) => { ducked = value; },
+    );
+    hidden = true;
+    controller.onVisibilityChange("hidden");
+    expect(audio.pause).toHaveBeenCalledOnce();
+    expect(ducked).toBe(false);
+    audio.currentTime = 99;
+    hidden = false;
+    controller.onVisibilityChange("visible");
+    await Promise.resolve();
+    expect(audio.currentTime).toBe(12.5);
+    expect(audio.play).toHaveBeenCalledOnce();
+    expect(ducked).toBe(true);
+
+    hidden = true;
+    audio.paused = false;
+    audio.currentTime = 21;
+    controller.onVisibilityChange("hidden");
+    actKey = "en:droplet";
+    hidden = false;
+    controller.onVisibilityChange("visible");
+    expect(audio.play).toHaveBeenCalledOnce();
   });
 });
