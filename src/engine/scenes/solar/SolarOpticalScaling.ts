@@ -619,10 +619,11 @@ export function applyPresetOpticalScaling(
   const getHostRoot = (id: string): THREE.Group | undefined =>
     target.stars.get(id)?.root ?? target.planets.get(id)?.root;
 
-  // Pure camera-geometry proximity with smooth distance dominance (identical to canonical Solar System)
+  // Pure camera-geometry proximity with continuous max-blend suppression (identical to canonical Solar System):
+  // maxBlend = max_j(p_j) is C0-continuous across every host crossover (zero step when argmax switches),
+  // suppressBlend_i = max(0, maxBlend - p_i) guarantees the dominant host stays at exact 1.0.
   let bestId: string | null = null;
   let bestBlend = 0;
-  let bestDist = Number.POSITIVE_INFINITY;
   let secondId: string | null = null;
   let secondBlend = 0;
   const evalHost = (id: string, isStar: boolean) => {
@@ -631,36 +632,18 @@ export function applyPresetOpticalScaling(
     root.getWorldPosition(tmpWorldPos);
     const d = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
     const b = computeCloseupBlend(d, getHostBaseRadius(id), isStar, false);
-    if (b > 1e-5) {
-      if (d < bestDist) {
-        secondBlend = bestBlend;
-        secondId = bestId;
-        bestDist = d;
-        bestBlend = b;
-        bestId = id;
-      } else if (b > secondBlend) {
-        secondBlend = b;
-        secondId = id;
-      }
+    if (b > bestBlend) {
+      secondBlend = bestBlend;
+      secondId = bestId;
+      bestBlend = b;
+      bestId = id;
+    } else if (b > secondBlend) {
+      secondBlend = b;
+      secondId = id;
     }
   };
   for (const id of target.stars.keys()) evalHost(id, true);
   for (const id of target.planets.keys()) evalHost(id, false);
-
-  let domDenom = 0;
-  if (bestId && Number.isFinite(bestDist)) {
-    const accum = (id: string, isStar: boolean) => {
-      const root = getHostRoot(id);
-      if (!root) return;
-      root.getWorldPosition(tmpWorldPos);
-      const d = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
-      if (computeCloseupBlend(d, getHostBaseRadius(id), isStar, false) > 1e-5) {
-        domDenom += Math.pow(bestDist / d, 20);
-      }
-    };
-    for (const id of target.stars.keys()) accum(id, true);
-    for (const id of target.planets.keys()) accum(id, false);
-  }
 
   const focusedHostId = bestBlend > 1e-5 ? bestId : null;
   const closeupBlend = bestBlend;
@@ -676,12 +659,8 @@ export function applyPresetOpticalScaling(
     const camDist = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
     const stAu = target.bodyPositionsAu.get(st.id);
     const ownBlend = computeCloseupBlend(camDist, baseR, true, false);
-    const domShare =
-      bestId && ownBlend > 1e-5 && domDenom > 0
-        ? Math.pow(bestDist / camDist, 20) / domDenom
-        : 0;
     const isPrimary = st.id === bestId;
-    const suppressBlend = bestBlend * (1 - domShare);
+    const suppressBlend = Math.max(0, bestBlend - ownBlend);
     const otherHostId = isPrimary ? (secondBlend > 1e-5 ? secondId : null) : focusedHostId;
     const otherAu = isPrimary ? secondHostAu : hostAu;
     const realDistAu =
@@ -714,12 +693,8 @@ export function applyPresetOpticalScaling(
     const camDist = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
     const plAu = target.bodyPositionsAu.get(pl.id);
     const ownBlend = computeCloseupBlend(camDist, baseR, false, false);
-    const domShare =
-      bestId && ownBlend > 1e-5 && domDenom > 0
-        ? Math.pow(bestDist / camDist, 20) / domDenom
-        : 0;
     const isPrimary = pl.id === bestId;
-    const suppressBlend = bestBlend * (1 - domShare);
+    const suppressBlend = Math.max(0, bestBlend - ownBlend);
     const otherHostId = isPrimary ? (secondBlend > 1e-5 ? secondId : null) : focusedHostId;
     const otherAu = isPrimary ? secondHostAu : hostAu;
     const realDistAu =

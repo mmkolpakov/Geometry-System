@@ -25,8 +25,8 @@ export function computeSafeNearFar(
 ): { near: number; far: number } {
   const safeDist = Math.max(0.001, camDist);
   const safeFar = Math.max(safeDist * 4, far);
-  const minNear = Math.min(Math.max(1e-4, presetBaseNear), 0.02);
   const maxNear = Math.min(safeFar * 0.0025, 0.8);
+  const minNear = Math.min(Math.max(1e-4, presetBaseNear), 0.02, safeFar * 0.0015);
   const near = Math.max(minNear, Math.min(safeDist * 0.006, maxNear));
   return { near, far: safeFar };
 }

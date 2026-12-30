@@ -435,16 +435,20 @@ export function propagateOsculatingHeliocentric(
     return propagateDeepSpaceProbe(probe, solarYears, out);
   }
 
-  // Perifocal basis P (toward perihelion), W (angular momentum), Q = W x P
-  const px = e > 1e-6 ? ex / e : r0.x / rMag;
-  const py = e > 1e-6 ? ey / e : r0.y / rMag;
-  const pz = e > 1e-6 ? ez / e : r0.z / rMag;
+  // Perifocal basis P (toward perihelion, or r0 for near-circular orbits), W (angular momentum), Q = W x P
+  const isCircular = e <= 1e-6;
+  const px = isCircular ? r0.x / rMag : ex / e;
+  const py = isCircular ? r0.y / rMag : ey / e;
+  const pz = isCircular ? r0.z / rMag : ez / e;
 
   // Initial eccentric anomaly E0 & mean anomaly M0 at probe.epoch
-  const cosE0 = (1 - rMag / a) / Math.max(1e-6, e);
-  const sinE0 = rdota / Math.max(1e-6, e * Math.sqrt(MU_SUN_AU3_DAY2 * a));
-  const E0 = Math.atan2(sinE0, cosE0);
-  const M0 = E0 - e * Math.sin(E0);
+  const E0 = isCircular
+    ? 0
+    : Math.atan2(
+        rdota / (e * Math.sqrt(MU_SUN_AU3_DAY2 * a)),
+        (1 - rMag / a) / e,
+      );
+  const M0 = isCircular ? 0 : E0 - e * Math.sin(E0);
 
   const n = Math.sqrt(MU_SUN_AU3_DAY2 / (a * a * a));
   const epochMs = Date.parse(probe.epoch);

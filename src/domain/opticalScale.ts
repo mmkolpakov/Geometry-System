@@ -260,14 +260,15 @@ export function computeOpticalBodyScale(
 
   // Log-space (geometric) blend gives constant-rate perceptual transition across orders of magnitude.
   const ratio = Math.max(1e-7, rCloseup / Math.max(1e-7, rOverview));
-  const effectiveRadius =
+  const rawEffectiveRadius =
     closeupBlend <= 1e-6
       ? rOverview
       : closeupBlend >= 1 - 1e-6
         ? rCloseup
         : rOverview * Math.pow(ratio, closeupBlend);
 
-  const scaleFactor = Math.max(1e-5, Math.min(1, effectiveRadius / safeBaseR));
+  const scaleFactor = Math.max(1e-5, Math.min(1, rawEffectiveRadius / safeBaseR));
+  const effectiveRadius = safeBaseR * scaleFactor;
   const renderedAng = 2 * Math.atan(effectiveRadius / safeCamDist);
   const renderedPx = angularDiameterToPixels(renderedAng, fovDeg, viewportHeightPx);
 
