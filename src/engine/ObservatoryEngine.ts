@@ -797,11 +797,13 @@ export class ObservatoryEngine {
 
   private tick = (nowMs: number): void => {
     const xrPresenting = this.renderer.xr.isPresenting;
+    const state = useObservatoryStore.getState();
     if (
       this.disposed ||
       (!xrPresenting && document.hidden) ||
       this.contextLost ||
-      this.post.capturingWallpaper
+      this.post.capturingWallpaper ||
+      state.activeModal !== "none"
     ) {
       this.prevFrameMs = nowMs;
       return;
@@ -819,7 +821,6 @@ export class ObservatoryEngine {
     const camDt = dt;
     this.elapsedSec += dt;
 
-    const state = useObservatoryStore.getState();
     this.uGlobalTime.value = this.elapsedSec;
 
     this.post.updateFrame(frameMs, nowMs, state, xrPresenting);

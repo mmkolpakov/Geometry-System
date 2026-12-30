@@ -320,6 +320,7 @@
   }
 
   dialog.obs-modal-fullbleed {
+    box-sizing: border-box;
     padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
       max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
     margin: 0;
