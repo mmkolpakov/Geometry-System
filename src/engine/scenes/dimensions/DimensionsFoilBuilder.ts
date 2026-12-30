@@ -125,7 +125,7 @@ function buildCanonicalFlattenSolarSpec(
     r: solarScaleRadius(plutoPreset?.semimajorAu ?? 39.48, false) * FLATTEN_ORBIT_SCALE,
     size: plutoOverviewR * FLATTEN_BODY_SCALE,
     color: plutoPreset?.color ?? "#c9b5a0",
-    texFile: plutoPreset?.visual.texFile ?? "pluto.jpg",
+    texFile: plutoPreset?.visual.texFile ?? "pluto.webp",
     isPluto: true,
     speed: 0.09,
     incl: inclinationsDeg.pluto * DEG2RAD,

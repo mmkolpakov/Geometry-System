@@ -49,7 +49,7 @@ import type {
 const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 /** removeEventListener only honours `capture`; this matches the passive registrations above. */
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
-const APP_VERSION = "36.89.0";
+const APP_VERSION = "36.90.0";
 export { computeDrawerViewOffsetX, applyDrawerViewOffset } from "./enginePost";
 
 /** Immediately isolates scene visibility on act switch so stale scenes never flash during async chunk loads. */
@@ -569,7 +569,8 @@ export class ObservatoryEngine {
     const h = this.renderer.domElement.clientHeight || this.ctx.viewportH;
     const aspect = w / Math.max(1, h);
     if (!Number.isFinite(aspect) || aspect >= 0.85) return base;
-    const scale = Math.min(1.82, 0.88 / Math.max(0.42, aspect));
+    const maxPortraitScale = act === "droplet-qcd" ? 1.24 : 1.82;
+    const scale = Math.min(maxPortraitScale, 0.88 / Math.max(0.42, aspect));
     const dx = base.pos[0] - base.target[0];
     const dy = base.pos[1] - base.target[1];
     const dz = base.pos[2] - base.target[2];

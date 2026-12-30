@@ -412,7 +412,8 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
       vec3(R.x * 1.15 + N.x * 0.45, R.y * 0.9 - 0.18 + N.y * 0.35, -abs(R.z) - 0.35),
       vec3(0.0, 0.0, -1.0)
     );
-    vec3 wrapPlanetTex = sampleEquirectSeamFree(uPlanetMap, wrapDir);
+    // Uniform-branch sample: derivatives stay coherent for the whole draw when a map is bound.
+    vec3 wrapPlanetTex = uHasPlanetMap > 0.5 ? sampleEquirectSeamFree(uPlanetMap, wrapDir) : vec3(0.0);
     // Continuous latitude bands avoid a longitude seam at the reflection poles.
     float panoBand = R.y * 26.0 + R.x * R.z * 2.6 + uTime * 0.008;
     float bandNoise = fbm(vec3(R.xz * 4.2, R.y * 3.0) + N * 2.8);
@@ -511,7 +512,10 @@ export const DROPLET_MIRROR_FRAGMENT = /* glsl */ `
     float fresnel5 = safePow(1.0 - ndv, 5.0);
     vec3 schlickChrome = mix(vec3(0.90, 0.90, 0.90), vec3(1.0), fresnel5);
     float fresnelRim = safePow(1.0 - ndv, 3.6) * 0.55;
+    // Crisp grazing cool-silver silhouette rim so the teardrop outline reads against black space and Jupiter
+    float silhouetteRim = smoothstep(0.0, 0.35, 1.0 - ndv);
     vec3 finalCol = refl * schlickChrome + vec3(0.94, 0.98, 1.0) * fresnelRim
+      + vec3(0.78, 0.88, 1.0) * silhouetteRim * 1.15
       + vec3(1.0, 0.98, 0.94) * (chromeHighlight + pinpointGlint);
     float peak = max(finalCol.r, max(finalCol.g, finalCol.b));
     finalCol *= min(1.0, 2.8 / max(peak, 0.00001));

@@ -252,6 +252,26 @@ interface SweepTarget {
 const files = 20;
 const ranks = 26;
 
+/** 6-triangle arrowhead wedge (top/bottom/left/right facets + 2-triangle rear face). */
+function buildWedgeHullGeometry(): THREE.BufferGeometry {
+  const nose = [0.5, 0, 0];
+  const tl = [-0.5, 0.07, -0.12];
+  const tr = [-0.5, 0.07, 0.12];
+  const bl = [-0.5, -0.05, -0.12];
+  const br = [-0.5, -0.05, 0.12];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute([
+    ...nose, ...tl, ...tr,
+    ...nose, ...bl, ...tl,
+    ...nose, ...tr, ...br,
+    ...nose, ...br, ...bl,
+    ...tl, ...bl, ...br,
+    ...tl, ...br, ...tr,
+  ], 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function orbitalPoint(file: number, rank: number): THREE.Vector3 {
   const fileT = (file - (files - 1) * 0.5) / ((files - 1) * 0.5);
   const tier = ranks > 1 ? rank / (ranks - 1) : 0;
@@ -317,6 +337,7 @@ export interface DoomsdayFleetHandle extends ReturnType<typeof buildDoomsdaySwee
   farHulls: THREE.InstancedMesh;
   carrierHulls: THREE.InstancedMesh;
   frigateHulls: THREE.InstancedMesh;
+  wedgeHulls: THREE.InstancedMesh;
   fleetPlumes: THREE.InstancedMesh;
   farDrives: THREE.Points;
   farDriveColors: Float32Array;
@@ -411,6 +432,11 @@ export function buildDoomsdayFleet(
   const farHulls = new THREE.InstancedMesh(hullGeo, alloy, 180);
   const carrierHulls = new THREE.InstancedMesh(hullGeo, alloy, 90);
   const frigateHulls = new THREE.InstancedMesh(hullGeo, alloy, 110);
+  // Deep-rear ultra-low-poly wedge hulls: one 6-triangle geometry instanced in a single draw call,
+  // extending the 520 Blender-LOD slots into an authentic 2,000-ship formation.
+  const WEDGE_HULL_COUNT = 1476;
+  const wedgeHulls = new THREE.InstancedMesh(buildWedgeHullGeometry(), alloy, WEDGE_HULL_COUNT);
+  wedgeHulls.frustumCulled = false;
   const fleetPlumes = new THREE.InstancedMesh(plumeGeo, plumeMat, fleetHulls.count);
   fleetPlumes.visible = false;
   fleetPlumes.frustumCulled = false;
@@ -424,7 +450,7 @@ export function buildDoomsdayFleet(
     const j = Math.floor(rng() * (i + 1));
     [classes[i], classes[j]] = [classes[j], classes[i]];
   }
-  const driveCount = farHulls.count + carrierHulls.count + frigateHulls.count;
+  const driveCount = WEDGE_HULL_COUNT + farHulls.count + carrierHulls.count + frigateHulls.count;
   const drivePos = new Float32Array(driveCount * 3);
   const farDriveColors = new Float32Array(driveCount * 3);
   const driveCol = new Float32Array(driveCount * 3);
@@ -493,6 +519,28 @@ export function buildDoomsdayFleet(
       }
     }
   }
+  // Distant wedge hulls + their drive glints occupy the tail of the drive buffers,
+  // so every Blender-LOD drive keeps its exact index for per-ship colour updates.
+  const wedgeDriveBase = farHulls.count + carrierHulls.count + frigateHulls.count;
+  for (let w = 0; w < WEDGE_HULL_COUNT; w++) {
+    const pos = orbitalPoint(w % files, ranks + Math.floor(w / files) * 0.5);
+    pos.x += jitter(0.05);
+    pos.y += jitter(0.05);
+    pos.z += jitter(0.05);
+    dummy.position.copy(pos);
+    dummy.quaternion.copy(quats[w % 3 + 1][w % quats[w % 3 + 1].length]);
+    dummy.scale.setScalar(0.42 + rng() * 0.16);
+    dummy.updateMatrix();
+    wedgeHulls.setMatrixAt(w, dummy.matrix);
+    tmpCol.setRGB(0.98, 0.99, 1.0);
+    wedgeHulls.setColorAt(w, tmpCol);
+    aft.set(-0.1, 0, 0).applyQuaternion(dummy.quaternion).add(pos).toArray(drivePos, 3 * (wedgeDriveBase + w));
+    tmpCol.setHSL(0.575 + jitter(0.015), 0.72, 0.7 + jitter(0.08));
+    tmpCol.toArray(farDriveColors, 3 * (wedgeDriveBase + w));
+  }
+  wedgeHulls.instanceMatrix.needsUpdate = true;
+  if (wedgeHulls.instanceColor) wedgeHulls.instanceColor.needsUpdate = true;
+  group.add(wedgeHulls);
   for (const pool of pools) {
     pool.visible = false;
     pool.frustumCulled = false;
@@ -527,7 +575,7 @@ export function buildDoomsdayFleet(
   group.add(farDrives);
   return {
     group, shipAnchors, shipAnchorNearIndices, heroGroups, heroPlumes, heroBaseTransforms,
-    fleetHulls, farHulls, carrierHulls, frigateHulls, fleetPlumes, farDrives, farDriveColors,
+    fleetHulls, farHulls, carrierHulls, frigateHulls, wedgeHulls, fleetPlumes, farDrives, farDriveColors,
     nearBasePositions: positions[0], farBasePositions: positions[1],
     carrierBasePositions: positions[2], frigateBasePositions: positions[3],
     nearBaseQuats: quats[0], farBaseQuats: quats[1],

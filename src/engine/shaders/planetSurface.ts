@@ -38,7 +38,7 @@ export const MOON_SURFACE_VERTEX = /* glsl */ `
  *  - Analytical parent-planet umbra/penumbra eclipse (e.g. Earth shadow on Moon, Jupiter on Galilean moons)
  *  - Rayleigh-scattered copper-red "Blood Moon" refraction glow inside Earth's total umbra
  *  - Lambert-phase planetshine bounce (Earthshine / Jupitershine / Saturnshine) on the planet-facing side
- *  - Screen-space derivative crater normal mapping
+ *  - Analytical sphere-tangent crater normal mapping (DPR-invariant, no screen-space derivatives)
  */
 export const MOON_SURFACE_FRAGMENT = /* glsl */ `
   uniform sampler2D uMap;
@@ -68,19 +68,11 @@ export const MOON_SURFACE_FRAGMENT = /* glsl */ `
       vec3 mapN = texture2D(uNormalMap, vUv).xyz * 2.0 - 1.0;
       mapN.xy *= 1.32;
       mapN.z = max(mapN.z, 0.25);
-      vec3 q1 = dFdx(vWorldPos);
-      vec3 q2 = dFdy(vWorldPos);
-      vec2 st1 = dFdx(vUv);
-      vec2 st2 = dFdy(vUv);
-      vec3 T = q1 * st2.t - q2 * st1.t;
-      // Gram-Schmidt orthonormalize T against geoN so perturbed crater normals stay well-conditioned
-      T = T - geoN * dot(geoN, T);
-      float tLen = length(T);
-      if (tLen > 1e-6) {
-        T /= tLen;
-        vec3 B = safeNormalize(cross(geoN, T), vec3(0.0, 0.0, 1.0));
-        N = safeNormalize(T * mapN.x + B * mapN.y + geoN * mapN.z, geoN);
-      }
+      // Analytical sphere tangent basis: stable at every DPR/zoom with a clean pole fallback
+      vec3 poleAxis = abs(geoN.y) < 0.98 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+      vec3 T = safeNormalize(cross(poleAxis, geoN), vec3(1.0, 0.0, 0.0));
+      vec3 Tb = safeNormalize(cross(geoN, T), vec3(0.0, 0.0, 1.0));
+      N = safeNormalize(T * mapN.x + Tb * mapN.y + geoN * mapN.z, geoN);
     }
 
     vec3 L = safeNormalize(uSunWorldPos - vWorldPos, vec3(1.0, 0.0, 0.0));
@@ -99,7 +91,7 @@ export const MOON_SURFACE_FRAGMENT = /* glsl */ `
     // Hapke regolith Lommel-Seeliger BRDF + crisp Apollo-grade terminator crater contrast
     float ls = ndl > 0.0 ? (2.0 * ndl) / (ndl + max(0.08, ndv)) : 0.0;
     float shoe = hapkeOppositionSurge(dot(L, V), 0.62, 0.085);
-    float regolithLit = mix(ndl, ls, 0.34) * (1.0 + 0.34 * shoe);
+    float regolithLit = mix(ndl, ls, 0.78) * (1.0 + 0.34 * shoe);
     vec3 directCol = albedo * regolithLit * sunVis * 1.26;
 
     // Rayleigh-scattered copper-red Blood Moon refraction glow inside Earth's umbra
@@ -124,7 +116,16 @@ export const MOON_SURFACE_FRAGMENT = /* glsl */ `
     float planetHemi = smoothstep(-0.12, 0.75, dot(N, B));
     vec3 shineCol = albedo * uPlanetshineColor * uPlanetshineStrength * max(0.04, lambertPhase) * planetHemi;
 
-    vec3 col = albedo * 0.006 + directCol + bloodGlow + shineCol;
+    // Subtle cool Earthshine fresnel rim hugging the dark limb (night side only, never washes the day crescent)
+    vec3 earthshineRim = vec3(0.0);
+    if (uIsEarthMoon > 0.5) {
+      float ndvGeo = clamp(dot(geoN, V), 0.0, 1.0);
+      float grazing = safePow(1.0 - ndvGeo, 3.2);
+      float darkLimb = 1.0 - smoothstep(-0.06, 0.10, dot(geoN, L));
+      earthshineRim = vec3(0.30, 0.46, 0.74) * grazing * darkLimb * planetHemi * max(0.04, lambertPhase) * 0.055;
+    }
+
+    vec3 col = albedo * 0.006 + directCol + bloodGlow + shineCol + earthshineRim;
     gl_FragColor = vec4(col, 1.0);
   }
 `;

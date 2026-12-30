@@ -592,7 +592,17 @@ export class SolarSatellitesController {
       this.group.worldToLocal(this.lunarFrame.position);
       const earthScale = this.group.getWorldScale(this.tmpScale).x || 1;
       const lunarScale = physical ? spec.physicalOrbitRadius / spec.orbitRadius : 1;
-      this.lunarFrame.scale.setScalar(lunarScale / earthScale);
+      // Track the Moon's optical shrink so lunar craft & rings never dwarf the optically scaled Moon
+      const baseMoonR = Math.max(1e-6, physical ? spec.physicalRadius : spec.radius);
+      const moonOptical = Math.min(1, Math.max(0.02, moon.scale.x / baseMoonR));
+      this.lunarFrame.scale.setScalar((lunarScale * moonOptical) / earthScale);
+      // Apollo/Artemis craft never render larger than 28% of the Moon's current optical radius
+      const craftScaleCap = 0.28 * moon.scale.x;
+      for (const mesh of this.historicalMeshes.values()) {
+        if (mesh.parent !== this.lunarFrame) continue;
+        const capped = Math.min(HISTORICAL_ORBITAL_SCALE, craftScaleCap);
+        if (Math.abs(mesh.scale.x - capped) > 1e-9) mesh.scale.setScalar(capped);
+      }
     }
     if (earthRoot) {
       earthRoot.getWorldPosition(this.cislunarFrame.position);

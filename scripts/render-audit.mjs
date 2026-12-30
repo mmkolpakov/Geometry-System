@@ -78,7 +78,10 @@ function computePocket647LayoutHash(layout) {
 function chimneyAudit() {
   const layout = JSON.parse(read("src/data/layouts/pocket-647.v1.json"));
   const py = read("scripts/build-pocket647-blender.py");
-  const ts = read("src/engine/scenes/PocketUniverseScene.ts");
+  const ts =
+    read("src/engine/scenes/PocketUniverseScene.ts") +
+    "\n" +
+    read("src/engine/scenes/pocket/PocketTerrainBuilder.ts");
   const layoutHash = computePocket647LayoutHash(layout);
   const pyUsesSsot = py.includes("pocket-647.v1.json");
   const tsUsesSsot = ts.includes("pocket-647.v1.json");

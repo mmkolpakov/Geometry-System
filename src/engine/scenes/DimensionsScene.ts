@@ -289,6 +289,23 @@ export class DimensionsScene implements ISceneController {
     this.tombEvapMat.opacity =
       0.22 + 0.18 * (0.5 + 0.5 * Math.sin(this.vaultPhase * 1.4)) * puddleScale;
     this.blueSpaceMount.position.y = 0.42 + Math.sin(this.vaultPhase * 0.8) * 0.04;
+    if (this.vaultOuterShell.visible) {
+      this.tmpA.set(0, sliceR * 1.14, 0);
+      const shellPt = ctx.projectToScreen(this.tmpA);
+      const slicePrefix: Record<ObservatoryState["locale"], string> = {
+        ru: "Срез 4D-сферы",
+        en: "4D Hypersphere Slice",
+        "zh-CN": "四维球截面",
+      };
+      labelsOut.push({
+        id: "dim-4d-slice-shell",
+        text: `${slicePrefix[state.locale]} (w=${state.sliceW.toFixed(1)})`,
+        x: shellPt.x,
+        y: shellPt.y,
+        visible: shellPt.visible,
+        priority: 92,
+      });
+    }
     if (this.droplet4DHull.visible) {
       const pt = ctx.projectToScreen(this.vaultCore.position);
       labelsOut.push({

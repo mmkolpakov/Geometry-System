@@ -100,6 +100,13 @@
       linear-gradient(180deg, rgba(4, 6, 10, 0.94) 0%, rgba(4, 6, 10, 0.72) 44%, rgba(4, 6, 10, 0.22) 74%, rgba(4, 6, 10, 0) 98%);
   }
 
+  /* Lighter modifier for bright upper-sky acts (surface-sky, pocket-universe): shallower band, softer alpha */
+  .obs-scrim-top.obs-scrim-top--light {
+    background:
+      radial-gradient(680px 120px at 0% 0%, rgba(4, 6, 10, 0.62) 0%, rgba(4, 6, 10, 0.38) 46%, rgba(4, 6, 10, 0.10) 76%, rgba(4, 6, 10, 0) 96%),
+      linear-gradient(180deg, rgba(4, 6, 10, 0.58) 0%, rgba(4, 6, 10, 0.34) 44%, rgba(4, 6, 10, 0.08) 74%, rgba(4, 6, 10, 0) 98%);
+  }
+
   .obs-scrim-bottom {
     background:
       radial-gradient(880px 320px at 14% 100%, rgba(5, 7, 10, 0.92) 0%, rgba(5, 7, 10, 0.54) 48%, rgba(5, 7, 10, 0.1) 76%, rgba(5, 7, 10, 0) 94%),

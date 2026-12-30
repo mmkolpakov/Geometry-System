@@ -579,14 +579,14 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "第四维实体剖视与冥王星视角下的太阳系展开",
     },
     entryMetaTop: {
-      ru: "S³ ⊂ ℝ⁴ · 3D → 2D",
-      en: "S³ ⊂ ℝ⁴ · 3D → 2D",
-      "zh-CN": "S³ ⊂ ℝ⁴ · 3D → 2D",
+      ru: "4D-срез Капли → 2D-свиток",
+      en: "4D Droplet Cutaway → 2D Scroll",
+      "zh-CN": "四维水滴剖面 → 二维画卷",
     },
     entryMetaBottom: {
-      ru: "гиперразрез и двумерная фольга",
-      en: "4D cutaway and dual-vector foil",
-      "zh-CN": "四维剖面与二向箔",
+      ru: "Синяя сфера — срез из 4D; кнопка разворачивает Солнечную систему в 2D",
+      en: "Blue sphere = 4D slice exposing Droplet interior; button triggers 2D collapse",
+      "zh-CN": "蓝球为四维切片（内视水滴）；点击按钮展开太阳系二维降维",
     },
     animationCanonNote: "My Three-Body S4: 4D solid hull cutaway (not textbook wireframe tesseract), procedural fbm-ink 2D scroll + glass-crunch WebAudio + Pluto museum vista.",
     cameraPresets: [
@@ -718,14 +718,14 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "弦论紧化与共形循环宇宙学假说",
     },
     entryMetaTop: {
-      ru: "Гипотеза · CCC / Калаби — Яу",
-      en: "Hypothesis · CCC / Calabi-Yau",
-      "zh-CN": "前沿假说 · CCC / 卡拉比-丘",
+      ru: "Гипотеза · 6D-узел + циклы эонов",
+      en: "Hypothesis · 6D Fiber + Aeon Cycles",
+      "zh-CN": "前沿假说 · 六维纤维与世代循环",
     },
     entryMetaBottom: {
-      ru: "эпилог по роману Баошу",
-      en: "epilogue after Baoshu",
-      "zh-CN": "宝树续作终章",
+      ru: "В центре — 6 скрытых измерений; кнопка открывает песочные часы эонов (CCC)",
+      en: "Center = 6 curled dims; button opens the Penrose Aeon Hourglass (past → rebirth)",
+      "zh-CN": "中心为卷缩六维；点击按钮切换彭罗斯世代沙漏（旧宇宙 → 重生）",
     },
     animationCanonNote: "Alien Planet Blue (DX3906, generated non-Earth terrain) alongside monumental 10D Calabi-Yau & CCC aeon conformal horizon.",
     cameraPresets: [

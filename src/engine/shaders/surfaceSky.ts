@@ -114,7 +114,7 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       float horizonPerspective = horizonBand * (0.58 + 0.42 * safePow(posCos, 1.55));
       sky += vec3(1.0,0.54,0.29) * dustGold * 0.46 * horizonPerspective * twilight * (0.42 + 0.58 * lowSun) * weight;
       sky += multiScatter * (0.35 + 0.95 * horizonBand) * twilight * weight;
-      sky += transmittedSun * vec3(1.24, 1.08, 0.76) * (0.29 * mieGlow + 0.068 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
+      sky += transmittedSun * vec3(1.24, 1.08, 0.76) * (0.18 * mieGlow + 0.068 * rayPhase * (1.0 - viewTransM.b)) * aboveHor * weight;
 
       // Exact analytical circular solar disc directly in sky dome (monumental golden-white core framing the Pyramid)
       float angR = clamp(uStarAngRad[i], 0.00105, 0.245);
@@ -140,7 +140,7 @@ export const SURFACE_SKY_FRAGMENT = /* glsl */ `
       vec3 aureole = mix(transmittedSun * vec3(1.36, 1.22, 0.88), vec3(1.94, 1.66, 1.12), 0.48 * lowSun);
       // Sun A crown breaks over the Great Pyramid apex with a tighter golden-white edge.
       float crownBoost = i == 0 ? 1.34 : 1.0;
-      sky += aureole * (1.0 - discMask) * 0.38 * (kCorona * (1.28 + 0.38 * dustLoad) + kBroad * 0.54) * clamp(weight, 0.42, 1.50) * crownBoost;
+      sky += aureole * (1.0 - discMask) * 0.38 * (kCorona * (1.28 + 0.38 * dustLoad) + kBroad * 0.24) * clamp(weight, 0.42, 1.50) * crownBoost;
     }
 
     // Anti-solar Belt of Venus

@@ -174,7 +174,7 @@ export class TripleSunsScene implements ISceneController {
       let prominences: THREE.Object3D | null = null;
       let ptLight: THREE.PointLight | null = null;
       if (isStar) {
-        corona = ctx.createCoronaSprite(b.tempK, 6.2, 0.92);
+        corona = ctx.createCoronaSprite(b.tempK, 4.4, 0.62);
         coronaShell = ctx.createCoronaShell(b.tempK, 1.92);
         prominences = createBatchedProminenceLoops(b.tempK, ctx.uGlobalTime, 5);
         mesh.add(corona, coronaShell, prominences);

@@ -360,43 +360,52 @@ export function buildCeresAndBelts(builder: SolarBuilderInternals): void {
       );
       coma.scale.setScalar(0.09);
 
-      const ionTail = new THREE.Mesh(
-        ionTailGeo,
-        new THREE.ShaderMaterial({
-          vertexShader: COMET_TAIL_VERTEX,
-          fragmentShader: COMET_TAIL_FRAGMENT,
-          uniforms: {
-            uTime: builder.ctx.uGlobalTime,
-            uColor: { value: new THREE.Color("#6fb7ff") },
-            uOpacity: { value: 0.16 },
-            uStreakFreq: { value: 5.5 },
-          },
-          transparent: true,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-        }),
-      );
-      const dustTail = new THREE.Mesh(
-        dustTailGeo,
-        new THREE.ShaderMaterial({
-          vertexShader: COMET_TAIL_VERTEX,
-          fragmentShader: COMET_TAIL_FRAGMENT,
-          uniforms: {
-            uTime: builder.ctx.uGlobalTime,
-            uColor: { value: new THREE.Color("#e8c9a0") },
-            uOpacity: { value: 0.11 },
-            uStreakFreq: { value: 2.8 },
-          },
-          transparent: true,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-        }),
-      );
+      // Batched tails render from ONE mesh: lightweight Object3D transform carriers hold only
+      // quaternion/scale/tailOpacity, so the 8 per-comet ShaderMaterial meshes are never allocated.
+      let ionTail: THREE.Object3D;
+      let dustTail: THREE.Object3D;
+      if (tailsBatched) {
+        ionTail = new THREE.Object3D();
+        dustTail = new THREE.Object3D();
+      } else {
+        ionTail = new THREE.Mesh(
+          ionTailGeo,
+          new THREE.ShaderMaterial({
+            vertexShader: COMET_TAIL_VERTEX,
+            fragmentShader: COMET_TAIL_FRAGMENT,
+            uniforms: {
+              uTime: builder.ctx.uGlobalTime,
+              uColor: { value: new THREE.Color("#6fb7ff") },
+              uOpacity: { value: 0.16 },
+              uStreakFreq: { value: 5.5 },
+            },
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          }),
+        );
+        dustTail = new THREE.Mesh(
+          dustTailGeo,
+          new THREE.ShaderMaterial({
+            vertexShader: COMET_TAIL_VERTEX,
+            fragmentShader: COMET_TAIL_FRAGMENT,
+            uniforms: {
+              uTime: builder.ctx.uGlobalTime,
+              uColor: { value: new THREE.Color("#e8c9a0") },
+              uOpacity: { value: 0.11 },
+              uStreakFreq: { value: 2.8 },
+            },
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide,
+          }),
+        );
+      }
       root.add(coma);
       if (tailsBatched) {
-        // Tails are drawn by the single batched mesh; the meshes stay as transform carriers
+        // Tails are drawn by the single batched mesh; the carriers stay as pure transform holders
         for (const [carrier, templateIndex] of [
           [ionTail, 0],
           [dustTail, 1],
@@ -413,7 +422,15 @@ export function buildCeresAndBelts(builder: SolarBuilderInternals): void {
         root.add(ionTail, dustTail);
       }
       builder.group.add(root);
-      builder.cometGroups.set(spec.id, { root, ionTail, dustTail, coma, spec });
+      // Carriers quack like the legacy tail meshes for every consumer (quaternion/scale/userData;
+      // `.material instanceof ShaderMaterial` guards simply skip on Object3D).
+      builder.cometGroups.set(spec.id, {
+        root,
+        ionTail: ionTail as THREE.Mesh,
+        dustTail: dustTail as THREE.Mesh,
+        coma,
+        spec,
+      });
       builder.targets.set(spec.id, {
         object: root,
       flyDist: (physical: boolean) => (physical ? 0.045 : 0.65),

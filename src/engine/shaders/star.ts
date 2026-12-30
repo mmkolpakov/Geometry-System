@@ -70,13 +70,17 @@ export const GAIA_STAR_FRAGMENT = /* glsl */ `
     float core = exp(-28.0 * r2);
     float halo = pow(1.0 + 8.0 * r2, -2.5);
     float edgeTaper = 1.0 - smoothstep(0.55, 1.0, r);
-    // JWST 6-spike hexagonal Fraunhofer diffraction PSF (0 deg, 60 deg, 120 deg axes)
-    vec2 a60 = vec2(0.5, 0.8660254);
-    vec2 a120 = vec2(-0.5, 0.8660254);
-    float s0 = exp(-abs(p.y) * 18.0) * exp(-abs(p.x) * 3.8);
-    float s60 = exp(-abs(dot(p, vec2(-a60.y, a60.x))) * 18.0) * exp(-abs(dot(p, a60)) * 3.8);
-    float s120 = exp(-abs(dot(p, vec2(-a120.y, a120.x))) * 18.0) * exp(-abs(dot(p, a120)) * 3.8);
-    float diffraction = (s0 + s60 + s120) * 0.125 * vSpikeGain;
+    // JWST 6-spike hexagonal Fraunhofer diffraction PSF (0 deg, 60 deg, 120 deg axes);
+    // skipped entirely for sub-threshold points so faint stars pay zero spike ALU cost
+    float diffraction = 0.0;
+    if (vSpikeGain >= 0.01) {
+      vec2 a60 = vec2(0.5, 0.8660254);
+      vec2 a120 = vec2(-0.5, 0.8660254);
+      float s0 = exp(-abs(p.y) * 18.0) * exp(-abs(p.x) * 3.8);
+      float s60 = exp(-abs(dot(p, vec2(-a60.y, a60.x))) * 18.0) * exp(-abs(dot(p, a60)) * 3.8);
+      float s120 = exp(-abs(dot(p, vec2(-a120.y, a120.x))) * 18.0) * exp(-abs(dot(p, a120)) * 3.8);
+      diffraction = (s0 + s60 + s120) * 0.125 * vSpikeGain;
+    }
     float intensity = (0.72 * gaussian + 0.20 * core + 0.08 * halo + diffraction) * edgeTaper;
 
     vec3 starTint = vColor;

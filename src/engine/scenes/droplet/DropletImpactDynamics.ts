@@ -15,6 +15,7 @@ export class DropletImpactDynamics {
   private breachWriteCursor = 0;
   battleSeconds = -1;
   private nextTarget = 0;
+  private nextWedge = 0;
   private attackSegment = 0;
   readonly attackWaypoints: THREE.Vector3[];
   private attackCumDist: number[] = [];
@@ -84,7 +85,7 @@ export class DropletImpactDynamics {
 
   resetFleetBattleState(): void {
     this.battleSeconds = -1;
-    this.nextTarget = this.attackSegment = 0;
+    this.nextTarget = this.nextWedge = this.attackSegment = 0;
     this.fleet.embers.geometry.setDrawRange(0, 0);
     this.fleet.embers.material.opacity = 0.92;
     for (const [mesh, original] of this.fleet.heroMaterials) mesh.material = original;
@@ -108,6 +109,13 @@ export class DropletImpactDynamics {
         drives.needsUpdate = true;
       }
     }
+    const wedgeBase = f.farHulls.count + f.carrierHulls.count + f.frigateHulls.count;
+    const wedgeCount = f.wedgeHulls.count;
+    this.tmpHullColor.setRGB(0.98, 0.99, 1.0);
+    for (let w = 0; w < wedgeCount; w++) f.wedgeHulls.setColorAt(w, this.tmpHullColor);
+    if (f.wedgeHulls.instanceColor) f.wedgeHulls.instanceColor.needsUpdate = true;
+    drives.array.set(f.farDriveColors.subarray(wedgeBase * 3, (wedgeBase + wedgeCount) * 3), wedgeBase * 3);
+    drives.needsUpdate = true;
     f.fleetPlumes.instanceMatrix.array.set(this.fleet.plumeMatrices);
     f.fleetPlumes.instanceMatrix.needsUpdate = true;
 
@@ -184,6 +192,24 @@ export class DropletImpactDynamics {
           drives.needsUpdate = true;
         }
       }
+    }
+    // Synchronize the 1,476 rear wedge hulls & their drives with the Doomsday destruction sweep
+    const wedgeCount = f.wedgeHulls.count;
+    const targetWedges =
+      f.sweepTargets.length > 0
+        ? Math.min(wedgeCount, Math.floor((this.nextTarget / f.sweepTargets.length) * wedgeCount))
+        : 0;
+    if (targetWedges > this.nextWedge) {
+      const wedgeBase = f.farHulls.count + f.carrierHulls.count + f.frigateHulls.count;
+      while (this.nextWedge < targetWedges) {
+        const w = this.nextWedge++;
+        const emberTone = 0.84 + (w % 5) * 0.08;
+        this.tmpHullColor.setRGB(0.28 * emberTone, 0.13 * emberTone, 0.06 * emberTone);
+        f.wedgeHulls.setColorAt(w, this.tmpHullColor);
+        drives.setXYZ(wedgeBase + w, 0, 0, 0);
+      }
+      if (f.wedgeHulls.instanceColor) f.wedgeHulls.instanceColor.needsUpdate = true;
+      drives.needsUpdate = true;
     }
   }
 

@@ -152,8 +152,8 @@ export const TOMOKO_ACT_GUIDES: Record<ActId, TomokoActGuide> = {
     mood: "tea-ceremony",
     greeting: {
       ru: "Внизу пустыня Трисоляриса и колоннада маятников. Когда светила выстраиваются в ряд, начинается Эра Хаоса.",
-      en: "Below lies Trisolaris's desert and pendulum colonnade. When the suns align or crowd the sky, a Chaotic Era begins.",
-      "zh-CN": "下方是三体荒漠与巨摆廊柱。三星聚散不定，乱纪元随时降临。",
+      en: "Below lie the desert of Trisolaris and its pendulum colonnade. When the three suns align, a Chaotic Era begins.",
+      "zh-CN": "下方是三体世界的荒漠与巨摆柱廊。当三颗太阳连成一线时，乱纪元就开始了。",
     },
     hints: [
       {
@@ -240,11 +240,11 @@ export const TOMOKO_ACT_GUIDES: Record<ActId, TomokoActGuide> = {
           "zh-CN": "187J3X1 咒语",
         },
         tip: {
-          ru: "К 2135 году (после порога 2114 г.) до Земли успевает вернуться световое эхо гибели звезды 187J3X1 (~50 св. лет), чьи координаты Ло Цзи передал в ~2015 г. (радиосфера 1936 г. к этому моменту уже шире 199 св. лет).",
-          en: "By 2135 CE (past the 2114 causal return floor), light from the destruction of 187J3X1 (~50 ly, broadcast ~2015 CE) has reached Earth — while the 1936 radio shell is already 199 ly wide.",
-          "zh-CN": "到公元2135年（越过2114年因果回传下限），约2015年发往50光年外187J3X1的“咒语”所引发的恒星毁灭光回波已传回地球（此时1936年电波球已扩张至199光年）。",
+          ru: "В «Тёмном лесе» Ло Цзи передал координаты 187J3X1 около 2015 года. На Земле гибель звезды увидели примерно 150 лет спустя, около 2165 года. При расстоянии 49,5 св. лет сигнал и ответный свет могли проделать путь туда и обратно не раньше 2114 года.",
+          en: "In The Dark Forest, Luo Ji broadcast the coordinates of 187J3X1 around 2015 CE. Earth saw the star’s destruction about 150 years later, around 2165 CE. At 49.5 ly, the earliest possible return of light from the strike was 2114 CE.",
+          "zh-CN": "在《黑暗森林》中，罗辑于公元2015年左右广播了187J3X1的坐标。约150年后，也就是公元2165年左右，地球上的人们观测到这颗恒星的毁灭。按49.5光年的距离计算，广播信号去程与毁灭之光回程共需至少99年，最早可在公元2114年观测到。",
         },
-        action: { kind: "patch", values: { radioYear: 2135 } },
+        action: { kind: "patch", values: { radioYear: 2165 } },
       },
       {
         id: "df-stars",

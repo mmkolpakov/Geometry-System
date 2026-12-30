@@ -148,8 +148,10 @@ export function renderScreenLabels(
   if (!container) return;
   const hideInPres = state.presentationMode && !state.presentationCaptions;
   const hideInStereo = state.stereoMode === "sbs" || state.stereoMode === "xr";
-  const hideInQuietEntry =
+  const isAbstractDimAct = state.act === "dimensions" || state.act === "redemption-time";
+  const isQuietEntry =
     state.hudCollapsed && !state.tomokoOpen && !state.actActionDone?.[state.act];
+  const hideInQuietEntry = isQuietEntry && !isAbstractDimAct;
   if (
     hideInPres ||
     hideInStereo ||
@@ -184,8 +186,9 @@ export function renderScreenLabels(
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 
-  const maxVisible = isNarrow ? 6 : 10;
+  const maxVisible = isQuietEntry && isAbstractDimAct ? 3 : isNarrow ? 6 : 10;
   const maxCandidates = maxVisible + 4;
+  const quietEntryBottomGuard = isQuietEntry && isAbstractDimAct ? footerTop - (isNarrow ? 165 : 120) : Number.POSITIVE_INFINITY;
   const deadband = isNarrow ? 1.5 : 0.75;
 
   // PASS 1 (DOM Writes only): filter bounds, create nodes, update changed text/accent
@@ -193,6 +196,7 @@ export function renderScreenLabels(
     const lbl = sortedLabels[idx];
     if (!lbl.visible) continue;
     if (lbl.x < -12 || lbl.x > vw + 12) continue;
+    if (lbl.y > quietEntryBottomGuard) continue;
     if (candidates.length >= maxCandidates) break;
     if (
       inspectorRight > 0 &&

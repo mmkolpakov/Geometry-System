@@ -479,7 +479,7 @@ export class SolarPlanetBuilder {
     // Pluto (Hapke regolith + Tombaugh Regio N2 frost sheen + New Horizons blue haze)
     this.group.add(this.plutoRoot);
     this.plutoRoot.userData = { bodyId: "pluto", baseRadius: PLUTO_OVERVIEW_RADIUS };
-    const plutoTex = assets.loadImageTexture("./textures/pluto.jpg");
+    const plutoTex = assets.loadImageTexture("./textures/pluto.webp");
     this.plutoSurface = new THREE.Mesh(
       assets.sphereMed,
       new THREE.ShaderMaterial({

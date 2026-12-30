@@ -412,13 +412,17 @@ export class Dimensions4DBuilder {
       else if (p === 2) pylon.rotation.x = Math.PI / 2;
       host.vaultCore.add(pylon);
     }
-    const nodeGeo = new THREE.SphereGeometry(0.016, 10, 8);
+    // 12 gluon-flux nodes share one geometry in a single InstancedMesh draw call
+    const fluxNodes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.016, 10, 8), fluxNodeMat, 12);
+    const fluxDummy = new THREE.Object3D();
     for (let n = 0; n < 12; n++) {
       const ang = (n / 12) * Math.PI * 2;
-      const node = new THREE.Mesh(nodeGeo, fluxNodeMat);
-      node.position.set(Math.cos(ang) * 0.32, Math.sin(ang * 2) * 0.05, Math.sin(ang) * 0.32);
-      host.vaultCore.add(node);
+      fluxDummy.position.set(Math.cos(ang) * 0.32, Math.sin(ang * 2) * 0.05, Math.sin(ang) * 0.32);
+      fluxDummy.updateMatrix();
+      fluxNodes.setMatrixAt(n, fluxDummy.matrix);
     }
+    fluxNodes.instanceMatrix.needsUpdate = true;
+    host.vaultCore.add(fluxNodes);
     // Pulsating inner quark-gluon singularity core
     host.vaultCore.add(
       new THREE.Mesh(
@@ -450,33 +454,57 @@ export class Dimensions4DBuilder {
       envMap: assets.envMap,
     });
     const shardGeo = new THREE.DodecahedronGeometry(0.055, 0);
+    // Fractured end-caps + drifting shards are baked into two InstancedMeshes (bronze / obsidian),
+    // one draw call per material instead of 36 individual meshes.
+    const shardMatrices: { mat: THREE.Material; arc: THREE.Object3D; local: THREE.Matrix4 }[] = [];
+    const shardDummy = new THREE.Object3D();
     const addFracturedEndShards = (
-      parent: THREE.Object3D,
+      arc: THREE.Object3D,
       radius: number,
       arcAngle: number,
       matA: THREE.Material,
       matB: THREE.Material,
       seedBase: number,
     ) => {
+      const bake = (mat: THREE.Material) => {
+        shardDummy.updateMatrix();
+        shardMatrices.push({ mat, arc, local: shardDummy.matrix.clone() });
+      };
       for (const endAng of [0, arcAngle]) {
         const dirSign = endAng === 0 ? -1 : 1;
         // Jagged fractured end-cap slab sealing the open torus break
-        const cap = new THREE.Mesh(shardGeo, matA);
-        cap.position.set(Math.cos(endAng) * radius, Math.sin(endAng) * radius, 0);
-        cap.scale.set(1.25, 0.78, 0.95);
-        cap.rotation.set(seedBase * 0.7, endAng, seedBase * 1.1);
-        parent.add(cap);
+        shardDummy.position.set(Math.cos(endAng) * radius, Math.sin(endAng) * radius, 0);
+        shardDummy.scale.set(1.25, 0.78, 0.95);
+        shardDummy.rotation.set(seedBase * 0.7, endAng, seedBase * 1.1);
+        bake(matA);
         // 3 drifting broken monolith shards trailing off each fractured arc tip
         for (let s = 1; s <= 3; s++) {
           const sa = endAng + dirSign * (0.045 * s + 0.015 * ((seedBase + s) % 3));
           const sr = radius + ((s % 2 === 0 ? 1 : -1) * 0.045 * s);
-          const sh = new THREE.Mesh(shardGeo, s % 2 === 0 ? matB : matA);
-          sh.position.set(Math.cos(sa) * sr, Math.sin(sa) * sr, (s - 2) * 0.065);
+          shardDummy.position.set(Math.cos(sa) * sr, Math.sin(sa) * sr, (s - 2) * 0.065);
           const sc = (0.78 - s * 0.16) * (radius / 1.8);
-          sh.scale.set(sc * 1.4, sc * 0.62, sc * 0.85);
-          sh.rotation.set(s * 1.2 + seedBase, sa * 2.1, s * 0.8);
-          parent.add(sh);
+          shardDummy.scale.set(sc * 1.4, sc * 0.62, sc * 0.85);
+          shardDummy.rotation.set(s * 1.2 + seedBase, sa * 2.1, s * 0.8);
+          bake(s % 2 === 0 ? matB : matA);
         }
+      }
+    };
+    const shardWorld = new THREE.Matrix4();
+    const bakeShardInstances = (root: THREE.Object3D) => {
+      for (const mat of [tombMat, tombObsidianMat]) {
+        const entries = shardMatrices.filter((e) => e.mat === mat);
+        const inst = new THREE.InstancedMesh(shardGeo, mat, entries.length);
+        entries.forEach(({ arc, local }, i) => {
+          if (arc === root) {
+            inst.setMatrixAt(i, local);
+          } else {
+            arc.updateMatrix();
+            shardWorld.multiplyMatrices(arc.matrix, local);
+            inst.setMatrixAt(i, shardWorld);
+          }
+        });
+        inst.instanceMatrix.needsUpdate = true;
+        root.add(inst);
       }
     };
 
@@ -501,6 +529,7 @@ export class Dimensions4DBuilder {
     tombInnerArc.rotation.set(0.84, 0.78, -0.48);
     addFracturedEndShards(tombInnerArc, 1.42, Math.PI * 1.18, tombMat, tombObsidianMat, 7);
     host.tombRing.add(tombMidArc, tombInnerArc);
+    bakeShardInstances(host.tombRing);
     host.vaultGroup.add(host.tombRing);
 
     // Book III 4D Tomb "drying puddle" evaporating 4D-bubble horizon ring

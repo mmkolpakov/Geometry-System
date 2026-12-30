@@ -77,7 +77,7 @@
         "physicalRadius": 0.0081,
         "obliquityDeg": 177.4,
         "poleRaanDeg": 180,
-        "texFile": "venus.jpg",
+        "texFile": "venus.webp",
         "roughness": 0.84,
         "atmo": { "radiusMult": 1.052, "rgb": [0.95, 0.78, 0.45], "intensity": 0.92 }
       }
@@ -224,7 +224,7 @@
         "physicalRadius": 0.0122,
         "obliquityDeg": 28.32,
         "poleRaanDeg": 180,
-        "texFile": "neptune.jpg",
+        "texFile": "neptune.webp",
         "isGas": true,
         "roughness": 0.84
       }
@@ -248,7 +248,7 @@
         "physicalRadius": 0.0028,
         "obliquityDeg": 119.6,
         "poleRaanDeg": 223.0,
-        "texFile": "pluto.jpg",
+        "texFile": "pluto.webp",
         "roughness": 0.88
       }
     }
@@ -278,32 +278,32 @@
       "id": "io",
       "parentId": "jupiter",
       "ephemerisSource": "galilean",
-      "visual": { "texFile": "io.jpg", "radius": 0.019, "physicalRadius": 0.0019, "orbitRadius": 0.34, "physicalOrbitRadius": 0.042, "physicalAu": 0.00282 }
+      "visual": { "texFile": "io.webp", "radius": 0.019, "physicalRadius": 0.0019, "orbitRadius": 0.34, "physicalOrbitRadius": 0.042, "physicalAu": 0.00282 }
     },
     {
       "id": "europa",
       "parentId": "jupiter",
       "ephemerisSource": "galilean",
-      "visual": { "texFile": "europa.jpg", "radius": 0.017, "physicalRadius": 0.0017, "orbitRadius": 0.42, "physicalOrbitRadius": 0.054, "physicalAu": 0.00449 }
+      "visual": { "texFile": "europa.webp", "radius": 0.017, "physicalRadius": 0.0017, "orbitRadius": 0.42, "physicalOrbitRadius": 0.054, "physicalAu": 0.00449 }
     },
     {
       "id": "ganymede",
       "parentId": "jupiter",
       "ephemerisSource": "galilean",
-      "visual": { "texFile": "ganymede.jpg", "radius": 0.027, "physicalRadius": 0.0029, "orbitRadius": 0.52, "physicalOrbitRadius": 0.068, "physicalAu": 0.00716 }
+      "visual": { "texFile": "ganymede.webp", "radius": 0.027, "physicalRadius": 0.0029, "orbitRadius": 0.52, "physicalOrbitRadius": 0.068, "physicalAu": 0.00716 }
     },
     {
       "id": "callisto",
       "parentId": "jupiter",
       "ephemerisSource": "galilean",
-      "visual": { "texFile": "callisto.jpg", "radius": 0.024, "physicalRadius": 0.0026, "orbitRadius": 0.64, "physicalOrbitRadius": 0.088, "physicalAu": 0.01259 }
+      "visual": { "texFile": "callisto.webp", "radius": 0.024, "physicalRadius": 0.0026, "orbitRadius": 0.64, "physicalOrbitRadius": 0.088, "physicalAu": 0.01259 }
     },
     {
       "id": "enceladus",
       "parentId": "saturn",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": 1.37022, "inclinationDeg": 26.73, "raanDeg": 169.5, "meanAnomalyJ2000Deg": 65 },
-      "visual": { "texFile": "enceladus.jpg", "radius": 0.009, "physicalRadius": 0.0008, "orbitRadius": 0.545, "physicalOrbitRadius": 0.058, "physicalAu": 0.00159 }
+      "visual": { "texFile": "enceladus.webp", "radius": 0.009, "physicalRadius": 0.0008, "orbitRadius": 0.545, "physicalOrbitRadius": 0.058, "physicalAu": 0.00159 }
     },
     {
       "id": "rhea",
@@ -317,7 +317,7 @@
       "parentId": "saturn",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": 15.94542, "inclinationDeg": 26.7, "raanDeg": 169.5, "meanAnomalyJ2000Deg": 300 },
-      "visual": { "texFile": "titan.jpg", "radius": 0.027, "physicalRadius": 0.0028, "orbitRadius": 0.72, "physicalOrbitRadius": 0.088, "physicalAu": 0.00817, "hazeColor": [0.95, 0.68, 0.28] }
+      "visual": { "texFile": "titan.webp", "radius": 0.027, "physicalRadius": 0.0028, "orbitRadius": 0.72, "physicalOrbitRadius": 0.088, "physicalAu": 0.00817, "hazeColor": [0.95, 0.68, 0.28] }
     },
     {
       "id": "iapetus",
@@ -345,7 +345,7 @@
       "parentId": "neptune",
       "ephemerisSource": "kepler",
       "kepler": { "periodDays": 5.87685, "inclinationDeg": 129.6, "raanDeg": 220.0, "raanRateDegPerYr": -0.53, "meanAnomalyJ2000Deg": 135 },
-      "visual": { "texFile": "enceladus.jpg", "radius": 0.017, "physicalRadius": 0.0018, "orbitRadius": 0.23, "physicalOrbitRadius": 0.036, "physicalAu": 0.00237 }
+      "visual": { "texFile": "enceladus.webp", "radius": 0.017, "physicalRadius": 0.0018, "orbitRadius": 0.23, "physicalOrbitRadius": 0.036, "physicalAu": 0.00237 }
     },
     {
       "id": "charon",

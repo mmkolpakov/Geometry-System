@@ -252,7 +252,7 @@ export const RU_STRINGS: UIStringsSchema = {
   },
   radioYearLabel: "Год радиосферы (с 1936)",
   radioReached: "Радиус сигнала",
-  landmarksCrossed: "ориентиров <100 св. лет",
+  landmarksCrossed: "ориентиров (≤ 50 св. лет)",
   darkForestScaleFmt: (n) => `1 ед. = 1 св. год · ${n} звёзд`,
   gaiaDr4Title: "ESA Gaia DR4 · выпуск 2 дек. 2026",
   gaiaDr4Summary: "В 3D-сцене — 18 657 ближайших звёзд Gaia DR3; каталог DR4 (дек. 2026) — 2,8 млрд объектов и 26 спящих ЧД (BH21 ~650 св. лет; BH15 ~37,4 M☉).",

@@ -252,7 +252,7 @@ export const EN_STRINGS: UIStringsSchema = {
   },
   radioYearLabel: "Radio sphere year (since 1936)",
   radioReached: "Broadcast radius",
-  landmarksCrossed: "nearby landmarks (<100 ly)",
+  landmarksCrossed: "nearby landmarks (≤ 50 ly)",
   darkForestScaleFmt: (n) => `1 unit = 1 ly · ${n} stars`,
   gaiaDr4Title: "ESA Gaia DR4 · Released Dec 2, 2026",
   gaiaDr4Summary: "Scene plots 18,657 local Gaia DR3 stars; Dec 2026 DR4 spans 2.8B sources & 26 dormant BHs (Gaia BH21 ~650 ly; BH15 ~37.4 M☉).",

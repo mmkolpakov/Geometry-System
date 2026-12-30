@@ -57,21 +57,31 @@ function buildCoronaTexture(): THREE.CanvasTexture {
   c.width = size;
   c.height = size;
   const ctx = c.getContext("2d")!;
-  const grad = ctx.createRadialGradient(
-    size / 2,
-    size / 2,
-    2,
-    size / 2,
-    size / 2,
-    size / 2,
-  );
-  for (let i = 0; i <= 11; i++) {
-    const t = i / 11;
-    const alpha = Math.pow(Math.max(0, 1 - t), 2.5);
-    grad.addColorStop(t, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
+  // Per-pixel smooth quintic falloff + triangular ±0.5 LSB dither breaks 8-bit Mach-ring
+  // banding that the coarse 12-stop CanvasGradient used to quantize into visible halos.
+  const img = ctx.createImageData(size, size);
+  const data = img.data;
+  const rand = mulberry32(0x0c012a);
+  const half = size / 2;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = (x + 0.5 - half) / half;
+      const dy = (y + 0.5 - half) / half;
+      const t = Math.min(1, Math.hypot(dx, dy));
+      const edge = 1 - t;
+      // Smooth power falloff with a soft quintic toe so the outer rim fades continuously to zero
+      const toe = edge * edge * (3 - 2 * edge);
+      const alpha = Math.pow(edge, 2.5) * (0.35 + 0.65 * toe);
+      const dither = (rand() + rand() - 1) / 255;
+      const a8 = Math.round(Math.max(0, Math.min(1, alpha + dither)) * 255);
+      const o = (y * size + x) * 4;
+      data[o] = 255;
+      data[o + 1] = 255;
+      data[o + 2] = 255;
+      data[o + 3] = a8;
+    }
   }
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
+  ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
