@@ -173,7 +173,7 @@ export function computeCloseupBlend(
  *
  * Uses the tighter of vertical and horizontal half-FOV so narrow mobile portrait viewports
  * (`390x844`, half-HFOV ~9 deg) never let a horizontally off-screen gas giant collapse the Sun,
- * while genuine centered/hero close-ups (Earth hero at 3.35 deg mobile / 5.6 deg desktop,
+ * while genuine centered/hero close-ups (Earth hero at ~3.91 deg mobile / ~5.67 deg desktop,
  * direct planet fly-tos at 0 deg) stay strictly on the 1.0 plateau.
  */
 export function computeViewDirectionGate(

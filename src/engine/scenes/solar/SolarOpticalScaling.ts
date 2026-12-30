@@ -142,12 +142,12 @@ function computeCosAngleToBody(
   hasViewDir: boolean,
   cameraPos: THREE.Vector3,
   bodyWorldPos: THREE.Vector3,
-  dist: number,
 ): number | undefined {
   if (!hasViewDir) return undefined;
-  if (dist <= 1e-5) return 1;
   tmpToBody.subVectors(bodyWorldPos, cameraPos);
-  return tmpViewDir.dot(tmpToBody) / dist;
+  const rawDist = tmpToBody.length();
+  if (!Number.isFinite(rawDist) || rawDist <= 1e-12) return 0;
+  return tmpViewDir.dot(tmpToBody) / rawDist;
 }
 
 function applyEarthEclipseUniforms(
@@ -410,7 +410,7 @@ export function applySolarOpticalScaling(
     if (!root) continue;
     root.getWorldPosition(tmpWorldPos);
     const d = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
-    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos, d);
+    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos);
     const b = computeViewGatedCloseupBlend(
       d,
       getBaseRadius(id),
@@ -451,7 +451,7 @@ export function applySolarOpticalScaling(
     root.getWorldPosition(tmpWorldPos);
     const camDist = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
     const bodyAu = builder.bodyPositionsAu.get(id);
-    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos, camDist);
+    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos);
     const ownBlend = computeViewGatedCloseupBlend(
       camDist,
       baseR,
@@ -706,7 +706,7 @@ export function applyPresetOpticalScaling(
     if (!root) return;
     root.getWorldPosition(tmpWorldPos);
     const d = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
-    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos, d);
+    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos);
     const b = computeViewGatedCloseupBlend(
       d,
       getHostBaseRadius(id),
@@ -742,7 +742,7 @@ export function applyPresetOpticalScaling(
     st.root.getWorldPosition(tmpWorldPos);
     const camDist = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
     const stAu = target.bodyPositionsAu.get(st.id);
-    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos, camDist);
+    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos);
     const ownBlend = computeViewGatedCloseupBlend(
       camDist,
       baseR,
@@ -780,7 +780,7 @@ export function applyPresetOpticalScaling(
     pl.root.getWorldPosition(tmpWorldPos);
     const camDist = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
     const plAu = target.bodyPositionsAu.get(pl.id);
-    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos, camDist);
+    const cosAngle = computeCosAngleToBody(hasViewDir, cameraPos, tmpWorldPos);
     const ownBlend = computeViewGatedCloseupBlend(
       camDist,
       baseR,

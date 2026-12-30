@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { ALPHA_CEN_AB_PRESET, SOLAR_SYSTEM_PRESET, TRAPPIST_1_PRESET } from "../data/starSystems";
 import { ASTRO, SOLAR_ERA_DEFAULT_YEARS } from "../domain/constants";
-import { RAD_TO_DEG } from "../domain/opticalScale";
+import { computeViewDirectionGate, RAD_TO_DEG } from "../domain/opticalScale";
 import { systemSnapshot } from "../domain/systems";
 import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
 import { makeTestContext } from "./sceneTestContext";
@@ -529,5 +529,102 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
     expect(sunRoot.scale.x).toBeLessThan(0.05);
     builder.updateOpticalScaling(camNearJup, "jupiter", null, false, 38, 844, ortho, 390);
     expect(sunRoot.scale.x).toBeGreaterThan(0.99);
+
+    // 4. Continuity across d = 0.9999e-5 vs 1.0001e-5 when looking away from Jupiter (zero 1e-5 C0 cliff)
+    const awayDir = new THREE.Vector3(1, 0, 0);
+    const camSub = jupRoot.position.clone().addScaledVector(awayDir, 0.9999e-5);
+    const camSup = jupRoot.position.clone().addScaledVector(awayDir, 1.0001e-5);
+    builder.updateOpticalScaling(camSub, "jupiter", null, false, 38, 844, awayDir, 390);
+    const sunSub = sunRoot.scale.x;
+    builder.updateOpticalScaling(camSup, "jupiter", null, false, 38, 844, awayDir, 390);
+    const sunSup = sunRoot.scale.x;
+    expect(sunSub).toBeGreaterThan(0.99);
+    expect(sunSup).toBeGreaterThan(0.99);
+    expect(Math.abs(sunSub - sunSup)).toBeLessThan(1e-6);
+  });
+
+  it("holds viewGate === 1 and exact 0.50..0.57 deg Sun on real Earth Hero framing for desktop 1440x900 (~5.67 deg) and mobile 390x844 (~3.91 deg)", () => {
+    const cases = [
+      { label: "desktop 1440x900", w: 1440, h: 900, expectedDeg: 5.67, innerMarginDeg: 8.55 },
+      { label: "mobile 390x844", w: 390, h: 844, expectedDeg: 3.91, innerMarginDeg: 4.5 },
+    ] as const;
+
+    // Also verify reference 5.49 deg (desktop) and 3.75 deg (mobile) offsets stay strictly on the 1.0 plateau
+    expect(computeViewDirectionGate(Math.cos((5.49 * Math.PI) / 180), 38, 1440 / 900)).toBe(1);
+    expect(computeViewDirectionGate(Math.cos((3.75 * Math.PI) / 180), 38, 390 / 844)).toBe(1);
+
+    for (const c of cases) {
+      const camPos = new THREE.Vector3();
+      const camDir = new THREE.Vector3();
+      let captured: {
+        earthPos: THREE.Vector3;
+        offset: THREE.Vector3;
+        lookOffset: THREE.Vector3;
+      } | null = null;
+
+      const ctx = makeOpticalTestContext();
+      Object.assign(ctx, {
+        viewportW: c.w,
+        viewportH: c.h,
+        renderer: {
+          ...ctx.renderer,
+          domElement: { clientWidth: c.w, clientHeight: c.h },
+        },
+        getCameraPosition: (out: THREE.Vector3) => out.copy(camPos),
+        getCameraDirection: (out: THREE.Vector3) => out.copy(camDir),
+        trackSubject: (
+          _id: string,
+          worldPos: THREE.Vector3,
+          offset: THREE.Vector3,
+          _fov?: number,
+          _instant?: boolean,
+          lookOffset?: THREE.Vector3,
+        ) => {
+          captured = {
+            earthPos: worldPos.clone(),
+            offset: offset.clone(),
+            lookOffset: (lookOffset ?? new THREE.Vector3()).clone(),
+          };
+        },
+      });
+
+      const scene = new SolarSystemScene(ctx);
+      const baseState = useObservatoryStore.getState();
+      const heroState: ObservatoryState = {
+        ...baseState,
+        act: "red-coast",
+        solarPlaying: false,
+        solarEra: "real-2026",
+        solarYears: ASTRO.SOLAR_DEFAULT_YEARS,
+        solarPhysicalScale: false,
+        selectedSolarBody: "earth",
+        solarFramePreset: null,
+      };
+      scene.onEnter(ctx, heroState);
+      expect(captured, `${c.label} trackSubject captured`).not.toBeNull();
+
+      const lookTarget = captured!.earthPos.clone().add(captured!.lookOffset);
+      camPos.copy(lookTarget).add(captured!.offset);
+      camDir.copy(lookTarget).sub(camPos).normalize();
+      const toEarth = captured!.earthPos.clone().sub(camPos).normalize();
+      const cosAngle = camDir.dot(toEarth);
+      const offAxisDeg = Math.acos(Math.max(-1, Math.min(1, cosAngle))) * RAD_TO_DEG;
+
+      expect(offAxisDeg, `${c.label} hero off-axis angle`).toBeCloseTo(c.expectedDeg, 1);
+      expect(offAxisDeg, `${c.label} strictly inside inner plateau`).toBeLessThan(c.innerMarginDeg);
+      expect(computeViewDirectionGate(cosAngle, scene.camera.fov ?? 38, c.w / c.h), `${c.label} viewGate`).toBe(1);
+
+      scene.update(0.016, 0.016, heroState, ctx, []);
+      const internal = scene as unknown as {
+        planets: { planetRoots: Map<string, THREE.Group> };
+      };
+      const earthRoot = internal.planets.planetRoots.get("earth")!;
+      const sunRoot = internal.planets.planetRoots.get("sun")!;
+      expect(earthRoot.scale.x).toBe(1);
+      const sunAngDeg =
+        2 * Math.atan((PLANET_VISUALS.sun.radius * sunRoot.scale.x) / camPos.distanceTo(sunRoot.position)) * RAD_TO_DEG;
+      expect(sunAngDeg, `${c.label} Sun angular diameter`).toBeGreaterThan(0.50);
+      expect(sunAngDeg, `${c.label} Sun angular diameter`).toBeLessThan(0.57);
+    }
   });
 });
