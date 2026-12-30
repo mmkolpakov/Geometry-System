@@ -477,7 +477,7 @@ const CASES = [
     url: `${BASE_URL}/?lang=ru&act=redemption-time&depth=L2`,
     wait: 1400,
     action: async (page) => {
-      const btn = page.getByRole("button", { name: "Свёртка M⁴×CY₆" });
+      const btn = page.getByRole("button", { name: "Fermat g=6" });
       await btn.click();
       await page.waitForFunction(
         (el) => el?.getAttribute("aria-pressed") === "true",
