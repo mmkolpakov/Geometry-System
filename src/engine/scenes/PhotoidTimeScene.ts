@@ -155,7 +155,6 @@ export class PhotoidTimeScene implements ISceneController {
     );
     this.starRoot.add(this.starMesh);
 
-    // Stripped white-blue degenerate core remnant with smooth additive Fresnel corona (zero hard disc edge)
     this.remnantCore = new THREE.Mesh(
       new THREE.SphereGeometry(0.22, 32, 24),
       new THREE.ShaderMaterial({
@@ -195,7 +194,6 @@ export class PhotoidTimeScene implements ISceneController {
     this.remnantCore.visible = false;
     this.starRoot.add(this.remnantCore);
 
-    // Persistent warm expanding shock-nebula remnant glow surrounding the stripped degenerate core
     this.remnantNebulaMat = new THREE.ShaderMaterial({
       vertexShader: PHOTOID_DEBRIS_VERTEX,
       fragmentShader: /* glsl */ `
@@ -232,7 +230,6 @@ export class PhotoidTimeScene implements ISceneController {
     this.remnantNebula.visible = false;
     this.starRoot.add(this.remnantNebula);
 
-    // Antipodal relativistic exit jet breaking out the +X stellar hemisphere (open-ended feathered plasma plume)
     const jetGeo = new THREE.CylinderGeometry(0.46, 0.055, 2.35, 36, 18, true);
     jetGeo.translate(0, 1.175, 0);
     jetGeo.rotateZ(-Math.PI / 2);
@@ -256,7 +253,6 @@ export class PhotoidTimeScene implements ISceneController {
 
     this.starRoot.add(new THREE.PointLight("#fff8ee", 2.8, 24, 0.35));
 
-    // Distant Trisolaran companion stars (canon-accurate triple-star setting — no miniature Solar System!)
     const companions = [
       { pos: [-7.2, 2.0, -9.8] as const, radius: 0.24, tempK: 4300, spriteSize: 1.9 },
       { pos: [7.8, -1.6, -11.4] as const, radius: 0.28, tempK: 7600, spriteSize: 2.2 },
@@ -273,7 +269,6 @@ export class PhotoidTimeScene implements ISceneController {
       this.companionBaseY.push(c.pos[1]);
     }
 
-    // Doomed rocky Trisolaran world orbiting the struck star (lit dayside + scorches as stellar envelope unbinds)
     this.doomedPlanetMat = new THREE.ShaderMaterial({
       vertexShader: SCORCHED_WORLD_VERTEX,
       fragmentShader: SCORCHED_WORLD_FRAGMENT,
@@ -318,10 +313,10 @@ export class PhotoidTimeScene implements ISceneController {
         blending: THREE.AdditiveBlending,
       }),
     );
+    this.shockShell.position.set(-0.56, 0, 0);
     this.shockShell.visible = false;
     this.starRoot.add(this.shockShell);
 
-    // Expanding equatorial shockwave plasma ring during unbinding photoid breakout
     this.equatorialShockMat = new THREE.ShaderMaterial({
       vertexShader: SHOCK_RING_VERTEX,
       fragmentShader: SHOCK_RING_FRAGMENT,
@@ -360,7 +355,6 @@ export class PhotoidTimeScene implements ISceneController {
     this.plasmaShell.visible = false;
     this.starRoot.add(this.plasmaShell);
 
-    // Relativistic photoid projectile + bright Cherenkov bow shock wake
     const core = new THREE.Mesh(
       new THREE.SphereGeometry(0.052, 24, 16),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 6.2, 9.0) }),
@@ -389,7 +383,6 @@ export class PhotoidTimeScene implements ISceneController {
     );
     this.wakeCone.rotation.z = -Math.PI / 2;
     this.wakeCone.position.x = -1.8;
-    // Outer translucent Cherenkov Mach bow-shock envelope inherits wakeCone beamWidth scaling & disposal cleanly
     const wakeEnvelope = new THREE.Mesh(
       new THREE.CylinderGeometry(0.012, 0.34, 3.2, 24, 1, true),
       new THREE.ShaderMaterial({
@@ -409,7 +402,6 @@ export class PhotoidTimeScene implements ISceneController {
     wakeEnvelope.position.y = -0.15;
     this.wakeCone.add(wakeEnvelope);
     this.photoidGroup.add(core, this.wakeCone);
-    // Crisp forward relativistic beam lance aimed squarely at the central star (+X)
     const beamLance = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.045, 1.2, 12, 1, true), new THREE.ShaderMaterial({
       vertexShader: MACH_WAKE_VERTEX, fragmentShader: MACH_WAKE_FRAGMENT,
       uniforms: { uTime: ctx.uGlobalTime, uColor: { value: new THREE.Color(2.4, 5.0, 10.5) }, uOpacity: { value: 0.9 } },
@@ -420,7 +412,6 @@ export class PhotoidTimeScene implements ISceneController {
     this.photoidGroup.add(beamLance);
     this.starRoot.add(this.photoidGroup);
 
-    // 520 soft-glow plasma filament & unbinding envelope particles expanding radially from core
     const debCount = 520;
     const debSeeds = new Float32Array(debCount * 4);
     for (let i = 0; i < debCount; i++) {
@@ -743,7 +734,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.starMat.uniforms.uRupture.value = 0;
     this.starMat.uniforms.uCoreHeat.value = 0;
     this.photoidGroup.visible = isStrike;
-    this.photoidGroup.position.set(-4.45, 0, 0);
+    this.photoidGroup.position.set(-1.92, 0, 0);
     this.exitJetMesh.visible = false;
     this.remnantCore.visible = false;
     this.remnantNebula.visible = false;
@@ -824,7 +815,6 @@ export class PhotoidTimeScene implements ISceneController {
     const metrics = this.cachedMetrics;
 
     if (isStrike) {
-      // 10.5s multi-stage core-outward disruption cycle
       const period = 10.5;
       const cycle = (simElapsed / period) % 1;
       this.lastCycle = cycle;
@@ -835,10 +825,9 @@ export class PhotoidTimeScene implements ISceneController {
         metrics.ratioToSunBinding,
         state.testMode,
       );
-      // Pass continuously into the stellar core right at impact (no mid-air pause at x = +0.05)
       const approachFrac = Math.min(1, cycle / 0.205);
       this.photoidGroup.visible = cycle < 0.205;
-      this.photoidGroup.position.set(-4.45 + approachFrac * 4.47, 0, 0);
+      this.photoidGroup.position.set(-1.92 + approachFrac * 1.94, 0, 0);
 
       const beamWidth = Math.max(
         0.12,
@@ -855,7 +844,6 @@ export class PhotoidTimeScene implements ISceneController {
           : 0;
       const breakoutPhase = THREE.MathUtils.clamp((cycle - 0.45) / 0.50, 0, 1);
 
-      // Stage 2: Antipodal +X breakout jet exiting stellar hemisphere ONLY on star-unbinding strikes
       this.exitJetMesh.visible = metrics.canUnbindSun && cycle >= 0.21 && cycle < 0.48;
       if (this.exitJetMesh.visible) {
         const jp = (cycle - 0.21) / 0.27;
@@ -864,8 +852,8 @@ export class PhotoidTimeScene implements ISceneController {
         this.exitJetMesh.scale.set(0.68 + jp * 1.32, 0.58 + jp * 0.58, 0.58 + jp * 0.58);
       }
 
-      // Stage 3 & 4: Core-outward swelling & >50,000 K UV cracks proportional to impact energy
-      this.starMat.uniforms.uRupture.value = rupturePhase;
+      const entryFlash = cycle < 0.12 ? 0.18 * (1 - cycle / 0.12) : 0;
+      this.starMat.uniforms.uRupture.value = Math.max(rupturePhase, entryFlash);
       this.starMat.uniforms.uCoreHeat.value =
         penetration > 0
           ? penetration * (metrics.canUnbindSun ? 0.85 : 0.22 * energyStrength)
@@ -936,14 +924,15 @@ export class PhotoidTimeScene implements ISceneController {
         this.plasmaMat.uniforms.uOpacity.value = Math.sin(pp * Math.PI) * 0.62;
       }
 
-      this.shockShell.visible = metrics.canUnbindSun && cycle > 0.42 && breakoutPhase < 0.98 && strength > 0.1;
+      this.shockShell.visible = metrics.canUnbindSun && cycle < 0.98 && strength > 0.1;
       const shockMaxSpan = 2.65 + strength * 1.1;
       // Sedov–Taylor similarity in a uniform medium, starting at the photosphere.
       const shockRadius = 0.65 + Math.pow(breakoutPhase, 2 / 5) * shockMaxSpan;
       if (this.shockShell.visible) {
-        this.shockShell.scale.setScalar(shockRadius);
+        const flash = cycle < 0.12 ? 1 - cycle / 0.12 : 0;
+        this.shockShell.scale.set(0.36 + shockRadius * 0.32 + flash * 0.28, 0.58 + shockRadius * 0.44, 0.28 + shockRadius * 0.22);
         (this.shockShell.material as THREE.ShaderMaterial).uniforms.uOpacity.value =
-          Math.sin(breakoutPhase * Math.PI) * 0.46;
+          Math.max(flash * 0.95, Math.sin(breakoutPhase * Math.PI) * 0.46);
       }
 
       this.equatorialShockRing.visible = metrics.canUnbindSun && cycle >= 0.24 && cycle < 0.88;

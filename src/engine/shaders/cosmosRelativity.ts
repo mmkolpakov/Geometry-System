@@ -524,8 +524,11 @@ export const PHOTOID_LENS_FRAGMENT = /* glsl */ `
     float b = max(length(vOffset),0.001);
     vec2 source = vOffset * (1. - 0.16/(b*b));
     float arc = exp(-18.*length(source-vec2(-0.06,0.04)));
-    float glow = exp(-6.*b) + arc;
-    gl_FragColor = vec4(vec3(1.5,3.2,5.8)*vBeam,glow*(1.-smoothstep(0.65,1.,b)));
+    float streak = exp(-34.*abs(vOffset.y+0.08*vOffset.x)) * smoothstep(0.72,0.08,abs(vOffset.x));
+    float hotTip = exp(-42.*length(vOffset-vec2(0.34,0.0)));
+    float glow = exp(-6.*b) + arc + streak * 1.7 + hotTip * 1.2;
+    vec3 blueWhite = vec3(1.8,4.4,9.5) * (0.72 + 0.28*vBeam);
+    gl_FragColor = vec4(blueWhite + vec3(1.8,1.3,0.7)*hotTip,glow*(1.-smoothstep(0.72,1.,b)));
   }
 `;
 

@@ -135,7 +135,7 @@ export const DEFAULT_OBSERVATORY_PARAMS = {
   radioYear: 2026,
   dropletView: "exterior" as const,
   warpMode: false,
-  dimMode: "slice4d" as const,
+  dimMode: "flatten2d" as const,
   cosmologyPreset: "desi-2026" as CosmologyPresetId,
   curvatureK: 1.0,
   pocketMassWithdrawnPct: 14,

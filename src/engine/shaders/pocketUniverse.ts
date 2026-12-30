@@ -11,6 +11,68 @@ const POCKET647_HORIZON_HAZE_COOL = [0.32, 0.21, 0.24] as const;
 const OAK_TREES: readonly [number, number, number, number][] = rawPocket647Layout.oaks.map((o) => [o.x, o.y, o.height, o.variant] as const);
 const OAK_TREES_GLSL = OAK_TREES.map(([tx, tyB, h], i) => `    oaks[${i}] = vec3(${tx.toFixed(2)}, ${(-tyB).toFixed(2)}, ${h.toFixed(2)});`).join("\n");
 
+// Finite 1 km^3 containment dome helpers: jittered-grid voronoi seams that read
+// as a shimmering hexagonal crystalline sky-wall vault over the pastoral world.
+const POCKET_VAULT_GLSL = /* glsl */ `
+  vec2 pocketVoronoiEdge(vec2 p, float seed) {
+    vec2 g = floor(p);
+    vec2 f = fract(p);
+    float f1 = 8.0;
+    float f2 = 8.0;
+    for (int j = -1; j <= 1; j++) {
+      for (int i = -1; i <= 1; i++) {
+        vec2 o = vec2(float(i), float(j));
+        vec2 r = o + vec2(hash21(g + o + vec2(seed)), hash21(g + o + vec2(seed + 31.7))) - f;
+        float d = dot(r, r);
+        if (d < f1) { f2 = f1; f1 = d; }
+        else if (d < f2) { f2 = d; }
+      }
+    }
+    return vec2(sqrt(f2) - sqrt(f1), hash21(g + vec2(seed * 0.37)));
+  }
+`;
+
+// Swirling dying amber galaxy framed inside the dark cosmic doorway: a tilted
+// two-arm spiral disk with hot core, advected slowly so cosmic time reads upward.
+const POCKET_DYING_GALAXY_GLSL = /* glsl */ `
+  vec3 pocketDyingGalaxy(vec3 dir, float t) {
+    vec3 axis = safeNormalize(vec3(0.12, 0.30, -1.0), vec3(0.0, 0.0, -1.0));
+    vec3 t1 = safeNormalize(cross(axis, vec3(0.0, 1.0, 0.0)), vec3(1.0, 0.0, 0.0));
+    vec3 t2 = cross(axis, t1);
+    float rad = acos(clamp(dot(dir, axis), -1.0, 1.0));
+    vec2 pl = vec2(dot(dir, t1), dot(dir, t2)) / max(rad, 0.035);
+    float theta = atan(pl.y, pl.x);
+    float spiral = mix(0.5, 0.5 + 0.5 * sin(theta * 2.0 - log(max(rad, 0.03)) * 6.5 + t * 0.22), smoothstep(0.02, 0.09, rad));
+    float disk = exp(-rad * rad * 26.0) * (0.30 + 0.70 * spiral);
+    float halo = exp(-rad * rad * 7.5) * 0.35;
+    float core = exp(-rad * rad * 240.0);
+    float mote = noise(dir * 9.0 + vec3(t * 0.05, 0.0, -t * 0.04));
+    vec3 col = vec3(0.0);
+    col += vec3(0.72, 0.20, 0.07) * disk * (0.55 + 0.45 * mote);
+    col += vec3(0.90, 0.38, 0.12) * halo * 0.5;
+    col += vec3(1.05, 0.72, 0.38) * core * 1.4;
+    col += vec3(0.10, 0.06, 0.14) * exp(-rad * rad * 4.0) * 0.4;
+    return col;
+  }
+`;
+
+// Pocket-local portal fragment: the shared wormhole shader plus the dying-galaxy
+// swirl injected into the outer-cosmos face so the doorway frames a cooling
+// universe instead of a generic starfield.
+const POCKET_PORTAL_FRAGMENT = (() => {
+  const src = WORMHOLE_PORTAL_FRAGMENT.replace(
+    "void main() {",
+    `${POCKET_DYING_GALAXY_GLSL}\n\n  void main() {`,
+  ).replace(
+    "vec3 cosmosView = sampleCosmos(lensedDir) * cosmosTint;",
+    "vec3 cosmosView = sampleCosmos(lensedDir) * cosmosTint + pocketDyingGalaxy(lensedDir, uTime);",
+  );
+  if (!src.includes("pocketDyingGalaxy(lensedDir, uTime)")) {
+    throw new Error("pocket portal galaxy injection failed");
+  }
+  return src;
+})();
+
 export const PASTORAL_SKY_VERTEX = /* glsl */ `
   varying vec3 vWorldDir;
   void main() {
@@ -32,6 +94,7 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
   ${GLSL_SAFE_MATH}
   ${GLSL_HILLAIRE_ATMO_LUT}
   ${GLSL_HASH21_VNOISE}
+  ${POCKET_VAULT_GLSL}
 
   float fbmClouds(vec2 p) {
     float v = 0.0;
@@ -124,6 +187,49 @@ export const PASTORAL_SKY_FRAGMENT = /* glsl */ `
     float hexShimmer = abs(sin(angle * 6.0 + uTime * 0.18)) * ringWave;
     vec3 memTint = mix(vec3(0.45, 0.80, 1.0), vec3(1.0, 0.84, 0.48), uRecollapse);
     sky += memTint * zenithMask * (0.022 + 0.12 * uReturnerPulse) * (0.45 + 0.55 * hexShimmer);
+
+    // ===== Finite 1 km^3 containment dome inside a dying outer cosmos =====
+    // The cozy pastoral sky is sealed inside a fragile crystalline bubble:
+    // below the rim an infinite farm horizon would lie, but here the dome
+    // gives way to deep void, dim stars and fading red-amber galaxies.
+    vec3 pDir = safeNormalize(vWorldDir, vec3(0.0, 1.0, 0.0));
+    float pAz = atan(pDir.z, pDir.x);
+    float pEl = asin(clamp(pDir.y, -1.0, 1.0));
+    vec2 pSky = vec2(pAz * 5.613, pEl * 9.549) * 14.0;
+    vec2 pCell = floor(pSky);
+    float pHash = hash21(pCell);
+    float pStar = step(0.9968, pHash);
+    float pTw = 0.5 + 0.5 * sin(uTime * 1.9 + pHash * 44.0);
+    vec3 outerCol = vec3(0.0015, 0.0020, 0.0042);
+    outerCol += vec3(0.60, 0.68, 0.85) * pStar * pTw * 0.55;
+    vec3 gA = normalize(vec3(-0.82, 0.38, -0.42));
+    vec3 gB = normalize(vec3(0.88, 0.34, 0.36));
+    vec3 gC = normalize(vec3(0.05, 0.46, -0.96));
+    float gBand = smoothstep(0.46, 0.05, abs(pEl - 0.14)) * smoothstep(-0.02, 0.06, pEl);
+    float gAmt = 0.0;
+    gAmt += exp(-(1.0 - dot(pDir, gA)) * 30.0) * 0.85;
+    gAmt += exp(-(1.0 - dot(pDir, gB)) * 22.0) * 0.60;
+    gAmt += exp(-(1.0 - dot(pDir, gC)) * 16.0) * 0.45;
+    float gTintMix = 0.5 + 0.5 * sin(pAz * 3.0 + uTime * 0.05);
+    vec3 galaxyTint = mix(vec3(0.62, 0.20, 0.09), vec3(0.88, 0.46, 0.17), gTintMix);
+    outerCol += galaxyTint * gAmt * gBand * 0.60;
+    float outerMask = clamp(gBand * 0.68 + smoothstep(0.42, 0.12, pEl) * 0.22, 0.0, 0.82);
+    sky = mix(sky, outerCol * 2.6, outerMask);
+    sky += vec3(0.60, 0.68, 0.85) * pStar * pTw * (0.30 + 0.40 * smoothstep(0.0, 0.25, pEl));
+    // Shimmering hexagonal crystalline containment-vault seams on an angular dome grid
+    vec2 vp = vec2(pAz * 5.5, pEl * 8.0);
+    vec2 vorFine = pocketVoronoiEdge(vp + vec2(uTime * 0.010, -uTime * 0.007), 3.1);
+    vec2 vorCoarse = pocketVoronoiEdge(vp * 0.42 - vec2(uTime * 0.005, uTime * 0.004), 11.7);
+    float vaultMask = smoothstep(-0.02, 0.10, pEl);
+    float shimmer = 0.72 + 0.28 * sin(uTime * 0.7 + vorCoarse.y * 6.2831853);
+    float lineFine = smoothstep(0.16, 0.014, vorFine.x);
+    float lineCoarse = smoothstep(0.22, 0.028, vorCoarse.x);
+    vec3 vaultCol = vec3(0.36, 0.58, 0.95) * lineFine * 0.50 * shimmer
+                  + vec3(0.95, 0.55, 0.24) * lineCoarse * 0.30 * shimmer;
+    sky += vaultCol * vaultMask;
+    // Luminous containment rim sealing the dome against the void horizon
+    float rim = exp(-abs(pEl - 0.012) * 24.0);
+    sky += (vec3(0.30, 0.42, 0.85) * 0.9 + vec3(0.95, 0.55, 0.22) * uRecollapse * 0.7) * rim * 0.15 * vaultMask;
 
     // Below-horizon soft pastoral ground bounce
     if (elev < 0.0) {
@@ -702,7 +808,7 @@ for (const [id, vertexShader, fragmentShader] of [
   ["pocket.flora", WIND_FLORA_VERTEX, WIND_FLORA_FRAGMENT],
   ["pocket.oakFoliage", OAK_FOLIAGE_VERTEX, OAK_FOLIAGE_FRAGMENT],
   ["pocket.smoke", SMOKE_VERTEX, SMOKE_FRAGMENT],
-  ["pocket.portal", WORMHOLE_PORTAL_VERTEX, WORMHOLE_PORTAL_FRAGMENT],
+  ["pocket.portal", WORMHOLE_PORTAL_VERTEX, POCKET_PORTAL_FRAGMENT],
 ] as const) {
   registerShaderSpec(id, { vertexShader, fragmentShader });
 }

@@ -240,7 +240,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   cosmologyPreset: initCosmoPreset,
   ...COSMOLOGY_PRESETS[initCosmoPreset],
 
-  dimMode: urlInit.dimMode ?? DEFAULT_OBSERVATORY_PARAMS.dimMode,
+  dimMode: urlInit.dimMode ?? "flatten2d",
   dimObject: urlInit.dimObject ?? "vault4d",
   dimPlaying: true,
   dimIsoclinic: urlInit.dimObject === "hopf",
@@ -249,7 +249,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   rotYW: 0.35,
   rotZW: 0.35,
   dimSliceStats: null,
-  flattenProgress: urlInit.flattenProgress ?? 0.0,
+  flattenProgress: urlInit.flattenProgress ?? 0.44,
   flattenAnimating: false,
 
   pocketMassWithdrawnPct:

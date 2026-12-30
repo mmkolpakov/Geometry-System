@@ -42,6 +42,7 @@ export class DarkForestScene implements ISceneController {
 
   private radioSphereMesh: THREE.Mesh;
   private radioEquatorRing: THREE.Mesh;
+  private radioPulseRings: THREE.Mesh[] = [];
   private redCoastSphereMesh: THREE.Mesh;
   private redCoastEquatorRing: THREE.Mesh;
   private gaiaField: THREE.Points | null = null;
@@ -60,13 +61,15 @@ export class DarkForestScene implements ISceneController {
   private proximaEchoRing: THREE.Mesh;
   private proximaEchoMat: THREE.MeshBasicMaterial;
   private tmpPos = new THREE.Vector3();
+  private gaiaBaseColors: Float32Array | null = null;
+  private lastGaiaSignalRadius = Number.NaN;
 
   constructor(ctx: EngineContext) {
     const sunBeacon = new THREE.Mesh(
       new THREE.SphereGeometry(0.45, 24, 16),
       ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K),
     );
-    sunBeacon.add(ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 3.4, 0.56));
+    sunBeacon.add(ctx.createCoronaSprite(ASTRO.SOLAR_TEFF_K, 5.2, 0.86));
     this.group.add(sunBeacon);
 
     for (const r of [10, 25, 50, 100]) {
@@ -81,7 +84,7 @@ export class DarkForestScene implements ISceneController {
           new THREE.LineBasicMaterial({
             color: r === 50 ? PALETTE.amber : PALETTE.cyan,
             transparent: true,
-            opacity: r === 50 ? 0.3 : 0.14,
+             opacity: r === 50 ? 0.3 : r === 100 ? 0.035 : 0.14,
           }),
         ),
       );
@@ -104,6 +107,21 @@ export class DarkForestScene implements ISceneController {
     );
     this.radioEquatorRing.rotation.x = Math.PI / 2;
     this.group.add(this.radioEquatorRing);
+    for (let i = 0; i < 3; i++) {
+      const pulse = new THREE.Mesh(
+        new THREE.TorusGeometry(1, 0.012, 8, 128),
+        new THREE.MeshBasicMaterial({
+          color: 0xffd27a,
+          transparent: true,
+          opacity: 0.82,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      pulse.rotation.x = Math.PI / 2;
+      this.radioPulseRings.push(pulse);
+      this.group.add(pulse);
+    }
 
     // 1971 Red Coast Observatory solar-amplified transmission shell (inner warm amber FrontSide silhouette)
     this.redCoastSphereMesh = new THREE.Mesh(
@@ -376,12 +394,33 @@ export class DarkForestScene implements ISceneController {
 
   attachGaiaPoints(points: THREE.Points): void {
     this.gaiaField = points;
+    const colors = points.geometry.getAttribute("aColor") as THREE.BufferAttribute | undefined;
+    if (colors) this.gaiaBaseColors = Float32Array.from(colors.array as ArrayLike<number>);
     const uScale = (points.material as THREE.ShaderMaterial).uniforms?.uScale;
     if (uScale && typeof uScale.value === "number" && !points.userData.darkForestScaled) {
       points.userData.darkForestScaled = true;
       uScale.value *= 0.78;
     }
     this.group.add(points);
+    this.updateGaiaSignal(90);
+  }
+
+  private updateGaiaSignal(radius: number): void {
+    if (!this.gaiaField || !this.gaiaBaseColors || Math.abs(radius - this.lastGaiaSignalRadius) < 0.25) return;
+    const positions = this.gaiaField.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const colors = this.gaiaField.geometry.getAttribute("aColor") as THREE.BufferAttribute;
+    const base = this.gaiaBaseColors;
+    const active = THREE.MathUtils.clamp(radius, 0, 130);
+    for (let i = 0; i < positions.count; i++) {
+      const d = Math.hypot(positions.getX(i), positions.getY(i), positions.getZ(i));
+      const reached = d <= active;
+      const r = base[3 * i];
+      const g = base[3 * i + 1];
+      const b = base[3 * i + 2];
+      colors.setXYZ(i, reached ? r * 1.05 + 0.42 : r * 0.28 + 0.015, reached ? g * 0.82 + 0.18 : g * 0.34 + 0.025, reached ? b * 0.38 + 0.025 : b * 0.56 + 0.08);
+    }
+    colors.needsUpdate = true;
+    this.lastGaiaSignalRadius = radius;
   }
 
   setPixelRatio(dpr: number): void {
@@ -550,6 +589,16 @@ export class DarkForestScene implements ISceneController {
       const radioRadius = state.radioYear - 1936;
       this.radioSphereMesh.scale.setScalar(radioRadius);
       this.radioEquatorRing.scale.setScalar(radioRadius);
+      this.updateGaiaSignal(radioRadius);
+      const pulseTime = (_elapsed * 0.34) % 1;
+      this.radioPulseRings.forEach((ring, i) => {
+        const phase = (pulseTime + i / this.radioPulseRings.length) % 1;
+        ring.visible = phase < 0.98;
+        ring.scale.setScalar(Math.max(0.5, radioRadius * (0.08 + phase * 0.92)));
+        (ring.material as THREE.MeshBasicMaterial).opacity = 0.72 * (1 - phase) * (1 - phase) + 0.08;
+      });
+    } else {
+      this.radioPulseRings.forEach((ring) => { ring.visible = false; });
     }
 
     const redCoastRadius = state.radioYear - 1971;

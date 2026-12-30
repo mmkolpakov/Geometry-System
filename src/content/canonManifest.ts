@@ -579,14 +579,14 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "第四维实体剖视与冥王星视角下的太阳系展开",
     },
     entryMetaTop: {
-      ru: "4D-срез Капли → 2D-свиток",
-      en: "4D Droplet Cutaway → 2D Scroll",
-      "zh-CN": "四维水滴剖面 → 二维画卷",
+      ru: "Двумерная фольга · R³ → R²",
+      en: "2D Dual-Vector Foil · R³ → R²",
+      "zh-CN": "二向箔降维 · R³ → R²",
     },
     entryMetaBottom: {
-      ru: "Синяя сфера — срез из 4D; кнопка разворачивает Солнечную систему в 2D",
-      en: "Blue sphere = 4D slice exposing Droplet interior; button triggers 2D collapse",
-      "zh-CN": "蓝球为四维切片（内视水滴）；点击按钮展开太阳系二维降维",
+      ru: "В центре — 2D-фольга расплющивает Солнечную систему; в пульте доступен 4D-срез",
+      en: "Center = 2D foil flattening the Solar System; switch to 4D cutaway in Console",
+      "zh-CN": "中心为二向箔将太阳系压平为二维；控制台可切换四维剖面",
     },
     animationCanonNote: "My Three-Body S4: 4D solid hull cutaway (not textbook wireframe tesseract), procedural fbm-ink 2D scroll + glass-crunch WebAudio + Pluto museum vista.",
     cameraPresets: [
@@ -673,9 +673,9 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "纪元之界 — 续作《观想之宙》（宝树）",
     },
     titleCardSub: {
-      ru: "6D многообразие Калаби — Яу в 10D и конформная циклическая космология Пенроуза",
-      en: "6D Calabi-Yau manifold in 10D & Penrose Conformal Cyclic Cosmology",
-      "zh-CN": "十维时空中的六维卡拉比-丘流形与彭罗斯共形循环宇宙学",
+      ru: "Конформный перезапуск эонов (CCC) и скрытое 6D-многообразие Калаби — Яу",
+      en: "Conformal aeon rebirth (CCC) & the hidden 6D Calabi-Yau manifold",
+      "zh-CN": "共形循环纪元重启（CCC）与隐藏的六维卡拉比-丘流形",
     },
     chronometer: {
       ru: "10D = 4D пространство-время × 6D Калаби — Яу",
@@ -683,24 +683,24 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       "zh-CN": "10D = 4D 时空 × 6D 卡拉比-丘流形",
     },
     kicker: {
-      ru: "Возрождение времени",
-      en: "The Redemption of Time",
-      "zh-CN": "观想之宙",
+      ru: "Граница эонов",
+      en: "The Aeon Boundary",
+      "zh-CN": "纪元之界",
     },
     heroPrefix: {
-      ru: "Шесть скрытых измерений на рубеже ",
-      en: "Six curled dimensions at the ",
-      "zh-CN": "在 ",
+      ru: "Угасающий космос на рубеже ",
+      en: "A dying universe at the threshold of ",
+      "zh-CN": "冷却的旧宇宙步入 ",
     },
     heroHighlight: {
       ru: "нового эона",
-      en: "next aeon",
-      "zh-CN": "新纪元边界",
+      en: "a new aeon",
+      "zh-CN": "新世代重启边界",
     },
     heroSuffix: {
       ru: ".",
       en: ".",
-      "zh-CN": " 蜷缩的六个维度。",
+      "zh-CN": "。",
     },
     ctaLabel: {
       ru: "Пройти рубеж эонов",

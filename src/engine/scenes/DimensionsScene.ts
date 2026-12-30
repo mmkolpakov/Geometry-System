@@ -484,6 +484,40 @@ export class DimensionsScene implements ISceneController {
         priority: 92,
       });
     }
+    // 3 entry orientation labels for first-time observers: Sun/3D volume (uncollapsed) -> wavefront -> flat 2D plane
+    const foilLabels: Record<ObservatoryState["locale"], readonly [string, string, string]> = {
+      ru: ["3D-объём (ещё не сплющен)", "Фронт 2D-фольги (R³ → R²)", "Сплющенная плоскость (2D)"],
+      en: ["3D volume (still 3D)", "2D foil front (R³ → R²)", "Flattened plane (2D)"],
+      "zh-CN": ["三维体积（未压平）", "二维箔波前 (R³ → R²)", "压平平面 (2D)"],
+    };
+    const [volLbl, frontLbl, planeLbl] = foilLabels[state.locale];
+    const sunPt = ctx.projectToScreen(this.flatSunMesh.getWorldPosition(this.tmpA));
+    labelsOut.push({
+      id: "dim-3d-volume",
+      text: volLbl,
+      x: sunPt.x,
+      y: sunPt.y,
+      visible: sunPt.visible,
+      priority: 88,
+    });
+    const wavePt = ctx.projectToScreen(this.tmpB.set(foilX + waveWorldR * 0.55, 0.42, 0));
+    labelsOut.push({
+      id: "dim-foil-front",
+      text: frontLbl,
+      x: wavePt.x,
+      y: wavePt.y,
+      visible: wavePt.visible,
+      priority: 94,
+    });
+    const flatPt = ctx.projectToScreen(this.tmpB.set(foilX + waveWorldR * 1.05, 0.06, 0));
+    labelsOut.push({
+      id: "dim-2d-plane",
+      text: planeLbl,
+      x: flatPt.x,
+      y: flatPt.y,
+      visible: flatPt.visible,
+      priority: 90,
+    });
     if (this.foilCard.visible) {
       const foilPt = ctx.projectToScreen(this.foilCard.getWorldPosition(this.tmpA));
       labelsOut.push({

@@ -98,12 +98,12 @@ describe("observatory storage & URL query parsing", () => {
 
     const dimParsed = parseObservatoryQuery("?act=dimensions&dim=slice4d&dimObj=cell24");
     const dimQs = serializeObservatoryQuery({ ...base, ...dimParsed, act: "dimensions" });
+    expect(dimQs).toContain("dim=slice4d");
     expect(dimQs).toContain("dimObj=cell24");
     expect(parseObservatoryQuery(`?${dimQs}`).dimObject).toBe("cell24");
 
     const flatParsed = parseObservatoryQuery("?act=dimensions&dim=flatten2d&flatten=0.42");
     const flatQs = serializeObservatoryQuery({ ...base, ...flatParsed, act: "dimensions" });
-    expect(flatQs).toContain("dim=flatten2d");
     expect(flatQs).toContain("flatten=0.42");
     expect(parseObservatoryQuery(`?${flatQs}`).flattenProgress).toBeCloseTo(0.42, 2);
 
