@@ -1,4 +1,0 @@
-import {chromium} from 'playwright';
-const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--disable-audio-output']});
-const p=await b.newPage(); await p.goto('http://127.0.0.1:4173/?testMode=1&act=surface-sky&lang=en&depth=L2',{waitUntil:'domcontentloaded'}); await p.waitForTimeout(4000);
-console.log(await p.evaluate(()=>{const e=document.querySelector('[data-testid="observatory-canvas"]'); return {tag:e?.tagName, cls:e?.className, html:e?.outerHTML.slice(0,500), rect:e?.getBoundingClientRect().toJSON(), children:[...e?.children??[]].map(c=>({tag:c.tagName,cls:c.className,rect:c.getBoundingClientRect().toJSON()}))}})); await b.close();
