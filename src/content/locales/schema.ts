@@ -217,7 +217,6 @@ export interface UIStringsSchema {
   flattenSnapFull: string;
   pocketChartTitle: string;
   scaleOverview: string;
-  scalePhysical: string;
   lightPulse: string;
   starSystemPresetLabel: string;
   starSystemCustomTag: string;

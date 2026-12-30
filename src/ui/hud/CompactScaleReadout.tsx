@@ -77,7 +77,6 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
   const {
     locale,
     act,
-    solarPhysicalScale,
     activeStarSystemId,
     customStarSystem,
     triplePreset,
@@ -104,7 +103,6 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
     useShallow((s) => ({
       locale: s.locale,
       act: s.act,
-      solarPhysicalScale: s.solarPhysicalScale,
       activeStarSystemId: s.activeStarSystemId,
       customStarSystem: s.customStarSystem,
       triplePreset: s.triplePreset,
@@ -135,8 +133,8 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
   switch (act) {
     case "red-coast": {
       const preset = getStarSystemPreset(activeStarSystemId, customStarSystem);
-      const span = formatStarSystemSpanAu(preset, solarPhysicalScale, locale, ui.units.au);
-      readout = `${solarPhysicalScale ? ui.scalePhysical : ui.scaleOverview} · ${span}`;
+      const span = formatStarSystemSpanAu(preset, false, locale, ui.units.au);
+      readout = `${ui.scaleOverview} · ${span}`;
       break;
     }
     case "three-suns":

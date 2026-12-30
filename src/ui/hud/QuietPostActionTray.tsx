@@ -153,6 +153,14 @@ export function QuietPostActionTray({
                   ? `■ ${currentAct.index}`
                   : `▶ ${currentAct.index}`}
               </button>
+              {speech.active && speech.duration > 0 && (
+                <span className="h-[2px] w-14 overflow-hidden rounded-full bg-white/12">
+                  <span
+                    className="block h-full bg-amber-bright transition-[width] duration-150"
+                    style={{ width: `${Math.round(speech.progress * 100)}%` }}
+                  />
+                </span>
+              )}
             </div>
             <p className="text-[11.75px] leading-[1.34] text-[#dde2e7] sm:text-[12.5px] sm:leading-snug">
               {guide.greeting[locale]}

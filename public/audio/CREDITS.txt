@@ -1,17 +1,19 @@
-Ephemeris Observatory — Audio & Neural Voice Provenance (v36.88.0)
+Ephemeris Observatory — Audio & Neural Voice Provenance (v36.92.0)
 
-1. Tomoko Narrator Voice Clips (public/audio/voice/{ru,en,zh-CN}/*.ogg — 30 files):
+1. Tomoko Observatory Curator Audio-Guide Clips (public/audio/voice/{ru,en,zh-CN}/*.ogg — 30 files):
    Synthesized 100% offline (zero paid API keys) using license-clean open-source neural TTS:
-   - Model: Qwen3-TTS-12Hz-1.7B (Alibaba Qwen, Apache-2.0 License,
-     https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base & Qwen3-TTS-12Hz-1.7B-VoiceDesign),
-     cloned from 3 native language-matched VoiceDesign anchors (RU / EN / ZH-CN).
-   - Runtime: audio.cpp (MIT License, local GGUF q8_0 inference).
+   - Model: Qwen3-TTS-12Hz-1.7B-CustomVoice (Alibaba Qwen, Apache-2.0 License,
+     https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice), native 1.0x unstretched
+     full-sentence BF16 synthesis (`voice_id="vivian"`, zero WSOLA time-stretching or
+     clause splicing) across RU / EN / ZH-CN.
+   - Runtime: audio.cpp (MIT License, local BF16 GGUF CUDA inference).
    - Mastering: 2-pass ffmpeg EBU R128 linear loudness normalization (-16.0 LUFS target,
-     TP <= -1.0 dBFS, 75 Hz highpass, 55 ms lead + 220 ms tail silence padding) encoded to
-     48 kHz mono fullband libopus 32 kbps VBR Ogg Opus (.ogg).
-   - Verification: deterministic CI Gate V1 (`npm run audit:voices` via scripts/audit_tomoko_voices.py),
-     round-trip speech intelligibility verified with Qwen3-ASR-0.6B (Apache-2.0 License), and
-     perceptual audio quality verified with Meta audiobox-aesthetics (Apache-2.0 License).
+     TP <= -1.5 dBFS, 75 Hz highpass, 55 ms lead + 220 ms tail silence padding) encoded to
+     48 kHz mono fullband libopus 40 kbps VBR Ogg Opus (.ogg; 1,565,516 B total).
+   - Verification: deterministic CI Gate V1 (`npm run audit:voices`) & prosody V2/V3
+     (`npm run audit:voices-prosody`), round-trip speech intelligibility verified with
+     Whisper-small ASR (MIT License), and perceptual quality verified with Meta
+     audiobox-aesthetics 0.0.4 (Apache-2.0 License; mean PQ 7.933, CE 6.155).
    Rebuild reproducibly offline: `npm run build:voices` (`python3 scripts/build-tomoko-voices.py --force`).
 
 2. Concert Soundtrack Tracks (public/audio/tracks/*.ogg — 9/9 Studio ACE-Music V1 Flash Q8_0):
@@ -21,15 +23,13 @@ Ephemeris Observatory — Audio & Neural Voice Provenance (v36.88.0)
    100% locally offline (zero paid API keys; zero `cover-nofsq` / sine-wave guides) using
    ACE Music V1 Flash (https://acemusic.ai — ACE Music,
    https://github.com/ACE-Music/ACE-Music-V1-Flash, local `q8_0` GGUF via audio.cpp,
-   strictly instrumental `language="zxx"`, `ab3`, `steps=10`), mastered with transparent
-   4-act studio concert-arc dynamic shaping, true-peak limiting (`<= -1.5 dBFS`), and
-   two-pass linear EBU R128 loudness normalization (`-15.4` to `-14.1 LUFS`, 45–52 kbps
-   nominal VBR stereo Opus target, ~53.0 kbps mean delivered, 48 kHz; `7,054,508 B` /
-   `6.73 MiB`, `1,065.7 s`).
-   Verified deterministically by `npm run audit:concert` (`P11–P14 = 9/9 PASS`) and
-   multi-oracle `music-gate-1` (`A6` physical anti-beeper `9/9 PASS`, Meta
-   `audiobox-aesthetics 0.0.4` Apache-2.0 `O1 = 9/9 PASS` [mean PC `5.28`, CE `7.48`,
-   PQ `7.97`], and local `CED-Small` AudioSet 527-class `O2 = 9/9 PASS`, veto `0.000–0.034`).
+   strictly instrumental `language="zxx"`, `ab3`), mastered with seamless circular loop
+   crossfades, true-peak limiting (`<= -1.5 dBFS`), and two-pass linear EBU R128 loudness
+   normalization (`-15.1` to `-14.0 LUFS`, 48–52 kbps nominal VBR stereo Opus, 48 kHz;
+   `6.65 MiB`). Verified by `npm run audit:concert` (`P11–P14 = 9/9 PASS`), `A6` anti-beeper
+   (`9/9 PASS`), `9/9` canonical minor keys, and contrastive CLAP semantic alignment
+   (`scripts/audit_music_semantic.py`, `laion/larger_clap_music_and_speech` Apache-2.0 +
+   Meta `audiobox-aesthetics 0.0.4`).
 
    Co-authors & prompt/direction/mastering: Колпаков М.М. and Колпаков Ф.М. (CC BY-SA 4.0).
    Attribution provided pursuant to Section 3 of the ACE Music v1 Flash Community License Agreement:

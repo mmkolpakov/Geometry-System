@@ -76,15 +76,15 @@ export function TomokoNarratorPanel() {
 
   const speech = useTomokoSpeech({
     locale,
-    text: spokenText,
-    enabled: tomokoOpen && voiceEnabled,
+    text: guide.greeting[locale],
+    enabled: tomokoOpen && voiceEnabled && activeHintIdx === null,
     actId: currentAct.id,
     isGreeting: activeHintIdx === null,
   });
 
   // Trigger organic silent-mode speech cadence when opening or changing spoken caption (never on depth toggle)
   useEffect(() => {
-    if (!tomokoOpen || voiceEnabled) {
+    if (!tomokoOpen || (voiceEnabled && activeHintIdx === null)) {
       setSpeaking(false);
       return;
     }
@@ -104,8 +104,8 @@ export function TomokoNarratorPanel() {
   const toggleVoice = () => {
     const next = !voiceEnabled;
     if (next) {
-      // Synchronous user-gesture invocation works on mobile Safari/Chrome even when getVoices() is initially empty
-      const started = speech.speakNow(spokenText);
+      if (activeHintIdx !== null) setActiveHintIdx(null);
+      const started = speech.speakNow(guide.greeting[locale]);
       setVoiceEnabled(started);
       writeStringStorage("ephemeris:tomoko:voice", started ? "1" : "0");
     } else {
@@ -173,10 +173,8 @@ export function TomokoNarratorPanel() {
               </button>
             </div>
           </div>
-          <p className="text-[12.5px] leading-snug text-ink-secondary">
-            {currentAct.id === "red-coast"
-              ? `${UI_STRINGS[locale].archAudit.tomokoNarrator} ${currentAct.index}${locale === "zh-CN" ? UI_STRINGS[locale].archAudit.chapterSuffix : ""}`
-              : tomokoUi.subtitle}
+          <p className="truncate text-[12px] leading-snug text-ink-secondary">
+            {tomokoUi.subtitle}
           </p>
 
           {/* Thematic sections (Основы / Модели / Наука) — hairline underline tabs */}
@@ -197,7 +195,7 @@ export function TomokoNarratorPanel() {
                   onClick={() => setDepth(lvl)}
                   className={`border-b-[1.5px] pb-1.5 font-mono-tabular text-[12px] transition ${
                     active
-                      ? "rounded-md border border-amber/50 bg-amber/16 px-2 py-0.5 text-amber-bright"
+                      ? "border-amber-bright font-medium text-amber-bright"
                       : "border-transparent text-ink-secondary hover:text-ink-primary"
                   }`}
                 >
@@ -214,6 +212,57 @@ export function TomokoNarratorPanel() {
         tabIndex={0}
         className="obs-scroll mt-2 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-2 pr-1 text-[13.5px] leading-relaxed text-[#edf2f7] focus-visible:outline-2 focus-visible:outline-amber"
       >
+        {/* Calm Museum Audio-Guide Strip (or Silent Scene Note indicator when viewing a hint) */}
+        <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular text-ink-secondary">
+          {activeHintIdx === null ? (
+            <>
+              <span className="shrink-0 uppercase tracking-wider text-amber/90">
+                {tomokoUi.audioGuideLabel} · {currentAct.index}
+              </span>
+              {speech.active && speech.duration > 0 ? (
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className="h-[2px] flex-1 overflow-hidden rounded-full bg-white/12">
+                    <span
+                      className="block h-full bg-amber-bright transition-[width] duration-150"
+                      style={{ width: `${Math.round(speech.progress * 100)}%` }}
+                    />
+                  </span>
+                  <span className="shrink-0 text-[10.5px] text-amber-bright">
+                    {`${Math.floor(speech.currentTime)}s / ${Math.round(speech.duration)}s`}
+                  </span>
+                </div>
+              ) : speech.supported ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const started = speech.speakNow(guide.greeting[locale]);
+                    if (started) {
+                      setVoiceEnabled(true);
+                      writeStringStorage("ephemeris:tomoko:voice", "1");
+                    }
+                  }}
+                  className="text-[11px] text-amber-bright/90 transition hover:text-amber-bright"
+                >
+                  ▶ {tomokoUi.voiceOff}
+                </button>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <span className="shrink-0 uppercase tracking-wider text-cyan/85">
+                {tomokoUi.silentNoteLabel}
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveHintIdx(null)}
+                className="text-[11px] text-amber-bright/90 underline decoration-amber/40 underline-offset-2 hover:text-amber-bright"
+              >
+                ← {tomokoUi.audioGuideLabel}
+              </button>
+            </>
+          )}
+        </div>
+
         {/* Tomoko Spoken Line — single warm accent bar, no nested border card */}
         <blockquote
           data-testid="tomoko-speech"

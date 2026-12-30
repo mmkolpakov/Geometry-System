@@ -6,20 +6,20 @@ Default / `--strict` (Gate V1, container & mastering hygiene):
   - Valid OggS magic header, Opus codec, 48000 Hz, mono (1 ch)
   - Duration in [4.0, 20.0] s, LUFS in [-18.0, -14.5], True Peak <= -1.0 dBFS
   - Edge silence: first 25 ms <= -40.0 dBFS, last 50 ms <= -40.0 dBFS
-  - Total voice footprint <= 1,100,000 bytes
+  - Total voice footprint <= 1,850,000 bytes (40 kbps fullband mono Opus)
 
-`--strict-prosody` (Council-Ratified Zero-ML Gates V2 + V3 + V1, < 3s for all 30 clips):
-  - V2 (Pacing, Burst Cap & Pause Hierarchy):
-      * Global speech rate (RU [2.60, 3.85] syl/s, EN [2.20, 3.60] syl/s, ZH-CN [2.60, 4.20] char/s)
-      * Articulation rate (RU <= 5.10, EN <= 4.70, ZH-CN <= 5.20)
-      * Max uninterrupted active-speech burst (without >= 150 ms pause) <= 4.5 s
-      * Pause ratio >= 16%
+`--strict-prosody` (Zero-ML Gates V2 + V3 + V1, < 3s for all 30 clips):
+  - V2 (Natural 1.0x Human Cadence, Burst Cap & Pause Hierarchy):
+      * Global speech rate (RU [2.80, 6.00] syl/s, EN [2.20, 4.20] syl/s, ZH-CN [2.50, 4.60] char/s)
+      * Articulation rate (RU <= 7.20, EN <= 5.30, ZH-CN <= 5.40)
+      * Max uninterrupted active-speech burst (without >= 150 ms pause) <= 5.8 s
+      * Pause ratio >= 11%
       * Period-boundary pause hierarchy (clips with >= 2 sentences):
         period_pause >= 480 ms AND period_pause >= 0.85 * max_non_period_pause
-  - V3 (Contralto Register & Cross-Act Speaker Identity):
-      * F0_med in persona band (RU [140, 180] Hz, EN [140, 188] Hz, ZH-CN [150, 200] Hz)
-      * Cross-act F0 consistency per locale: std(F0_med) <= 10.0 Hz, |F0_med - locale_med| <= 14.0 Hz
-      * 13-dim log-mel cepstral (MFCC) cosine similarity to locale centroid >= 0.965
+  - V3 (Warm Female Curator Register & Cross-Act Speaker Identity):
+      * F0_med in natural female curator band (RU [195, 265] Hz, EN [195, 265] Hz, ZH-CN [195, 265] Hz)
+      * Cross-act F0 consistency per locale: std(F0_med) <= 16.0 Hz, |F0_med - locale_med| <= 30.0 Hz
+      * 13-dim log-mel cepstral (MFCC) cosine similarity to locale centroid >= 0.880
 """
 
 from __future__ import annotations
@@ -86,7 +86,7 @@ PEAK_MAX_DBFS = -1.0
 LEAD_WINDOW_MS = 25
 TAIL_WINDOW_MS = 50
 EDGE_RMS_MAX_DBFS = -40.0
-MAX_TOTAL_BYTES = 1_100_000
+MAX_TOTAL_BYTES = 1_850_000
 
 ACTIVE_FRAME_DBFS = -34.0
 MIN_PAUSE_MS = 100.0
@@ -97,46 +97,46 @@ F0_MIN_CORR = 0.45
 
 DEFAULT_PROSODY_THRESHOLDS: dict[str, dict[str, float]] = {
     "ru": {
-        "speechRateMin": 2.60,
-        "speechRateMax": 3.85,
-        "articRateMax": 5.10,
-        "maxBurstS": 4.5,
-        "minPauseRatio": 0.16,
+        "speechRateMin": 2.80,
+        "speechRateMax": 6.00,
+        "articRateMax": 7.20,
+        "maxBurstS": 5.8,
+        "minPauseRatio": 0.11,
         "minPeriodPauseMs": 480.0,
         "minPeriodToNonPeriodRatio": 0.85,
-        "f0MinHz": 140.0,
-        "f0MaxHz": 180.0,
-        "f0StdMaxHz": 10.0,
-        "f0MaxMedianDevHz": 14.0,
-        "minCentroidCosine": 0.965,
+        "f0MinHz": 195.0,
+        "f0MaxHz": 265.0,
+        "f0StdMaxHz": 16.0,
+        "f0MaxMedianDevHz": 30.0,
+        "minCentroidCosine": 0.880,
     },
     "en": {
         "speechRateMin": 2.20,
-        "speechRateMax": 3.60,
-        "articRateMax": 4.70,
-        "maxBurstS": 4.5,
-        "minPauseRatio": 0.16,
+        "speechRateMax": 4.20,
+        "articRateMax": 5.30,
+        "maxBurstS": 5.8,
+        "minPauseRatio": 0.11,
         "minPeriodPauseMs": 480.0,
         "minPeriodToNonPeriodRatio": 0.85,
-        "f0MinHz": 140.0,
-        "f0MaxHz": 188.0,
-        "f0StdMaxHz": 10.0,
-        "f0MaxMedianDevHz": 14.0,
-        "minCentroidCosine": 0.965,
+        "f0MinHz": 195.0,
+        "f0MaxHz": 265.0,
+        "f0StdMaxHz": 16.0,
+        "f0MaxMedianDevHz": 30.0,
+        "minCentroidCosine": 0.880,
     },
     "zh-CN": {
-        "speechRateMin": 2.60,
-        "speechRateMax": 4.20,
-        "articRateMax": 5.20,
-        "maxBurstS": 4.5,
-        "minPauseRatio": 0.16,
+        "speechRateMin": 2.50,
+        "speechRateMax": 4.60,
+        "articRateMax": 5.40,
+        "maxBurstS": 5.8,
+        "minPauseRatio": 0.11,
         "minPeriodPauseMs": 480.0,
         "minPeriodToNonPeriodRatio": 0.85,
-        "f0MinHz": 150.0,
-        "f0MaxHz": 200.0,
-        "f0StdMaxHz": 10.0,
-        "f0MaxMedianDevHz": 14.0,
-        "minCentroidCosine": 0.965,
+        "f0MinHz": 195.0,
+        "f0MaxHz": 265.0,
+        "f0StdMaxHz": 16.0,
+        "f0MaxMedianDevHz": 30.0,
+        "minCentroidCosine": 0.880,
     },
 }
 

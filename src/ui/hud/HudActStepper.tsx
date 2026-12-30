@@ -11,7 +11,6 @@ export function HudActStepper() {
   const {
     locale,
     act,
-    solarPhysicalScale,
     activeStarSystemId,
     customStarSystem,
     setAct,
@@ -20,7 +19,6 @@ export function HudActStepper() {
     useShallow((s) => ({
       locale: s.locale,
       act: s.act,
-      solarPhysicalScale: s.solarPhysicalScale,
       activeStarSystemId: s.activeStarSystemId,
       customStarSystem: s.customStarSystem,
       setAct: s.setAct,
@@ -162,7 +160,7 @@ export function HudActStepper() {
           <span className="font-mono-tabular text-[#8be0ff]">
             {formatStarSystemSpanAu(
               getStarSystemPreset(activeStarSystemId, customStarSystem),
-              solarPhysicalScale,
+              false,
               locale,
               ui.units.au,
             )}

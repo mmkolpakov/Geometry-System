@@ -1,4 +1,4 @@
-# Ephemeris v36.91.0 — UX/UI Contract Matrix
+# Ephemeris v36.92.0 — UX/UI Contract Matrix
 
 Act 01 covers 1957–2420 with day/hour-precision spaceflight ephemerides across 43 tracked entries (17 historical orbitals, 29 catalog-grounded vs GCAT/CelesTrak with `0` drift `< 1 min`), exact-flight reachability (`"exact-flight"`) on integer Year Slider milestones, honest commemorative window badges, `endIso` + `lifecycleNote` surfaced in `SolarTimelinePanel.tsx`, and NASA's March 2026 Artemis restructuring. Each `milestone-${id}` selects its date, era and camera target; scrubbing past a target's display window returns selection to Earth; the JPL / NORAD reference badge stays at 2026-12-14.
 
