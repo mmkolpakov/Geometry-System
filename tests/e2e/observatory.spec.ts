@@ -326,19 +326,16 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     await expect(inspector.locator("h1")).toContainText("Солнечная система");
   });
 
-  test("navigates all 10 acts, lazy-loads L3 KaTeX with zero raw '$', and keeps L1 formula-free", async ({
-    page,
-  }) => {
-    test.setTimeout(360_000);
+  async function openL3Narrator(page: Page) {
     await page.goto("/");
     await expect(page.locator(".katex")).toHaveCount(0);
-
-    // Tomoko narrator drawer carries the L1/L2/L3 depth selector
     await page.getByTestId("tomoko-toggle-button").click();
     await expect(page.getByTestId("tomoko-narrator-panel")).toBeVisible();
     await page.getByTestId("depth-L3").click();
+  }
 
-    for (const act of ACT_ORDER) {
+  async function verifyL3Acts(page: Page, acts: readonly string[]) {
+    for (const act of acts) {
       // Act stepper only mounts while the Console drawer is expanded
       await page.getByTestId("hud-expand-button").click();
       await expect(page.getByTestId("observatory-inspector")).toBeVisible();
@@ -358,6 +355,20 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
         .innerText();
       expect(narratorText).not.toMatch(/\$[^$]+\$/);
     }
+  }
+
+  test("navigates acts 01-05 with L3 KaTeX and zero raw '$'", async ({ page }) => {
+    test.setTimeout(240_000);
+    await openL3Narrator(page);
+    await verifyL3Acts(page, ACT_ORDER.slice(0, 5));
+  });
+
+  test("navigates acts 06-10 with L3 KaTeX and keeps L1 formula-free", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await openL3Narrator(page);
+    await verifyL3Acts(page, ACT_ORDER.slice(5));
 
     // Verify Velocity Vectors, Broucke A2, Li-Liao 3D Piano-Trio preset & Shape Sphere S^2 plot in Act 02
     await page.getByTestId("hud-expand-button").click();
