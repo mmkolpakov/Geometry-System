@@ -35,4 +35,7 @@ __pycache__/
 
 artifacts/
 
+reports/
+.stryker-tmp/
+
 .cache/

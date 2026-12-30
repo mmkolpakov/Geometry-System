@@ -256,18 +256,27 @@ describe("3D optical scaling integration across Solar System, TRAPPIST-1, and Al
     }
 
     // 3. Earth -> Sun midpoint continuity: sweeping camera along Earth-Sun line produces ZERO crossover step
-    let prevMarsScale: number | null = null;
-    for (let i = 0; i <= 120; i++) {
-      const t = i / 120;
-      const cam = earthRoot.position.clone().lerp(sunRoot.position, t);
-      cam.y += 0.35;
-      builder.updateOpticalScaling(cam, "earth", null, false, 38, 1080);
-      if (prevMarsScale !== null) {
-        const logDelta = Math.abs(Math.log(Math.max(1e-6, marsRoot.scale.x) / Math.max(1e-6, prevMarsScale)));
-        expect(logDelta).toBeLessThan(0.65);
+    const measureMaxLogDelta = (steps: number): number => {
+      let previousMarsScale: number | null = null;
+      let maxLogDelta = 0;
+      for (let i = 0; i <= steps; i++) {
+        const cam = earthRoot.position.clone().lerp(sunRoot.position, i / steps);
+        cam.y += 0.35;
+        builder.updateOpticalScaling(cam, "earth", null, false, 38, 1080);
+        if (previousMarsScale !== null) {
+          const logDelta = Math.abs(Math.log(marsRoot.scale.x / previousMarsScale));
+          expect(Number.isFinite(logDelta)).toBe(true);
+          maxLogDelta = Math.max(maxLogDelta, logDelta);
+        }
+        previousMarsScale = marsRoot.scale.x;
       }
-      prevMarsScale = marsRoot.scale.x;
-    }
+      return maxLogDelta;
+    };
+
+    const maxLogDeltaCoarse = measureMaxLogDelta(120);
+    const maxLogDeltaFine = measureMaxLogDelta(600);
+    expect(maxLogDeltaFine).toBeLessThan(0.14);
+    expect(maxLogDeltaFine).toBeLessThan(maxLogDeltaCoarse * 0.30);
   });
 
   it("keeps Earth satellites and orbit lines flicker-free across continuous zoom sweeps (zero 1.35 pop-in)", () => {
