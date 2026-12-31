@@ -446,7 +446,7 @@ export default function App() {
 
       <AccessibleSceneTree
         labels={sceneLabels}
-        onActivate={(id) => engineRef.current?.activateLabel(id) ?? false}
+        onActivate={(id) => engineRef.current?.activateLabel(id) ?? null}
       />
 
       <div

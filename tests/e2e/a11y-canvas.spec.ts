@@ -15,6 +15,16 @@ const theta = (state: CameraAudit) => {
 };
 const angularDelta = (after: number, before: number) =>
   Math.atan2(Math.sin(after - before), Math.cos(after - before));
+const settleCamera = async (page: import("@playwright/test").Page) => {
+  let previous = await page.evaluate(readCamera);
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    await page.waitForTimeout(100);
+    const current = await page.evaluate(readCamera);
+    if (Math.hypot(...(current.cameraPos ?? []).map((value, index) => value - (previous.cameraPos?.[index] ?? value))) < 0.002) return current;
+    previous = current;
+  }
+  return previous;
+};
 
 test.describe("accessible 3D canvas", () => {
   test("keeps the scene tree focus-only and exposes honest keyboard camera controls", async ({ page }) => {
@@ -48,6 +58,7 @@ test.describe("accessible 3D canvas", () => {
         ),
       )
       .toBeTruthy();
+    await settleCamera(page);
 
     const canvas = page.getByTestId("observatory-canvas");
     await canvas.focus();

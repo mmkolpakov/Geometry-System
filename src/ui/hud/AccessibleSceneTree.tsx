@@ -1,29 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { useObservatoryStore } from "../../state/observatoryStore";
 import type { ScreenLabel } from "../../engine/types";
 
 interface AccessibleSceneTreeProps {
   labels: readonly ScreenLabel[];
-  onActivate: (id: string) => boolean;
+  onActivate: (id: string) => string | null;
 }
 
 export function AccessibleSceneTree({ labels, onActivate }: AccessibleSceneTreeProps) {
   const locale = useObservatoryStore((s) => s.locale);
   const ui = UI_STRINGS[locale];
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedText, setSelectedText] = useState("");
   const visibleLabels = useMemo(
     () => labels.filter((label) => label.visible).slice(0, 12),
     [labels],
   );
-  const selected = visibleLabels.find((label) => label.id === selectedId);
-
-  useEffect(() => {
-    if (selectedId && !visibleLabels.some((label) => label.id === selectedId)) setSelectedId(null);
-  }, [selectedId, visibleLabels]);
-
   const activate = (label: ScreenLabel) => {
-    if (onActivate(label.id)) setSelectedId(label.id);
+    const activatedId = onActivate(label.id);
+    if (activatedId) {
+      setSelectedId(activatedId);
+      setSelectedText(visibleLabels.find((item) => item.id === activatedId)?.text ?? label.text);
+    }
   };
 
   if (visibleLabels.length === 0) return null;
@@ -32,7 +31,7 @@ export function AccessibleSceneTree({ labels, onActivate }: AccessibleSceneTreeP
     <section
       data-testid="accessible-scene-tree"
       aria-label={ui.accessibleSceneTitle}
-      className="sr-only fixed left-3 top-20 z-20 w-56 pointer-events-none rounded-xl border border-white/10 bg-[#0b0a08]/85 p-2 text-xs text-ink-primary shadow-xl backdrop-blur-md focus-within:not-sr-only focus-within:pointer-events-auto"
+      className="sr-only fixed left-3 top-20 z-20 w-56 pointer-events-none rounded-xl border border-white/10 bg-[#0b0a08]/85 p-2 text-xs text-ink-primary shadow-xl backdrop-blur-md focus-within:not-sr-only focus-within:fixed focus-within:left-3 focus-within:top-20 focus-within:z-30 focus-within:w-56 focus-within:p-2 focus-within:pointer-events-auto focus-within:h-auto focus-within:m-0 focus-within:overflow-visible focus-within:whitespace-normal focus-within:clip-auto focus-within:[clip-path:none]"
     >
       <h2 className="px-2 py-1 font-semibold text-amber">{ui.accessibleSceneTitle}</h2>
       <p className="px-2 pb-1 text-[10px] text-ink-muted">{ui.accessibleSceneHint}</p>
@@ -66,7 +65,7 @@ export function AccessibleSceneTree({ labels, onActivate }: AccessibleSceneTreeP
         </ul>
       </nav>
       <div className="sr-only" aria-live="polite">
-        {selected ? `${ui.selectedObjectAnnouncement}: ${selected.text}` : ""}
+        {selectedId && selectedText ? `${ui.selectedObjectAnnouncement}: ${selectedText}` : ""}
       </div>
     </section>
   );

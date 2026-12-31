@@ -9,6 +9,10 @@ import { computeSafeNearFar } from "../domain/floatingOrigin";
 import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
 import type { CameraPreset, ISceneController } from "./types";
 
+export function resolvePickedLabelId(act: ObservatoryState["act"], labelId: string, state: ObservatoryState): string {
+  return act === "red-coast" ? `solar-${state.selectedSolarBody}` : labelId;
+}
+
 export function keyboardCameraDelta(code: string): { theta: number; phi: number; zoom: number } | null {
   switch (code) {
     case "ArrowLeft": return { theta: -0.12, phi: 0, zoom: 0 };
