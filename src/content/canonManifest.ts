@@ -25,6 +25,7 @@ export interface ActCanonEntry {
   postSub: Record<Locale, string>;
   entryMetaTop: Record<Locale, string>;
   entryMetaBottom: Record<Locale, string>;
+  auRodLabel?: Record<Locale, string>;
   silenceLeadIn?: boolean;
   animationCanonNote: string;
   cameraPresets: readonly DirectorCameraPreset[];
@@ -93,6 +94,11 @@ export const CANON_MANIFEST: Record<ActId, ActCanonEntry> = {
       ru: "эпоха 2026-12-14 (JD 2461388.5)",
       en: "epoch 2026-12-14 (JD 2461388.5)",
       "zh-CN": "历元 2026-12-14 (JD 2461388.5)",
+    },
+    auRodLabel: {
+      ru: "1 а.е. = 499,0 св.-с.",
+      en: "1 AU = 499.0 light-s",
+      "zh-CN": "1 天文单位 = 499.0 光秒",
     },
     animationCanonNote: "Clean deep-space framing with zero cluttered orbit lines on 0s; soft dithering on lightPulse sphere.",
     cameraPresets: [

@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { CANON_MANIFEST } from "../../../content/canonManifest";
+import type { Locale } from "../../../state/observatoryStore";
 import type { EngineContext } from "../../types";
 import { solarScaleRadius } from "../solar/solarConfig";
 
@@ -112,6 +114,71 @@ export function updateAuRod(
   root.updateMatrixWorld(true);
 }
 
+const AU_LABEL_Y = -0.128;
+const AU_LABEL_PIXEL_RATIO = 2;
+
+function syncAuRodLabels(root: THREE.Object3D, locale: Locale): void {
+  if (typeof document === "undefined") return;
+  if (root.userData.labelFontLocale !== locale) {
+    root.userData.labelFontLocale = locale;
+    root.userData.labelFontsReady = false;
+  }
+  if (!root.userData.labelFontsReady) {
+    if (!root.userData.labelFontsPending) {
+      root.userData.labelFontsPending = true;
+      void document.fonts.ready.then(() => {
+        root.userData.labelFontsPending = false;
+        root.userData.labelFontsReady = true;
+        syncAuRodLabels(root, root.userData.labelFontLocale as Locale);
+      });
+    }
+    return;
+  }
+  const unitText = CANON_MANIFEST["red-coast"].auRodLabel?.[locale];
+  if (!unitText) return;
+  const rootStyle = getComputedStyle(document.documentElement);
+  const fontSize = parseFloat(rootStyle.getPropertyValue("--text-caption")) * parseFloat(rootStyle.fontSize);
+  const font = `500 ${fontSize}px ${getComputedStyle(document.body).fontFamily}`;
+  const color = rootStyle.getPropertyValue("--color-ink-secondary").trim();
+  const specs = [
+    { id: "zero", text: "0", x: -0.5 },
+    { id: "unit", text: unitText, x: 0.5 },
+  ];
+  for (const spec of specs) {
+    const name = `metrology:auRodLabel:${spec.id}`;
+    let sprite = root.getObjectByName(name) as THREE.Sprite | undefined;
+    if (!sprite) {
+      sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+      sprite.name = name;
+      sprite.position.set(spec.x, AU_LABEL_Y, 0);
+      sprite.renderOrder = 1001;
+      root.add(sprite);
+    }
+    if (sprite.userData.text === spec.text) continue;
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d")!;
+    context.font = font;
+    const width = Math.ceil(context.measureText(spec.text).width) + 2;
+    const height = Math.ceil(fontSize * 1.45);
+    canvas.width = Math.ceil(width * AU_LABEL_PIXEL_RATIO);
+    canvas.height = Math.ceil(height * AU_LABEL_PIXEL_RATIO);
+    context.scale(AU_LABEL_PIXEL_RATIO, AU_LABEL_PIXEL_RATIO);
+    context.font = font;
+    context.fillStyle = color;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(spec.text, width / 2, height / 2);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const material = sprite.material as THREE.SpriteMaterial;
+    material.map?.dispose();
+    material.map = texture;
+    material.needsUpdate = true;
+    sprite.scale.set(width / ROD_WIDTH_PX, height / ROD_WIDTH_PX, 1);
+    sprite.userData.text = spec.text;
+  }
+}
+
 export interface AuRodScreenBounds {
   minX: number;
   maxX: number;
@@ -142,19 +209,49 @@ export function measureAuRodScreenBounds(
   return bounds;
 }
 
+function measureAuRodLabelBounds(
+  root: THREE.Object3D,
+  project: (point: THREE.Vector3) => { x: number; y: number },
+): void {
+  const result: Record<string, AuRodScreenBounds> = {};
+  const vertex = new THREE.Vector3();
+  for (const id of ["zero", "unit"]) {
+    const sprite = root.getObjectByName(`metrology:auRodLabel:${id}`) as THREE.Sprite | undefined;
+    if (!sprite) continue;
+    const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+    for (const xSide of [-0.5, 0.5]) {
+      for (const ySide of [-0.5, 0.5]) {
+        vertex.set(
+          sprite.position.x + xSide * sprite.scale.x,
+          sprite.position.y + ySide * sprite.scale.y,
+          sprite.position.z,
+        ).applyMatrix4(root.matrixWorld);
+        const point = project(vertex);
+        bounds.minX = Math.min(bounds.minX, point.x);
+        bounds.maxX = Math.max(bounds.maxX, point.x);
+        bounds.minY = Math.min(bounds.minY, point.y);
+        bounds.maxY = Math.max(bounds.maxY, point.y);
+      }
+    }
+    result[id] = bounds;
+  }
+  root.userData.labelBounds = result;
+}
+
 export function syncAuRod(
   root: THREE.Object3D,
   options: {
     visible: boolean;
     physical: boolean;
     testMode: boolean;
+    locale: Locale;
     ctx: EngineContext;
     fallbackFov?: number | undefined;
     cameraPosition: THREE.Vector3;
     cameraDirection: THREE.Vector3;
   },
 ): AuRodScreenBounds | undefined {
-  const { visible, physical, testMode, ctx, cameraPosition, cameraDirection } = options;
+  const { visible, physical, testMode, locale, ctx, cameraPosition, cameraDirection } = options;
   root.visible = visible;
   if (!visible) return undefined;
   updateAuRod(
@@ -166,15 +263,29 @@ export function syncAuRod(
     ctx.viewportH,
     ctx.getCameraFov?.() ?? options.fallbackFov ?? 44,
   );
-  return testMode ? measureAuRodScreenBounds(root, (point) => ctx.projectToScreen(point)) : undefined;
+  syncAuRodLabels(root, locale);
+  if (!testMode) return undefined;
+  const bounds = measureAuRodScreenBounds(root, (point) => ctx.projectToScreen(point));
+  measureAuRodLabelBounds(root, (point) => ctx.projectToScreen(point));
+  return bounds;
 }
 
 export function readAuRodDiagnostics(root: THREE.Object3D): Record<string, number> {
   const bounds = root.userData.screenBounds as AuRodScreenBounds | undefined;
+  const labels = root.userData.labelBounds as Record<string, AuRodScreenBounds> | undefined;
+  const labelValue = (id: string, key: keyof AuRodScreenBounds) => Number((labels?.[id]?.[key] ?? 0).toFixed(2));
   return {
     auRodMinX: Number((bounds?.minX ?? 0).toFixed(2)),
     auRodMaxX: Number((bounds?.maxX ?? 0).toFixed(2)),
     auRodMinY: Number((bounds?.minY ?? 0).toFixed(2)),
     auRodMaxY: Number((bounds?.maxY ?? 0).toFixed(2)),
+    auRodZeroLabelMinX: labelValue("zero", "minX"),
+    auRodZeroLabelMaxX: labelValue("zero", "maxX"),
+    auRodZeroLabelMinY: labelValue("zero", "minY"),
+    auRodZeroLabelMaxY: labelValue("zero", "maxY"),
+    auRodUnitLabelMinX: labelValue("unit", "minX"),
+    auRodUnitLabelMaxX: labelValue("unit", "maxX"),
+    auRodUnitLabelMinY: labelValue("unit", "minY"),
+    auRodUnitLabelMaxY: labelValue("unit", "maxY"),
   };
 }

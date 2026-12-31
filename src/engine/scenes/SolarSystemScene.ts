@@ -679,7 +679,7 @@ export class SolarSystemScene implements ISceneController {
       this.lightPulseShell.visible = false;
     }
 
-    syncAuRod(this.auRod, { visible: this.isCanonicalSolar, physical, testMode: state.testMode, ctx, fallbackFov: this.camera.fov, cameraPosition: this.tmpCam, cameraDirection: this.tmpCamDir });
+    syncAuRod(this.auRod, { visible: this.isCanonicalSolar, physical, testMode: state.testMode, locale: state.locale, ctx, fallbackFov: this.camera.fov, cameraPosition: this.tmpCam, cameraDirection: this.tmpCamDir });
 
     emitSolarLabels(
       state,
