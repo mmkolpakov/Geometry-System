@@ -51,7 +51,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <div ref={wrapRef} className="flex items-center sm:relative">
-        <div className="flex items-center gap-0.5 rounded-full border border-[#e8cfa0]/20 bg-[#0d0b09]/78 p-0.5 sm:obs-bar sm:rounded-xl text-xs">
+        <div className="flex items-center gap-0.5 rounded-full border border-accent/20 bg-panel-card/78 p-0.5 sm:obs-bar sm:rounded-xl text-xs">
           <button
             type="button"
             data-testid="audio-toggle-button"
@@ -61,8 +61,8 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             aria-pressed={audioEnabled}
             className={`obs-topbar-btn flex min-h-[40px] min-w-[clamp(32px,calc(20vw-32px),40px)] shrink-0 items-center justify-center gap-1 rounded-full px-1.5 py-1 transition sm:min-h-0 sm:min-w-0 sm:w-auto sm:rounded-lg sm:px-2 sm:py-1.5 ${
               audioEnabled
-                ? "bg-[#f2e2be] font-semibold text-[#0c0a08]"
-                : "text-[#d7cfc0] hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
+                ? "bg-cta-warm font-semibold text-cta-ink"
+                : "text-ink-warm-body hover:bg-accent/12 hover:text-ink-strong"
             }`}
           >
             {audioEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
@@ -70,7 +70,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
               {audioEnabled ? ui.audioShortOn : ui.audioShortOff}
             </span>
           </button>
-          <span aria-hidden="true" className="h-4 w-px bg-[#e8cfa0]/16 sm:hidden" />
+          <span aria-hidden="true" className="h-4 w-px bg-accent/16 sm:hidden" />
           <button
             ref={deckBtnRef}
             type="button"
@@ -81,11 +81,11 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             title={ui.audioThemes[audioTheme]}
             className={`obs-topbar-btn flex min-h-[40px] min-w-[clamp(32px,calc(20vw-32px),40px)] items-center justify-center gap-0.5 rounded-full px-1 py-1 transition sm:min-h-0 sm:min-w-0 sm:gap-1 sm:rounded-lg sm:px-1.5 sm:py-1.5 ${
               deckOpen
-                ? "bg-[#e8cfa0]/18 text-[#fffaf0]"
-                : "text-[#d7cfc0] hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
+                ? "bg-accent/18 text-ink-strong"
+                : "text-ink-warm-body hover:bg-accent/12 hover:text-ink-strong"
             }`}
           >
-            <AudioLines size={13} className="text-[#f2ddb2]" />
+            <AudioLines size={13} className="text-accent-strong" />
             <ChevronDown size={12} className="hidden sm:inline" />
           </button>
         </div>
@@ -96,13 +96,13 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             aria-modal="false"
             data-testid="music-deck-popover"
             aria-label={ui.audioDeckTitle}
-            className="obs-panel overscroll-contain absolute inset-x-0 top-full z-40 mt-2 flex max-h-[min(76dvh,calc(100dvh-5rem))] w-auto flex-col overflow-hidden rounded-2xl p-3 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-76 sm:max-h-[min(560px,calc(100dvh-5rem))]"
+            className="obs-panel overscroll-contain absolute inset-x-0 top-full z-(--z-popover) mt-2 flex max-h-[min(76dvh,calc(100dvh-5rem))] w-auto flex-col overflow-hidden rounded-2xl p-3 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-76 sm:max-h-[min(560px,calc(100dvh-5rem))]"
           >
             <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
               <span className="font-semibold tracking-wider uppercase text-amber">
                 {ui.audioDeckTitle}
               </span>
-              <span className="truncate font-mono-tabular text-[11px] text-cyan">
+              <span className="truncate font-mono-tabular text-micro text-cyan">
                 {audioTheme === "auto"
                   ? ui.audioThemes[ACT_DEFAULT_TRACK[act]]
                   : ui.audioThemes[audioTheme]}
@@ -153,7 +153,7 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
                   className="obs-slider w-36"
                 />
               </label>
-              <div className="flex items-center justify-between text-[10px] text-ink-muted">
+              <div className="flex items-center justify-between text-micro text-ink-muted">
                 <span>ACE Music V1 Flash · Open Audio</span>
                 <a
                   href="https://acemusic.ai"

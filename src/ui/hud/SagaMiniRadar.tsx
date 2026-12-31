@@ -32,7 +32,7 @@ export function SagaMiniRadar() {
       title={ariaLabel}
       className="pointer-events-auto group hidden lg:flex flex-col items-center gap-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-bright"
     >
-      <span className="relative flex h-[86px] w-[86px] items-center justify-center overflow-hidden rounded-full border border-[#e8cfa0]/30 bg-[#080705]/92 shadow-[0_12px_32px_rgba(0,0,0,0.68)] transition group-hover:border-[#f2ddb2]/70">
+      <span className="relative flex h-[86px] w-[86px] items-center justify-center overflow-hidden rounded-full border border-accent/30 bg-panel-sunken/92 shadow-[0_12px_32px] shadow-black/68 transition group-hover:border-accent-strong/70">
         <svg
           viewBox="64 -10 432 372"
           aria-hidden="true"
@@ -40,15 +40,15 @@ export function SagaMiniRadar() {
         >
           <defs>
             <radialGradient id="miniGalCore" cx="50%" cy="50%" r="52%">
-              <stop offset="0%" stopColor="#fff4d6" stopOpacity="0.68" />
-              <stop offset="28%" stopColor="#d79b52" stopOpacity="0.42" />
-              <stop offset="66%" stopColor="#7a4e26" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#080705" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--color-accent-paper)" stopOpacity="0.68" />
+              <stop offset="28%" stopColor="var(--color-amber)" stopOpacity="0.42" />
+              <stop offset="66%" stopColor="color-mix(in oklab, var(--color-amber) 52%, var(--color-panel))" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="var(--color-panel-sunken)" stopOpacity="0" />
             </radialGradient>
             <linearGradient id="miniArmGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#f3cf8c" stopOpacity="0.52" />
-              <stop offset="60%" stopColor="#b87b3e" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#4c3118" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--color-amber-bright)" stopOpacity="0.52" />
+              <stop offset="60%" stopColor="color-mix(in oklab, var(--color-amber) 80%, var(--color-panel))" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="var(--color-panel-sunken)" stopOpacity="0" />
             </linearGradient>
           </defs>
           <circle cx="280" cy="176" r="205" fill="url(#miniGalCore)" />
@@ -89,14 +89,15 @@ export function SagaMiniRadar() {
               cy="176"
               r={r}
               fill="none"
-              stroke={i === 0 ? "rgba(242,221,178,0.34)" : "rgba(232,207,160,0.16)"}
+              stroke={i === 0 ? "var(--color-accent-strong)" : "var(--color-accent)"}
+              strokeOpacity={i === 0 ? 0.34 : 0.16}
               strokeWidth="2"
             />
           ))}
           <path
             d={trajectoryPath}
             fill="none"
-            stroke="rgba(242,221,178,0.44)"
+            stroke="var(--color-accent-strong)" strokeOpacity="0.44"
             strokeWidth="2.5"
           />
           {SAGA_SPATIAL_NODES.map((n) => {
@@ -108,8 +109,8 @@ export function SagaMiniRadar() {
                     cx={n.x}
                     cy={n.y}
                     r="24"
-                    fill="rgba(242,221,178,0.22)"
-                    stroke="#f7cf8d"
+                    fill="var(--color-accent-strong)" fillOpacity="0.22"
+                    stroke="var(--color-amber-bright)"
                     strokeWidth="4"
                   />
                 )}
@@ -117,17 +118,17 @@ export function SagaMiniRadar() {
                   cx={n.x}
                   cy={n.y}
                   r={active ? "10" : "5"}
-                  fill={active ? "#fff7e6" : "#d7c9b0"}
+                  fill={active ? "var(--color-ink-strong)" : "var(--color-ink-warm-muted)"}
                 />
               </g>
             );
           })}
         </svg>
       </span>
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e8cfa0]/20 bg-[#0a0907]/88 px-2.5 py-0.5 font-mono-tabular text-[11px] leading-none text-[#e7dfd0] shadow-md">
-        <span className="text-[#f2ddb2]">{label}</span>
-        <span className="text-[#a89e8c]">{currentNode.code}</span>
-        <kbd className="rounded border border-[#e8cfa0]/24 bg-[#e8cfa0]/10 px-1 text-[10px] text-[#f2ddb2]">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/20 bg-panel-bar/88 px-2.5 py-0.5 font-mono-tabular text-micro leading-none text-ink-warm shadow-md">
+        <span className="text-accent-strong">{label}</span>
+        <span className="text-ink-warm-muted">{currentNode.code}</span>
+        <kbd className="rounded border border-accent/24 bg-accent/10 px-1 text-micro text-accent-strong">
           M
         </kbd>
       </span>

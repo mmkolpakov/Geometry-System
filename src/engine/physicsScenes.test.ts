@@ -324,7 +324,8 @@ describe("v36.5.0 production hardening matrix", () => {
   });
   it("feathers the quiet story scrim radially to full transparency inside its frame", () => {
     expect(QUIET_STORY_SCRIM_STYLE.background).toMatch(/^radial-gradient\(/);
-    expect(QUIET_STORY_SCRIM_STYLE.background).toContain("rgba(4,6,10,0) 94%");
+    expect(QUIET_STORY_SCRIM_STYLE.background).toContain("var(--color-canvas)");
+    expect(QUIET_STORY_SCRIM_STYLE.background).toContain("transparent 94%");
   });
 });
 describe("v36.8.0 scene and epoch parity", () => {

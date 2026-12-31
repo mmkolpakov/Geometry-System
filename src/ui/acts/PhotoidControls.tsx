@@ -173,7 +173,7 @@ export function PhotoidControls({
                   ? ui.photoidIntactL1
                   : ui.photoidIntact}
             </span>
-            <span className="shrink-0 font-mono-tabular text-[11px] opacity-90">
+            <span className="shrink-0 font-mono-tabular text-micro opacity-90">
               {impact.ratioToSunBinding >= 100
                 ? impact.ratioToSunBinding.toExponential(1)
                 : impact.ratioToSunBinding.toFixed(2)}× U☉
@@ -198,11 +198,11 @@ export function PhotoidControls({
             {depth !== "L1" && (
               <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
                 <div className="obs-card rounded-xl px-2.5 py-1.5">
-                  <div className="text-[11px] text-ink-muted">γ</div>
+                  <div className="text-micro text-ink-muted">γ</div>
                   <div className="text-amber-bright">{impact.gamma.toExponential(2)}</div>
                 </div>
                 <div className="obs-card rounded-xl px-2.5 py-1.5">
-                  <div className="text-[11px] text-ink-muted">
+                  <div className="text-micro text-ink-muted">
                     E<sub>k</sub> / U<sub>☉</sub>
                   </div>
                   <div className={impact.energyExceedsBindingLowerBound ? "text-danger" : "text-amber"}>
@@ -238,7 +238,7 @@ export function PhotoidControls({
                 {ui.archAudit.photoGr} {Math.sqrt(Math.max(0, 1 - dilationRsRatio)).toFixed(3)}×
               </span>
             </div>
-            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
+            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-micro text-ink-muted">
               <span>
                 dτ/dt ({ui.archAudit.photoGrSr}) ={" "}
                 <strong className="text-cyan">{dil.properTimeRate.toExponential(2)}</strong>
@@ -251,7 +251,7 @@ export function PhotoidControls({
                 {ui.units.yr}
               </span>
             </div>
-            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
+            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-micro text-ink-muted">
               <span>
                 {ui.archAudit.photoSr} √(1 − β²) ={" "}
                 <strong className="text-ink-secondary">
@@ -266,7 +266,7 @@ export function PhotoidControls({
               </span>
             </div>
             {depth === "L3" && (
-              <div className="space-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
+              <div className="space-y-0.5 font-mono-tabular text-micro text-ink-muted">
                 <div>
                   v = (1 − 10<sup>−{dilationSpeedNines}</sup>) · c ≈{" "}
                   {(SI.C / 1000).toFixed(3)} {ui.units.kms}

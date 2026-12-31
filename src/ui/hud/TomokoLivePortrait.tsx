@@ -415,8 +415,8 @@ function createCanvasRenderer(
     const mask = c.createRadialGradient(0, 0, 0, 0, 0, 1);
     mask.addColorStop(0, "white");
     mask.addColorStop(0.58, "white");
-    mask.addColorStop(0.80, "rgba(255,255,255,0.5)");
-    mask.addColorStop(1, "rgba(255,255,255,0)");
+    mask.addColorStop(0.80, "color-mix(in oklab, white 50%, transparent)");
+    mask.addColorStop(1, "transparent");
     c.fillStyle = mask;
     c.fillRect(-10, -10, 20, 20);
     return buffer;

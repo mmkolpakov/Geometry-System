@@ -149,11 +149,11 @@ export function DropletControls({
           <div className="obs-card space-y-1.5 rounded-xl px-3 py-2 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-amber">{ui.pastaPhases[pasta.phase]}</span>
-              <span className="font-mono-tabular text-[10px] text-ink-muted">
+              <span className="font-mono-tabular text-micro text-ink-muted">
                 ~40 {ui.archAudit.dropletFm}
               </span>
             </div>
-            <div className="flex flex-wrap gap-1 text-[10px] font-mono-tabular text-ink-muted">
+            <div className="flex flex-wrap gap-1 text-micro font-mono-tabular text-ink-muted">
               {(["gnocchi", "spaghetti", "lasagna", "anti-lasagna", "uniform-core"] as const).map((ph) => {
                 const shortLabel = ui.pastaPhases[ph].split(/[（(]/)[0].trim();
                 return (
@@ -183,7 +183,7 @@ export function DropletControls({
                   </span>
                 </div>
               )}
-              <div className="text-[11px] leading-snug text-ink-muted">
+              <div className="text-micro leading-snug text-ink-muted">
                 {ui.archAudit.dropletDescription}
               </div>
             </div>

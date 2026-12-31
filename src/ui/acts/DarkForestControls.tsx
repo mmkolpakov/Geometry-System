@@ -107,7 +107,7 @@ export function DarkForestControls({ depth }: { depth: DepthLevel }) {
           <div className="obs-card space-y-1 rounded-xl border-violet/35 px-3 py-2 text-xs">
             <div className="font-semibold text-violet">{ui.gaiaDr4Title}</div>
             <p className="leading-relaxed text-ink-secondary">{ui.gaiaDr4Summary}</p>
-            <div className="border-t border-white/10 pt-1 text-[11px] leading-snug text-cyan-bright/90">
+            <div className="border-t border-white/10 pt-1 text-micro leading-snug text-cyan-bright/90">
               <span className="font-semibold">{ui.desi1917Badge}:</span>{" "}
               <span className="text-ink-secondary">{ui.desi1917Summary}</span>
             </div>

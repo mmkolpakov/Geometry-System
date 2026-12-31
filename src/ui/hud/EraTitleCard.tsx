@@ -92,26 +92,26 @@ export function EraTitleCard() {
     <div
       data-testid="era-title-card"
       aria-live="polite"
-      className={`pointer-events-none fixed inset-0 z-[25] flex items-center justify-center px-6 transition-opacity duration-[650ms] ease-out ${
+      className={`pointer-events-none fixed inset-0 z-(--z-tour) flex items-center justify-center px-6 transition-opacity duration-[650ms] ease-out ${
         fading ? "opacity-0" : "opacity-100"
       }`}
       style={{
         background:
-          "radial-gradient(ellipse 64% 48% at 50% 50%, rgba(5, 7, 10, 0.88) 0%, rgba(5, 7, 10, 0.56) 58%, rgba(5, 7, 10, 0.84) 100%)",
+          "radial-gradient(ellipse 64% 48% at 50% 50%, color-mix(in oklab, var(--color-canvas) 88%, transparent) 0%, color-mix(in oklab, var(--color-canvas) 56%, transparent) 58%, color-mix(in oklab, var(--color-canvas) 84%, transparent) 100%)",
       }}
     >
       <div className="flex max-w-[38rem] flex-col items-center text-center">
-        <div className="font-mono-tabular text-[13px] tracking-[0.06em] text-amber-bright">
+        <div className="font-mono-tabular text-label tracking-caps text-amber-bright">
           {manifest.eraLabel[locale]}
         </div>
         <div className="my-3.5 h-px w-16 bg-amber" />
         <h2
-          className="text-3xl tracking-[-0.025em] text-ink-primary sm:text-5xl"
+          className="text-3xl tracking-display text-ink-primary sm:text-5xl"
           style={{ fontVariationSettings: '"wght" 565' }}
         >
           {formatEraCardChapterHeading(locale, currentAct.index, currentAct.title[locale])}
         </h2>
-        <p className="mt-3 max-w-[54ch] text-sm leading-relaxed text-[#dde2e7] sm:text-base">
+        <p className="mt-3 max-w-[54ch] text-sm leading-relaxed text-ink-body sm:text-base">
           {manifest.titleCardSub[locale]}
         </p>
         <div className="mt-4 font-mono-tabular text-xs text-ink-secondary">

@@ -104,7 +104,7 @@ function AxisGrid({
   orientation,
   span,
   ticks,
-  stroke = "#ffffff",
+  stroke = "var(--color-white)",
   strokeOpacity = 0.1,
   dash = "2 3",
 }: {
@@ -479,7 +479,7 @@ export const GaiaHRDiagram = memo(function GaiaHRDiagram({
         {lmPt && selectedLandmark && !selectedLandmark.fictionalMarker && (
           <g>
             <circle cx={lmPt.x} cy={lmPt.y} r="5" fill="none" stroke="var(--color-cyan)" strokeWidth="1.4" />
-            <circle cx={lmPt.x} cy={lmPt.y} r="2" fill="#ffffff" />
+            <circle cx={lmPt.x} cy={lmPt.y} r="2" fill="var(--color-white)" />
           </g>
         )}
       </PlotFrame>
@@ -605,7 +605,7 @@ export const ShapeSpherePlot = memo(function ShapeSpherePlot({
             cx="64"
             cy="48"
             r="38"
-            fill="rgba(16, 26, 44, 0.45)"
+            fill="var(--color-elevated)" fillOpacity="0.45"
             stroke="var(--color-cyan)"
             strokeOpacity="0.32"
             strokeWidth="1"
@@ -639,7 +639,7 @@ export const ShapeSpherePlot = memo(function ShapeSpherePlot({
           )}
           <circle cx={hx} cy={hy} r="3" fill="var(--color-amber-bright)" />
         </PlotFrame>
-        {hint && <p className="text-[11px] leading-snug text-ink-secondary">{hint}</p>}
+        {hint && <p className="text-micro leading-snug text-ink-secondary">{hint}</p>}
       </div>
     </PlotCard>
   );

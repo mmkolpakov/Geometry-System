@@ -130,7 +130,7 @@ export function StereoXRPopover({
           aria-modal="false"
           data-testid="stereo-xr-popover"
           aria-label={s.dialogTitle}
-          className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[min(70dvh,calc(100dvh-5rem))] w-auto space-y-2.5 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-80"
+          className="obs-panel obs-scroll absolute inset-x-0 top-full z-(--z-popover) mt-2 max-h-[min(70dvh,calc(100dvh-5rem))] w-auto space-y-2.5 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-80"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold tracking-wider uppercase text-amber">
@@ -140,7 +140,7 @@ export function StereoXRPopover({
               <button
                 type="button"
                 onClick={() => void handleSelectMode("off")}
-                className="rounded-lg border border-white/12 bg-white/6 px-2 py-0.5 text-[11px] text-ink-secondary hover:bg-white/12 hover:text-white"
+                className="rounded-lg border border-white/12 bg-white/6 px-2 py-0.5 text-micro text-ink-secondary hover:bg-white/12 hover:text-white"
               >
                 {s.exitStereo}
               </button>
@@ -168,7 +168,7 @@ export function StereoXRPopover({
                   }`}
                 >
                   <span className="text-xs font-semibold">{m.label}</span>
-                  <span className="mt-0.5 text-[11px] leading-snug text-ink-secondary">
+                  <span className="mt-0.5 text-micro leading-snug text-ink-secondary">
                     {m.hint}
                   </span>
                 </button>
@@ -177,7 +177,7 @@ export function StereoXRPopover({
           </div>
 
           {xrError && (
-            <p className="rounded-lg border border-danger/35 bg-danger/10 px-2.5 py-1.5 text-[11px] text-danger">
+            <p className="rounded-lg border border-danger/35 bg-danger/10 px-2.5 py-1.5 text-micro text-danger">
               {xrError}
             </p>
           )}
@@ -243,7 +243,7 @@ export function StereoXRPopover({
                 <span>{s.gyroLabel}</span>
               </button>
               {gyroDenied && (
-                <p className="mt-1 text-[11px] text-danger">{s.gyroDenied}</p>
+                <p className="mt-1 text-micro text-danger">{s.gyroDenied}</p>
               )}
             </div>
           )}

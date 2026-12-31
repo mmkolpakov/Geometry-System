@@ -77,15 +77,15 @@ function ThreeSunsElapsedCard({
     ui.archAudit.threePaused;
 
   return (
-    <div className="obs-card grid grid-cols-2 gap-1.5 rounded-xl px-2.5 py-1.5 font-mono-tabular text-[11px]">
+    <div className="obs-card grid grid-cols-2 gap-1.5 rounded-xl px-2.5 py-1.5 font-mono-tabular text-micro">
       <div>
-        <div className="text-[10px] text-ink-muted">{elapsedLabel}</div>
+        <div className="text-micro text-ink-muted">{elapsedLabel}</div>
         <div className="text-xs font-semibold text-amber-bright">
           {formatEarthDuration(simTime * daysPerUnit, locale)}
         </div>
       </div>
       <div>
-        <div className="text-[10px] text-ink-muted">{paceLabel}</div>
+        <div className="text-micro text-ink-muted">{paceLabel}</div>
         <div className="text-xs font-semibold text-cyan-bright">
           {triplePlaying ? formatEarthRate(daysPerSec, locale) : pauseLabel}
         </div>
@@ -115,19 +115,19 @@ function ThreeSunsTelemetry({
     <>
       <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
         <div className="obs-card rounded-xl px-2.5 py-1.5">
-          <div className="text-[11px] text-ink-muted">{ui.energyDriftLabel}</div>
+          <div className="text-micro text-ink-muted">{ui.energyDriftLabel}</div>
           <div className="text-cyan">{sim.energyDrift.toExponential(2)}</div>
         </div>
         <div className="obs-card rounded-xl px-2.5 py-1.5">
-          <div className="text-[11px] text-ink-muted">{ui.twinRmsLabel}</div>
+          <div className="text-micro text-ink-muted">{ui.twinRmsLabel}</div>
           <div className="text-amber">{sim.twinRms.toFixed(3)}</div>
         </div>
         <div className="obs-card rounded-xl px-2.5 py-1.5">
-          <div className="text-[11px] text-ink-muted">{ui.angMomDriftLabel}</div>
+          <div className="text-micro text-ink-muted">{ui.angMomDriftLabel}</div>
           <div className="text-cyan">{sim.angularDrift.toExponential(2)}</div>
         </div>
         <div className="obs-card rounded-xl px-2.5 py-1.5">
-          <div className="text-[11px] text-ink-muted">{ui.lyapunovLabel}</div>
+          <div className="text-micro text-ink-muted">{ui.lyapunovLabel}</div>
           <div className="text-amber">{sim.lyapunovEst.toFixed(3)}</div>
         </div>
       </div>

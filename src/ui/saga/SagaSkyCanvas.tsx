@@ -99,7 +99,7 @@ export function SagaSkyCanvas({
     <>
       {/* Floating Zoom & Recenter Controls */}
       <div
-        className={`absolute right-3 top-3 z-20 md:right-20 md:top-5 overflow-hidden rounded-xl border border-[#e8cfa0]/20 bg-[#0d0b09]/88 shadow-xl backdrop-blur-md ${mobileTab === "map" ? "flex" : "hidden"} md:flex`}
+        className={`absolute right-3 top-3 z-20 md:right-20 md:top-5 overflow-hidden rounded-xl border border-accent/20 bg-panel-card/88 shadow-xl backdrop-blur-md ${mobileTab === "map" ? "flex" : "hidden"} md:flex`}
       >
         <button
           type="button"
@@ -107,7 +107,7 @@ export function SagaSkyCanvas({
           aria-label={zoomInLabel}
           title={zoomInLabel}
           onClick={onZoomIn}
-          className="flex h-11 w-11 items-center justify-center border-r border-[#e8cfa0]/12 text-[#e8e0d2] transition hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
+          className="flex h-11 w-11 items-center justify-center border-r border-accent/12 text-ink-warm transition hover:bg-accent/12 hover:text-ink-strong"
         >
           <Plus size={15} aria-hidden="true" />
         </button>
@@ -117,7 +117,7 @@ export function SagaSkyCanvas({
           aria-label={zoomOutLabel}
           title={zoomOutLabel}
           onClick={onZoomOut}
-          className="flex h-11 w-11 items-center justify-center border-r border-[#e8cfa0]/12 text-[#e8e0d2] transition hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
+          className="flex h-11 w-11 items-center justify-center border-r border-accent/12 text-ink-warm transition hover:bg-accent/12 hover:text-ink-strong"
         >
           <Minus size={15} aria-hidden="true" />
         </button>
@@ -127,7 +127,7 @@ export function SagaSkyCanvas({
           aria-label={resetViewLabel}
           title={resetViewLabel}
           onClick={onZoomReset}
-          className="flex h-11 w-11 items-center justify-center border-r border-[#e8cfa0]/12 text-[#e8e0d2] transition hover:bg-[#e8cfa0]/12 hover:text-[#fffaf0]"
+          className="flex h-11 w-11 items-center justify-center border-r border-accent/12 text-ink-warm transition hover:bg-accent/12 hover:text-ink-strong"
         >
           <Maximize2 size={14} aria-hidden="true" />
         </button>
@@ -136,7 +136,7 @@ export function SagaSkyCanvas({
           aria-label={currentBadge}
           title={currentBadge}
           onClick={onRecenterCurrent}
-          className="flex h-11 w-11 items-center justify-center text-[#f2ddb2] transition hover:bg-[#e8cfa0]/14"
+          className="flex h-11 w-11 items-center justify-center text-accent-strong transition hover:bg-accent/14"
         >
           <LocateFixed size={14} aria-hidden="true" />
         </button>
@@ -173,7 +173,7 @@ export function SagaSkyCanvas({
                   y1={0}
                   x2={gx}
                   y2={340}
-                  stroke="rgba(232,207,160,0.065)"
+                  stroke="var(--color-accent)" strokeOpacity="0.065"
                   strokeWidth="0.6"
                 />
               );
@@ -187,7 +187,7 @@ export function SagaSkyCanvas({
                   y1={gy}
                   x2={560}
                   y2={gy}
-                  stroke="rgba(232,207,160,0.065)"
+                  stroke="var(--color-accent)" strokeOpacity="0.065"
                   strokeWidth="0.6"
                 />
               );
@@ -202,7 +202,7 @@ export function SagaSkyCanvas({
                 cx={st.x}
                 cy={st.y}
                 r={st.r}
-                fill="#f7ecd8"
+                fill="var(--color-accent-paper)"
                 opacity={st.o}
               />
             ))}
@@ -219,7 +219,8 @@ export function SagaSkyCanvas({
                     cy="176"
                     r={r}
                     fill="none"
-                    stroke={idx === 0 ? "rgba(242,221,178,0.34)" : "rgba(232,207,160,0.16)"}
+                    stroke={idx === 0 ? "var(--color-accent-strong)" : "var(--color-accent)"}
+                    strokeOpacity={idx === 0 ? 0.34 : 0.16}
                     strokeWidth="0.85"
                     strokeDasharray={idx >= 2 ? "3 5" : undefined}
                   />
@@ -227,7 +228,7 @@ export function SagaSkyCanvas({
                     x={(280 - dx + 4).toFixed(1)}
                     y={176 + SAGA_RING_LABEL_DY}
                     textAnchor="start"
-                    fill="rgba(232,218,194,0.72)"
+                    fill="var(--color-accent-muted)" fillOpacity="0.72"
                     fontSize="8.5"
                     className={compact ? "hidden" : "font-mono-tabular select-none"}
                   >
@@ -242,7 +243,7 @@ export function SagaSkyCanvas({
           <path
             d={trajectoryPath}
             fill="none"
-            stroke="rgba(232,207,160,0.28)"
+            stroke="var(--color-accent)" strokeOpacity="0.28"
             strokeWidth="1.15"
             strokeLinecap="round"
             aria-hidden="true"
@@ -252,7 +253,7 @@ export function SagaSkyCanvas({
             <path
               d={activeTrajectoryPath}
               fill="none"
-              stroke="#f2ddb2"
+              stroke="var(--color-accent-strong)"
               strokeWidth="1.85"
               strokeLinecap="round"
               opacity="0.92"
@@ -313,7 +314,7 @@ export function SagaSkyCanvas({
                     cy={node.y}
                     r={8.2}
                     fill="none"
-                    stroke="#f2c678"
+                    stroke="var(--color-amber-bright)"
                     strokeWidth="1.15"
                     opacity="0.62"
                     aria-hidden="true"
@@ -325,8 +326,8 @@ export function SagaSkyCanvas({
                     cx={node.x}
                     cy={node.y}
                     r={13}
-                    fill="rgba(242,221,178,0.18)"
-                    stroke="#f2ddb2"
+                    fill="var(--color-accent-strong)" fillOpacity="0.18"
+                    stroke="var(--color-accent-strong)"
                     strokeWidth="1.5"
                   />
                 )}
@@ -335,7 +336,8 @@ export function SagaSkyCanvas({
                   y1={node.y}
                   x2={node.x + dir * 12}
                   y2={node.y}
-                  stroke={isFocused ? "rgba(242,221,178,0.85)" : "rgba(232,207,160,0.42)"}
+                  stroke={isFocused ? "var(--color-accent-strong)" : "var(--color-accent)"}
+                  strokeOpacity={isFocused ? 0.85 : 0.42}
                   strokeWidth={isFocused ? "1.2" : "0.85"}
                   aria-hidden="true"
                   pointerEvents="none"
@@ -344,7 +346,7 @@ export function SagaSkyCanvas({
                   cx={node.x}
                   cy={node.y}
                   r={isFocused ? 5.2 : isCurrent ? 4.4 : 3.4}
-                  fill={isFocused ? "#fff8ea" : isCurrent ? "#f2c678" : "#efe6d4"}
+                  fill={isFocused ? "var(--color-ink-strong)" : isCurrent ? "var(--color-amber-bright)" : "var(--color-ink-warm)"}
                 />
                 <rect
                   x={pillX}
@@ -352,8 +354,9 @@ export function SagaSkyCanvas({
                   width={pillW}
                   height={pillH}
                   rx={5}
-                  fill={compact ? (isFocused ? "#493922" : "#15120e") : "rgba(10,9,7,0.9)"}
-                  stroke={isFocused ? "rgba(242,221,178,0.75)" : "rgba(232,207,160,0.22)"}
+                  fill={compact ? (isFocused ? "color-mix(in oklab, var(--color-amber) 26%, var(--color-panel))" : "var(--color-panel-raised)") : "color-mix(in oklab, var(--color-panel-bar) 90%, transparent)"}
+                  stroke={isFocused ? "var(--color-accent-strong)" : "var(--color-accent)"}
+                  strokeOpacity={isFocused ? 0.75 : 0.22}
                   strokeWidth={isFocused ? "1" : "0.65"}
                 />
                 <text
@@ -361,7 +364,7 @@ export function SagaSkyCanvas({
                   y={node.y}
                   dominantBaseline="central"
                   textAnchor="middle"
-                  fill={isFocused ? "#fffaf0" : "#e5dccb"}
+                  fill={isFocused ? "var(--color-ink-strong)" : "var(--color-ink-warm-body)"}
                   fontSize={compact ? 19 : 12}
                   fontWeight={isFocused ? "600" : "450"}
                 >
@@ -373,7 +376,7 @@ export function SagaSkyCanvas({
         </svg>
 
         {/* Bottom-Left Subtle Scale Readout */}
-        <div className="pointer-events-none absolute bottom-3 left-5 z-20 hidden font-mono-tabular text-[0.71875rem] text-[#c2b8a6] sm:block">
+        <div className="pointer-events-none absolute bottom-3 left-5 z-20 hidden font-mono-tabular text-micro text-ink-warm-muted sm:block">
           {zoom.toFixed(1)}× · {mapCaption}
         </div>
       </div>

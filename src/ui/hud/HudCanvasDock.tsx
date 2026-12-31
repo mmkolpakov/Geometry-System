@@ -90,7 +90,7 @@ export function HudCanvasDock() {
           onClick={togglePlay}
           title={isPlaying ? ui.pause : ui.play}
           aria-label={isPlaying ? ui.pause : ui.play}
-          className="obs-touch-target inline-flex items-center gap-1.5 rounded-lg bg-amber/12 px-2 py-1.5 text-[12px] font-medium text-amber-bright transition hover:bg-amber/22"
+          className="obs-touch-target inline-flex items-center gap-1.5 rounded-lg bg-amber/12 px-2 py-1.5 text-caption font-medium text-amber-bright transition hover:bg-amber/22"
         >
           {isPlaying ? <Pause size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
           <span>{isPlaying ? labels.pause : labels.play}</span>
@@ -103,7 +103,7 @@ export function HudCanvasDock() {
           onClick={() => requestCameraZoom(1)}
           title={ui.zoomIn}
           aria-label={ui.zoomIn}
-          className="obs-touch-target flex items-center justify-center rounded-lg px-1.5 py-1.5 text-[#d5e0ee] transition hover:bg-white/10 hover:text-white"
+          className="obs-touch-target flex items-center justify-center rounded-lg px-1.5 py-1.5 text-ink-body transition hover:bg-white/10 hover:text-white"
         >
           <ZoomIn size={13} aria-hidden="true" />
         </button>
@@ -113,7 +113,7 @@ export function HudCanvasDock() {
           onClick={() => requestCameraZoom(-1)}
           title={ui.zoomOut}
           aria-label={ui.zoomOut}
-          className="obs-touch-target flex items-center justify-center rounded-lg px-1.5 py-1.5 text-[#d5e0ee] transition hover:bg-white/10 hover:text-white"
+          className="obs-touch-target flex items-center justify-center rounded-lg px-1.5 py-1.5 text-ink-body transition hover:bg-white/10 hover:text-white"
         >
           <ZoomOut size={13} aria-hidden="true" />
         </button>
@@ -124,7 +124,7 @@ export function HudCanvasDock() {
         onClick={requestCameraReset}
         title={ui.resetView}
         aria-label={ui.resetView}
-        className="obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] text-[#d5e0ee] transition hover:bg-white/10 hover:text-white"
+        className="obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-caption text-ink-body transition hover:bg-white/10 hover:text-white"
       >
         <RotateCcw size={13} aria-hidden="true" />
         <span className="hidden md:inline">{labels.reset}</span>
@@ -140,10 +140,10 @@ export function HudCanvasDock() {
         aria-label={
           strings.scienceAria
         }
-        className={`obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] transition hover:bg-white/10 ${
+        className={`obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-caption transition hover:bg-white/10 ${
           truthOverlay
-            ? "bg-[#e8cfa0]/18 text-[#f6e7c6]"
-            : "text-[#d5e0ee] hover:text-[#f6e7c6]"
+            ? "bg-accent/18 text-accent-paper"
+            : "text-ink-body hover:text-accent-paper"
         }`}
       >
         <Gauge size={13} aria-hidden="true" />
@@ -155,11 +155,11 @@ export function HudCanvasDock() {
         onClick={togglePresentationMode}
         title={`${ui.presentation} (H)`}
         aria-label={ui.presentation}
-        className="obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] text-[#d5e0ee] transition hover:bg-white/10 hover:text-amber-bright"
+        className="obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-caption text-ink-body transition hover:bg-white/10 hover:text-amber-bright"
       >
         <Eye size={13} aria-hidden="true" />
         <span className="hidden md:inline">{labels.clean}</span>
-        <kbd className="hidden rounded border border-white/18 bg-white/6 px-1 font-mono-tabular text-[11px] leading-tight text-[#c8d4e4] md:inline">
+        <kbd className="hidden rounded border border-white/18 bg-white/6 px-1 font-mono-tabular text-micro leading-tight text-ink-body md:inline">
           H
         </kbd>
       </button>
@@ -171,14 +171,14 @@ export function HudCanvasDock() {
           onClick={toggleFullscreen}
           title={`${isFullscreen ? ui.exitFullscreen : ui.enterFullscreen} (F)`}
           aria-label={isFullscreen ? ui.exitFullscreen : ui.enterFullscreen}
-          className={`obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] transition hover:bg-white/10 ${
+          className={`obs-touch-target inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-caption transition hover:bg-white/10 ${
             isFullscreen
               ? "text-amber-bright"
-              : "text-[#d5e0ee] hover:text-amber-bright"
+              : "text-ink-body hover:text-amber-bright"
           }`}
         >
           {isFullscreen ? <Minimize size={13} aria-hidden="true" /> : <Maximize size={13} aria-hidden="true" />}
-          <kbd className="hidden rounded border border-white/18 bg-white/6 px-1 font-mono-tabular text-[11px] leading-tight text-[#c8d4e4] md:inline">
+          <kbd className="hidden rounded border border-white/18 bg-white/6 px-1 font-mono-tabular text-micro leading-tight text-ink-body md:inline">
             F
           </kbd>
         </button>

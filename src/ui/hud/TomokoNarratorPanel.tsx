@@ -121,7 +121,7 @@ export function TomokoNarratorPanel() {
       data-hud-role="tomoko"
       data-testid="tomoko-narrator-panel"
       aria-label={tomokoUi.name}
-      className="obs-panel bg-[#070b12]/95 pointer-events-auto mt-auto flex h-auto max-h-[31.9dvh] w-full min-h-0 min-w-0 max-w-full flex-col overflow-y-auto rounded-[2px] border-amber/30 p-3 text-ink-primary md:w-[356px]"
+      className="obs-panel bg-canvas/95 pointer-events-auto mt-auto flex h-auto max-h-[31.9dvh] w-full min-h-0 min-w-0 max-w-full flex-col overflow-y-auto rounded-sharp border-amber/30 p-3 text-ink-primary md:w-[356px]"
     >
       {/* Living Museum 4:5 Portrait + Persona Header (zero AI circle, zero animate-pulse) */}
       <div className="flex shrink-0 items-center gap-3.5">
@@ -138,7 +138,7 @@ export function TomokoNarratorPanel() {
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-1">
             <h2
-              className="truncate text-[18px] text-ink-primary"
+              className="truncate text-subtitle text-ink-primary"
               style={{ fontVariationSettings: '"wght" 560' }}
             >
               {tomokoUi.name}
@@ -152,7 +152,7 @@ export function TomokoNarratorPanel() {
                   onClick={toggleVoice}
                   title={voiceEnabled ? tomokoUi.voiceOn : tomokoUi.voiceOff}
                   aria-label={voiceEnabled ? tomokoUi.voiceOn : tomokoUi.voiceOff}
-                  className={`obs-touch-target flex shrink-0 items-center justify-center rounded-[2px] p-1.5 transition ${
+                  className={`obs-touch-target flex shrink-0 items-center justify-center rounded-sharp p-1.5 transition ${
                     voiceEnabled
                       ? "border border-amber/50 text-amber-bright"
                       : "text-ink-secondary hover:text-ink-primary"
@@ -167,13 +167,13 @@ export function TomokoNarratorPanel() {
                 onClick={() => setTomokoOpen(false)}
                 title={tomokoUi.closeButton}
                 aria-label={tomokoUi.closeButton}
-                className="obs-touch-target flex shrink-0 items-center justify-center rounded-[2px] p-1.5 text-ink-secondary transition hover:text-ink-primary"
+                className="obs-touch-target flex shrink-0 items-center justify-center rounded-sharp p-1.5 text-ink-secondary transition hover:text-ink-primary"
               >
                 <X size={15} />
               </button>
             </div>
           </div>
-          <p className="truncate text-[12px] leading-snug text-ink-secondary">
+          <p className="truncate text-caption leading-snug text-ink-secondary">
             {tomokoUi.subtitle}
           </p>
 
@@ -193,7 +193,7 @@ export function TomokoNarratorPanel() {
                   aria-pressed={active}
                   title={ui.depthLabels[lvl].hint}
                   onClick={() => setDepth(lvl)}
-                  className={`border-b-[1.5px] pb-1.5 font-mono-tabular text-[12px] transition ${
+                  className={`border-b-[1.5px] pb-1.5 font-mono-tabular text-caption transition ${
                     active
                       ? "border-amber-bright font-medium text-amber-bright"
                       : "border-transparent text-ink-secondary hover:text-ink-primary"
@@ -210,10 +210,10 @@ export function TomokoNarratorPanel() {
       {/* Scrollable Narration Body: Flat Editorial Column (Zero Nested Box Soup) */}
       <div
         tabIndex={0}
-        className="obs-scroll mt-2 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-2 pr-1 text-[13.5px] leading-relaxed text-[#edf2f7] focus-visible:outline-2 focus-visible:outline-amber"
+        className="obs-scroll mt-2 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-2 pr-1 text-label leading-relaxed text-ink-primary focus-visible:outline-2 focus-visible:outline-amber"
       >
         {/* Calm Museum Audio-Guide Strip (or Silent Scene Note indicator when viewing a hint) */}
-        <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular text-ink-secondary">
+        <div className="flex items-center justify-between gap-2 text-micro font-mono-tabular text-ink-secondary">
           {activeHintIdx === null ? (
             <>
               <span className="shrink-0 uppercase tracking-wider text-amber/90">
@@ -227,7 +227,7 @@ export function TomokoNarratorPanel() {
                       style={{ width: `${Math.round(speech.progress * 100)}%` }}
                     />
                   </span>
-                  <span className="shrink-0 text-[10.5px] text-amber-bright">
+                  <span className="shrink-0 text-micro text-amber-bright">
                     {`${Math.floor(speech.currentTime)}s / ${Math.round(speech.duration)}s`}
                   </span>
                 </div>
@@ -241,7 +241,7 @@ export function TomokoNarratorPanel() {
                       writeStringStorage("ephemeris:tomoko:voice", "1");
                     }
                   }}
-                  className="text-[11px] text-amber-bright/90 transition hover:text-amber-bright"
+                  className="text-micro text-amber-bright/90 transition hover:text-amber-bright"
                 >
                   ▶ {tomokoUi.voiceOff}
                 </button>
@@ -255,7 +255,7 @@ export function TomokoNarratorPanel() {
               <button
                 type="button"
                 onClick={() => setActiveHintIdx(null)}
-                className="text-[11px] text-amber-bright/90 underline decoration-amber/40 underline-offset-2 hover:text-amber-bright"
+                className="text-micro text-amber-bright/90 underline decoration-amber/40 underline-offset-2 hover:text-amber-bright"
               >
                 ← {tomokoUi.audioGuideLabel}
               </button>
@@ -267,7 +267,7 @@ export function TomokoNarratorPanel() {
         <blockquote
           data-testid="tomoko-speech"
           aria-live="polite"
-          className={`border-l-2 pl-3 py-0.5 text-[13.5px] leading-relaxed text-[#f2f6fb] ${
+          className={`border-l-2 pl-3 py-0.5 text-label leading-relaxed text-ink-strong ${
             guide.mood === "warning"
               ? "border-red-400/70"
               : guide.mood === "elegy"
@@ -289,7 +289,7 @@ export function TomokoNarratorPanel() {
                   setTomokoOpen(false);
                 }
               }}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber/45 bg-amber/14 px-2.5 py-1 text-[12px] font-medium text-amber-bright transition hover:bg-amber/24"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber/45 bg-amber/14 px-2.5 py-1 text-caption font-medium text-amber-bright transition hover:bg-amber/24"
             >
               <Eye size={12} aria-hidden="true" />
               <span>{tomokoUi.showAction}</span>
@@ -308,10 +308,10 @@ export function TomokoNarratorPanel() {
                 data-testid={`tomoko-hint-${idx}`}
                 aria-expanded={selected}
                 onClick={() => setActiveHintIdx(selected ? null : idx)}
-                className={`inline-flex min-h-[32px] max-w-full items-center gap-1 rounded-lg border px-2.5 py-1 text-left text-[12px] font-medium transition ${
+                className={`inline-flex min-h-[32px] max-w-full items-center gap-1 rounded-lg border px-2.5 py-1 text-left text-caption font-medium transition ${
                   selected
                     ? "border-amber/65 bg-amber/18 text-amber-bright"
-                    : "border-white/14 bg-white/5 text-[#d5e0ee] hover:border-[#e8cfa0]/45 hover:text-white"
+                    : "border-white/14 bg-white/5 text-ink-body hover:border-accent/45 hover:text-white"
                 }`}
               >
                 <span className="truncate">{hint.label[locale]}</span>
@@ -330,19 +330,19 @@ export function TomokoNarratorPanel() {
           data-hud-section="theory"
           className="space-y-2 border-t border-white/10 pt-2.5"
         >
-          <p className="text-[13px] leading-relaxed text-[#cfdbe9]">
+          <p className="text-label leading-relaxed text-ink-body">
             {currentAct.storyMotif[spoilerTier][locale]}
           </p>
 
           {depth === "L1" && (
             <>
-              <h3 className="pt-1 text-[14px] font-semibold leading-snug text-amber-bright">
+              <h3 className="pt-1 text-body font-semibold leading-snug text-amber-bright">
                 {currentAct.l1.hook[locale]}
               </h3>
-              <p className="text-[13px] leading-relaxed text-[#edf2f7]">
+              <p className="text-label leading-relaxed text-ink-primary">
                 {currentAct.l1.copy[locale]}
               </p>
-              <p className="border-l-2 border-[#e8cfa0]/55 pl-3 py-0.5 text-[13px] leading-relaxed text-[#f1ddb6]">
+              <p className="border-l-2 border-accent/55 pl-3 py-0.5 text-label leading-relaxed text-accent-strong">
                 {currentAct.l1.tryAction[locale]}
               </p>
             </>
@@ -350,7 +350,7 @@ export function TomokoNarratorPanel() {
 
           {depth === "L2" && (
             <>
-              <div className="text-[13px] leading-relaxed text-[#eef2f6]">
+              <div className="text-label leading-relaxed text-ink-primary">
                 <RichInline text={currentAct.l2.copy[locale]} />
               </div>
               {currentAct.l2.equations.map((eq, idx) => (
@@ -365,7 +365,7 @@ export function TomokoNarratorPanel() {
 
           {depth === "L3" && (
             <>
-              <div className="text-[13px] leading-relaxed text-[#eef2f6]">
+              <div className="text-label leading-relaxed text-ink-primary">
                 <RichInline text={currentAct.l3.copy[locale]} />
               </div>
               {currentAct.l3.equations.map((eq, idx) => (
@@ -380,14 +380,14 @@ export function TomokoNarratorPanel() {
                   <div className="mb-1 text-xs font-semibold tracking-wider uppercase text-ink-muted">
                     {ui.citationsTitle}
                   </div>
-                  <ul className="space-y-1 text-[13px] text-ink-primary">
+                  <ul className="space-y-1 text-label text-ink-primary">
                     {currentAct.l3.citations.map((cit, idx) => (
                       <li key={idx}>
                         <a
                           href={cit.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-baseline gap-1 text-[#e8cfa0] transition hover:text-[#f6e7c6] hover:underline"
+                          className="inline-flex items-baseline gap-1 text-accent transition hover:text-accent-paper hover:underline"
                         >
                           <ExternalLink
                             size={11}
@@ -417,12 +417,12 @@ export function TomokoNarratorPanel() {
             aria-controls="observatory-inspector"
             aria-label={consoleLabel}
             title={`${consoleLabel} (C)`}
-            className="obs-touch-target inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[#e8cfa0]/35 bg-[#e8cfa0]/8 px-2.5 py-1 text-[12px] text-[#f1ddb6] transition hover:border-[#e8cfa0]/70 hover:text-white"
+            className="obs-touch-target inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-accent/35 bg-accent/8 px-2.5 py-1 text-caption text-accent-strong transition hover:border-accent/70 hover:text-white"
           >
             <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 md:inline" />
             <span aria-hidden="true" className="md:hidden">⌃</span>
             <span>{consoleLabel}</span>
-            <kbd className="hidden rounded border border-[#e8cfa0]/30 bg-[#e8cfa0]/10 px-1 font-mono-tabular text-[11px] leading-tight text-[#e8cfa0] md:inline">
+            <kbd className="hidden rounded border border-accent/30 bg-accent/10 px-1 font-mono-tabular text-micro leading-tight text-accent md:inline">
               C
             </kbd>
           </button>

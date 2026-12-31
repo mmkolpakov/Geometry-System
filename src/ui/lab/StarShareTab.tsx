@@ -114,7 +114,9 @@ export function StarShareTab({
       card.height = 630;
       const ctx = card.getContext("2d");
       if (!ctx) return;
-      ctx.fillStyle = "#050914";
+      const theme = getComputedStyle(document.documentElement);
+      const canvas = theme.getPropertyValue("--color-canvas");
+      ctx.fillStyle = canvas;
       ctx.fillRect(0, 0, 1200, 630);
 
       // Prefer full-res wallpaper capture if provided, else live WebGL canvas
@@ -155,20 +157,20 @@ export function StarShareTab({
 
       // Crisp cinema overlay footer
       const grad = ctx.createLinearGradient(0, 440, 0, 630);
-      grad.addColorStop(0, "rgba(5,9,20,0)");
-      grad.addColorStop(1, "rgba(5,9,20,0.92)");
+      grad.addColorStop(0, "transparent");
+      grad.addColorStop(1, `color-mix(in oklab, ${canvas} 92%, transparent)`);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 440, 1200, 190);
 
       const actMeta = OBSERVATORY_ACT_META.find((a) => a.id === act);
       const selStar = landmarks.find((l) => l.id === selectedLandmarkId);
-      ctx.fillStyle = "#f2c66d";
+      ctx.fillStyle = theme.getPropertyValue("--color-amber-bright");
       ctx.font = "600 18px system-ui, sans-serif";
       ctx.fillText("EPHEMERIS · THREE-BODY ASTROPHYSICS OBSERVATORY", 40, 518);
-      ctx.fillStyle = "#f5f7fb";
+      ctx.fillStyle = theme.getPropertyValue("--color-ink-primary");
       ctx.font = "700 32px system-ui, sans-serif";
       ctx.fillText(actMeta?.title[locale] ?? act, 40, 560);
-      ctx.fillStyle = "#8fd4ec";
+      ctx.fillStyle = theme.getPropertyValue("--color-cyan-bright");
       ctx.font = "500 17px ui-monospace, monospace";
       const sub =
         act === "dark-forest" && selStar
@@ -225,7 +227,7 @@ export function StarShareTab({
             >
               <div className="min-w-0">
                 <div className="truncate font-medium text-ink-primary">{lm.name[locale]}</div>
-                <div className="font-mono-tabular text-[11px] text-ink-muted">
+                <div className="font-mono-tabular text-micro text-ink-muted">
                   {lm.distLy.toFixed(2)} ly · {lm.spectral} · {lm.tempK} K · RA {lm.ra.toFixed(1)}°
                 </div>
               </div>
@@ -235,7 +237,7 @@ export function StarShareTab({
                   patch({ act: "dark-forest", selectedLandmarkId: lm.id });
                   closeModal();
                 }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber/40 bg-amber/15 px-2.5 py-1 text-[11px] font-medium text-amber-bright transition hover:bg-amber/25"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber/40 bg-amber/15 px-2.5 py-1 text-micro font-medium text-amber-bright transition hover:bg-amber/25"
               >
                 <Compass size={12} />
                 <span>{copy.flyTo}</span>
@@ -250,7 +252,7 @@ export function StarShareTab({
           <Sparkles size={13} />
           <span>{copy.postcardHeading}</span>
         </div>
-        <p className="text-[11px] leading-relaxed text-ink-secondary">{copy.postcardDesc}</p>
+        <p className="text-micro leading-relaxed text-ink-secondary">{copy.postcardDesc}</p>
         <div className="flex flex-wrap gap-2 pt-1">
           <button
             type="button"

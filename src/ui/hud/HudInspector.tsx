@@ -132,30 +132,30 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel obs-inspector-shell obs-scroll pointer-events-auto mt-auto h-[clamp(7rem,calc(33dvh-132px),27dvh)] max-h-[min(62dvh,460px)] w-full min-h-0 min-w-0 max-w-full overflow-y-auto overscroll-contain rounded-2xl border-[#e8cfa0]/18 px-3 py-1.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:h-[31.9dvh] md:w-[clamp(21rem,23.5vw,32rem)] md:p-3.5 xl:p-4"
+      className="obs-panel obs-inspector-shell obs-scroll pointer-events-auto mt-auto h-[clamp(7rem,calc(33dvh-132px),27dvh)] max-h-[min(62dvh,460px)] w-full min-h-0 min-w-0 max-w-full overflow-y-auto overscroll-contain rounded-2xl border-accent/18 px-3 py-1.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:h-[31.9dvh] md:w-[clamp(21rem,23.5vw,32rem)] md:p-3.5 xl:p-4"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2.5">
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 flex-nowrap items-center gap-1.5 font-mono-tabular text-[0.71875rem] tracking-[0.06em]">
-            <span className="shrink-0 font-semibold text-[#f2ddb2]">
+          <div className="flex min-w-0 flex-nowrap items-center gap-1.5 font-mono-tabular text-micro tracking-caps">
+            <span className="shrink-0 font-semibold text-accent-strong">
               {currentAct.index} / {OBSERVATORY_ACT_META.length}
             </span>
             {!!ui.epistemic[currentAct.epistemic]?.trim() && (
-              <span className="shrink-0 text-[#8e8474]">·</span>
+              <span className="shrink-0 text-ink-warm-muted">·</span>
             )}
             <span
               title={ui.epistemic[currentAct.epistemic]}
-              className="min-w-0 truncate text-[#cfc5b4] 2xl:hidden"
+              className="min-w-0 truncate text-ink-warm-muted 2xl:hidden"
             >
               {COMPACT_EPISTEMIC_LABELS[currentAct.epistemic]?.[locale] ??
                 ui.epistemic[currentAct.epistemic]}
             </span>
-            <span className="hidden min-w-0 truncate text-[#cfc5b4] 2xl:inline">
+            <span className="hidden min-w-0 truncate text-ink-warm-muted 2xl:inline">
               {ui.epistemic[currentAct.epistemic]}
             </span>
           </div>
-          <h1 className="obs-heading-balance mt-0.5 text-[0.9375rem] leading-tight font-semibold tracking-[-0.02em] text-[#f5f0e6] md:text-[1.0625rem] md:leading-snug">
+          <h1 className="obs-heading-balance mt-0.5 text-lead leading-tight font-semibold tracking-tight text-ink-warm md:text-subtitle md:leading-snug">
             {currentAct.title[locale]}
           </h1>
         </div>
@@ -166,7 +166,7 @@ export function HudInspector({
           onClick={toggleHudCollapsed}
           title={ui.hidePanel}
           aria-label={ui.hidePanel}
-          className="obs-touch-target ml-1 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-[#cfc5b4] transition hover:bg-[#e8cfa0]/10 hover:text-[#fffaf0]"
+          className="obs-touch-target ml-1 flex shrink-0 items-center justify-center rounded-lg p-1.5 text-ink-warm-muted transition hover:bg-accent/10 hover:text-ink-strong"
         >
           <X size={15} />
         </button>
@@ -189,7 +189,7 @@ export function HudInspector({
                 requestFlyToSelected();
                 onPulseSound("chime");
               }}
-              className="obs-touch-target flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2 py-1 text-center text-[0.65625rem] leading-[1.15] font-medium whitespace-normal text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] md:rounded-full md:px-2.5 md:text-[0.6875rem] [@media(pointer:fine)]:md:min-h-[26px] min-h-[44px]"
+              className="obs-touch-target flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border border-accent/16 bg-ink-warm/[0.04] px-2 py-1 text-center text-micro leading-[1.15] font-medium whitespace-normal text-ink-warm transition hover:border-accent-strong/55 hover:bg-accent/14 hover:text-ink-strong md:rounded-full md:px-2.5 [@media(pointer:fine)]:md:min-h-[26px] min-h-[44px]"
             >
               {jump.label}
             </button>
@@ -211,7 +211,7 @@ export function HudInspector({
                 applyStoryBeatQuery(beat.query);
                 onPulseSound("chime");
               }}
-              className="obs-touch-target flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border border-[#e8cfa0]/16 bg-[#f5efe2]/[0.04] px-2 py-1 text-center text-[0.65625rem] leading-[1.15] font-medium whitespace-normal text-[#e4dccb] transition hover:border-[#f2ddb2]/55 hover:bg-[#e8cfa0]/14 hover:text-[#fffaf0] md:rounded-full md:px-2.5 md:text-[0.6875rem] [@media(pointer:fine)]:md:min-h-[26px] min-h-[44px]"
+              className="obs-touch-target flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border border-accent/16 bg-ink-warm/[0.04] px-2 py-1 text-center text-micro leading-[1.15] font-medium whitespace-normal text-ink-warm transition hover:border-accent-strong/55 hover:bg-accent/14 hover:text-ink-strong md:rounded-full md:px-2.5 [@media(pointer:fine)]:md:min-h-[26px] min-h-[44px]"
             >
               {beat.label[locale]}
             </button>
@@ -223,11 +223,11 @@ export function HudInspector({
       <div
         id="hud-panel-controls"
         data-hud-section="controls"
-        className="obs-controls mt-2 pb-3 border-t border-[#e8cfa0]/12 pt-2 pr-2 md:mt-3 md:pt-3 md:pr-1"
+        className="obs-controls mt-2 pb-3 border-t border-accent/12 pt-2 pr-2 md:mt-3 md:pt-3 md:pr-1"
       >
-        <div className="mb-2.5 hidden items-center justify-between gap-2 font-mono-tabular text-[0.65625rem] font-medium tracking-[0.16em] uppercase text-[#a89e8c] md:flex">
+        <div className="mb-2.5 hidden items-center justify-between gap-2 font-mono-tabular text-micro font-medium tracking-label uppercase text-ink-warm-muted md:flex">
           <span>{ui.controlsSectionTitle}</span>
-          <CompactScaleReadout className="font-mono-tabular text-[0.71875rem] font-normal normal-case tracking-normal text-[#f2ddb2] lg:hidden" />
+          <CompactScaleReadout className="font-mono-tabular text-micro font-normal normal-case tracking-normal text-accent-strong lg:hidden" />
         </div>
         <div
           className={`min-h-[240px] transition-opacity duration-150 ${
@@ -257,7 +257,7 @@ export function HudInspector({
         </div>
       </div>
 
-      <div className="mt-1.5 pt-2 flex shrink-0 justify-end gap-2 border-t border-[#e8cfa0]/12 md:mt-2 md:pt-2.5">
+      <div className="mt-1.5 pt-2 flex shrink-0 justify-end gap-2 border-t border-accent/12 md:mt-2 md:pt-2.5">
         <button
           type="button"
           data-testid="inspector-replay-button"
@@ -271,7 +271,7 @@ export function HudInspector({
           }
           title={replayLabel}
           aria-label={`↻ ${replayLabel}`}
-          className="obs-touch-target inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#e8cfa0]/18 bg-[#f5efe2]/[0.04] px-3 py-1 text-xs font-medium text-[#ece4d6] transition hover:border-[#f2ddb2]/60 hover:text-[#fffaf0]"
+          className="obs-touch-target inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-accent/18 bg-ink-warm/[0.04] px-3 py-1 text-xs font-medium text-ink-warm transition hover:border-accent-strong/60 hover:text-ink-strong"
         >
           <span aria-hidden="true">↻</span>
           <span>{replayLabel}</span>
@@ -284,7 +284,7 @@ export function HudInspector({
           aria-controls="observatory-inspector"
           aria-label={`${collapseLabel} ${consoleLabel}`}
           title={`${collapseLabel} ${consoleLabel} (C)`}
-          className="obs-touch-target inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#e8cfa0]/34 bg-[#e8cfa0]/10 px-3 py-1 text-xs font-medium text-[#f2ddb2] transition hover:border-[#f2ddb2]/75 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"
+          className="obs-touch-target inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-accent/34 bg-accent/10 px-3 py-1 text-xs font-medium text-accent-strong transition hover:border-accent-strong/75 hover:bg-accent/18 hover:text-ink-strong"
         >
           <span aria-hidden="true" className="md:hidden">▾</span>
           <span aria-hidden="true" className="hidden md:inline">›</span>

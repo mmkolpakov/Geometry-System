@@ -152,7 +152,7 @@ describe("UI contracts", () => {
       expect(hudInspectorSource).toContain(`data-testid="${testId}"`);
     }
     expect(sagaMapSource).toMatch(/<kbd[\s\S]*?hidden[\s\S]*?md:inline-flex/);
-    expect(sagaMapSource).toContain("line-clamp-2 text-[0.8125rem] leading-relaxed text-[#d7cfc0] md:line-clamp-none");
+    expect(sagaMapSource).toContain("line-clamp-2 text-label leading-relaxed text-ink-warm-body md:line-clamp-none");
     expect(sagaMapSource).toContain("obs-scroll min-h-0 flex-1 space-y-1.5 overflow-y-auto");
   });
 

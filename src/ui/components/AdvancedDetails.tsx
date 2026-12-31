@@ -22,11 +22,11 @@ export function AdvancedDetails({
       data-testid="console-advanced-details"
       className="obs-advanced-details border-t border-white/10 pt-2.5"
     >
-      <summary className="obs-advanced-summary flex cursor-pointer select-none items-center justify-between gap-2 text-[11px] font-medium text-ink-secondary transition hover:text-ink-primary">
+      <summary className="obs-advanced-summary flex cursor-pointer select-none items-center justify-between gap-2 text-micro font-medium text-ink-secondary transition hover:text-ink-primary">
         <span>
           {SUMMARY_LABELS[locale]}{" "}
           {count !== undefined && (
-            <span aria-hidden="true" className="ml-1 font-mono-tabular text-[10px] text-ink-muted">
+            <span aria-hidden="true" className="ml-1 font-mono-tabular text-micro text-ink-muted">
               ({count})
             </span>
           )}

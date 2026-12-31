@@ -54,24 +54,24 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           data-testid="topbar-brand-wordmark"
           aria-label={ui.brand}
           title={ui.brand}
-          className="shrink-0 whitespace-nowrap text-[clamp(0.625rem,3.1vw,0.71875rem)] tracking-[0.04em] text-[#f5f0e6] sm:text-[0.96875rem] sm:tracking-[0.18em]"
+          className="shrink-0 whitespace-nowrap text-micro tracking-caps text-ink-warm sm:text-lead sm:tracking-label"
           style={{ fontVariationSettings: '"wght" 500' }}
         >
           <span className="sm:hidden">{mobileBrand}</span>
           <span className="hidden sm:inline">{ui.brand}</span>
         </span>
-        <span className="hidden h-3.5 w-px bg-[#e8cfa0]/18 lg:inline-block" />
+        <span className="hidden h-3.5 w-px bg-accent/18 lg:inline-block" />
         <div className="hidden min-w-0 items-baseline gap-2.5 lg:flex">
-          <span className="shrink-0 font-mono-tabular text-[0.8125rem] font-medium text-amber-bright">
+          <span className="shrink-0 font-mono-tabular text-label font-medium text-amber-bright">
             {`${currentAct.index} / ${OBSERVATORY_ACT_META.length}`}
           </span>
           <span
             title={currentAct.title[locale]}
-            className="hidden min-w-0 truncate text-[0.84375rem] text-ink-secondary xl:inline 2xl:hidden"
+            className="hidden min-w-0 truncate text-label text-ink-secondary xl:inline 2xl:hidden"
           >
             {currentAct.shortNav[locale]}
           </span>
-          <span className="hidden min-w-0 truncate text-[0.84375rem] text-ink-secondary 2xl:inline">
+          <span className="hidden min-w-0 truncate text-label text-ink-secondary 2xl:inline">
             {currentAct.title[locale]}
           </span>
         </div>
@@ -91,13 +91,13 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           aria-controls="tomoko-narrator-panel"
           title={`${tomokoUi.name} (T)`}
           aria-label={tomokoUi.name}
-          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1.5 px-0.5 py-1 text-[0.8125rem] transition sm:gap-2 sm:px-1 sm:text-[0.875rem] ${
+          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1.5 px-0.5 py-1 text-label transition sm:gap-2 sm:px-1 sm:text-body ${
             tomokoOpen
               ? "border-amber text-ink-primary"
               : "border-white/14 bg-white/4 text-ink-secondary hover:text-ink-primary sm:border-transparent sm:bg-transparent"
           }`}
         >
-          <span className="obs-tomoko-frame block h-8 w-8 shrink-0 overflow-hidden rounded-full sm:h-[26px] sm:w-[21px] sm:rounded-[2px]">
+          <span className="obs-tomoko-frame block h-8 w-8 shrink-0 overflow-hidden rounded-full sm:h-[26px] sm:w-[21px] sm:rounded-sharp">
             <img
               src="./images/tomoko-avatar.webp"
               alt=""
@@ -120,16 +120,16 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           aria-label={ui.sagaMap}
           aria-expanded={activeModal === "saga-map"}
           aria-haspopup="dialog"
-          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1 px-2 py-1 text-[0.75rem] transition sm:px-1 sm:text-[0.875rem] ${
+          className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1 px-2 py-1 text-caption transition sm:px-1 sm:text-body ${
             activeModal === "saga-map"
               ? "border-amber text-ink-primary"
               : "border-white/14 bg-white/4 text-ink-secondary hover:text-ink-primary sm:border-transparent sm:bg-transparent"
           }`}
         >
           <span className="hidden sm:inline">{tocLabel}</span>
-          <span className="inline-flex items-center sm:hidden font-mono-tabular text-[0.75rem] font-medium text-amber-bright">
+          <span className="inline-flex items-center sm:hidden font-mono-tabular text-caption font-medium text-amber-bright">
             {String(currentAct.index).padStart(2, "0")}/{String(OBSERVATORY_ACT_META.length).padStart(2, "0")}
-            <span aria-hidden="true" className="ml-0.5 text-[0.6875rem] text-[#cbd7e6]">▾</span>
+            <span aria-hidden="true" className="ml-0.5 text-micro text-ink-body">▾</span>
           </span>
         </button>
 
@@ -144,9 +144,9 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           aria-label={labLabel}
           aria-expanded={activeModal === "lab"}
           aria-haspopup="dialog"
-          className={`obs-touch-target hidden shrink-0 items-center border-b-[1.5px] px-0.5 py-1 text-[0.8125rem] transition sm:inline-flex sm:px-1 sm:text-[0.875rem] ${
+          className={`obs-touch-target hidden shrink-0 items-center border-b-[1.5px] px-0.5 py-1 text-label transition sm:inline-flex sm:px-1 sm:text-body ${
             activeModal === "lab"
-              ? "border-[#e8cfa0] text-ink-primary"
+              ? "border-accent text-ink-primary"
               : "border-transparent text-ink-secondary hover:text-ink-primary"
           }`}
         >
@@ -174,7 +174,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
             aria-label={ui.helpButton}
             aria-expanded={activeModal === "help"}
             aria-haspopup="dialog"
-            className="obs-touch-target hidden items-center justify-center rounded-[2px] p-1.5 text-ink-secondary transition hover:text-ink-primary lg:inline-flex"
+            className="obs-touch-target hidden items-center justify-center rounded-sharp p-1.5 text-ink-secondary transition hover:text-ink-primary lg:inline-flex"
           >
             <CircleQuestionMark size={15} />
           </button>

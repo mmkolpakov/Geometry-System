@@ -211,26 +211,26 @@ export function RedCoastControls({
             data-testid="star-system-select"
             value={activePreset.id}
             onChange={(e) => setActiveStarSystem(e.target.value)}
-            className="w-full min-w-0 truncate cursor-pointer appearance-none rounded-xl border border-[#e8cfa0]/18 bg-[#15120f] px-3 py-2 pr-8 text-base font-medium text-[#f5f0e6] transition hover:border-[#e8cfa0]/35 focus:border-[#f2ddb2]/65 focus:outline-none md:text-xs"
+            className="w-full min-w-0 truncate cursor-pointer appearance-none rounded-xl border border-accent/18 bg-panel-raised px-3 py-2 pr-8 text-base font-medium text-ink-warm transition hover:border-accent/35 focus:border-accent-strong/65 focus:outline-none md:text-xs"
           >
             {starSystemOptions.map((opt) => (
-              <option key={opt.id} value={opt.id} className="bg-[#110f0d] text-[#f5f0e6]">
+              <option key={opt.id} value={opt.id} className="bg-panel-raised text-ink-warm">
                 {opt.label}
               </option>
             ))}
           </select>
           <ChevronDown
             aria-hidden="true"
-            className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#cfc5b4]"
+            className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-warm-muted"
           />
         </div>
         {!isCanonicalSolar && activePreset.stars[0] && (
           <div
             data-testid="exo-system-meta"
-            className="obs-card flex flex-wrap items-center justify-between gap-1 rounded-xl px-2.5 py-1.5 font-mono-tabular text-xs text-[#cfc5b4]"
+            className="obs-card flex flex-wrap items-center justify-between gap-1 rounded-xl px-2.5 py-1.5 font-mono-tabular text-xs text-ink-warm-muted"
           >
-            <span className="truncate text-[#f2ddb2]">{activePreset.epoch}</span>
-            <span className="shrink-0 text-[#d7cbb8]">
+            <span className="truncate text-accent-strong">{activePreset.epoch}</span>
+            <span className="shrink-0 text-ink-warm-muted">
               {Math.round(activePreset.stars[0].tempK)} K ·{" "}
               {activePreset.planets.filter((p) => p.category === "major").length}{" "}
               {locale === "zh-CN" ? "行星" : locale === "en" ? "pl." : "пл."}
@@ -249,7 +249,7 @@ export function RedCoastControls({
       />
 
       {isCanonicalSolar && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#e8cfa0]/12 pt-3.5">
+        <div className="flex flex-wrap items-center gap-2 border-t border-accent/12 pt-3.5">
           <button
             type="button"
             aria-pressed={lightPulseActive}
@@ -389,7 +389,7 @@ export function RedCoastControls({
                 });
                 requestFlyToSelected();
               }}
-              className={`min-w-0 truncate rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
+              className={`min-w-0 truncate rounded-lg border px-2 py-1 text-micro leading-snug font-medium transition ${
                 selectedSolarBody === (isCanonicalSolar ? "sun" : primaryStarId) && !solarFramePreset
                   ? "border-amber/70 bg-amber/18 text-amber-bright"
                   : "border-amber/25 bg-amber/6 text-amber-bright/90 hover:bg-amber/14"
@@ -410,7 +410,7 @@ export function RedCoastControls({
                 });
                 requestFlyToSelected();
               }}
-              className={`min-w-0 truncate rounded-lg border px-2 py-1 text-[11px] leading-snug font-medium transition ${
+              className={`min-w-0 truncate rounded-lg border px-2 py-1 text-micro leading-snug font-medium transition ${
                 selectedSolarBody === (isCanonicalSolar ? "jupiter" : focusPlanetId) && !solarFramePreset
                   ? "border-amber/70 bg-amber/18 text-amber-bright"
                   : "border-amber/25 bg-amber/6 text-amber-bright/90 hover:bg-amber/14"
@@ -532,8 +532,8 @@ function LightPulseBanner({ locale }: { locale: "ru" | "en" | "zh-CN" }) {
   const formatDecimal = (value: number) =>
     value.toFixed(1).replace(".", UI_STRINGS[locale].archAudit.decimalSeparator);
   return (
-    <div className="flex items-center justify-between border-t border-white/10 pt-2 font-mono-tabular text-[12px]">
-      <span className="text-[#8be0ff]">
+    <div className="flex items-center justify-between border-t border-white/10 pt-2 font-mono-tabular text-caption">
+      <span className="text-cyan-bright">
         c · Δt = {formatDecimal(lightPulseHours)} {ui.units.h}
       </span>
       <span className="text-amber-bright">

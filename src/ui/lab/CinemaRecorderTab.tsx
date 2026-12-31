@@ -130,6 +130,14 @@ export function CinemaRecorderTab() {
 
     const actTitle = OBSERVATORY_ACT_META.find((a) => a.id === act)?.title[locale] ?? act;
 
+    const theme = getComputedStyle(document.documentElement);
+    const canvas = theme.getPropertyValue("--color-canvas");
+    const brass = theme.getPropertyValue("--color-amber-bright");
+    const ink = theme.getPropertyValue("--color-ink-body");
+    const grad = ctx.createLinearGradient(0, outH - 110, 0, outH);
+    grad.addColorStop(0, "transparent");
+    grad.addColorStop(1, `color-mix(in oklab, ${canvas} 82%, transparent)`);
+
     const drawFrame = () => {
       const sw = srcCanvas.width || 1280;
       const sh = srcCanvas.height || 720;
@@ -143,7 +151,7 @@ export function CinemaRecorderTab() {
         ch = sw / dstRatio;
         sy = (sh - ch) * 0.5;
       }
-      ctx.fillStyle = "#04070f";
+      ctx.fillStyle = canvas;
       ctx.fillRect(0, 0, outW, outH);
       try {
         ctx.drawImage(srcCanvas, sx, sy, cw, ch, 0, 0, outW, outH);
@@ -151,15 +159,12 @@ export function CinemaRecorderTab() {
         // ignore transient draw race
       }
       if (burnCaption) {
-        const grad = ctx.createLinearGradient(0, outH - 110, 0, outH);
-        grad.addColorStop(0, "rgba(4,7,15,0)");
-        grad.addColorStop(1, "rgba(4,7,15,0.82)");
         ctx.fillStyle = grad;
         ctx.fillRect(0, outH - 110, outW, 110);
-        ctx.fillStyle = "#f2c66d";
+        ctx.fillStyle = brass;
         ctx.font = "600 18px system-ui, sans-serif";
         ctx.fillText("EPHEMERIS OBSERVATORY", 28, outH - 56);
-        ctx.fillStyle = "#e8edf7";
+        ctx.fillStyle = ink;
         ctx.font = "500 22px system-ui, sans-serif";
         ctx.fillText(actTitle.slice(0, 56), 28, outH - 26);
       }

@@ -130,7 +130,7 @@ export function RedemptionControls({ depth }: { depth: DepthLevel }) {
                   : `log₁₀S = ${ccc.logEntropyS.toFixed(1)}`}
               </span>
             </div>
-            <p className="line-clamp-2 text-[11px] leading-snug text-ink-muted">
+            <p className="line-clamp-2 text-micro leading-snug text-ink-muted">
               {ACT10_SECONDARY_SUMMARIES[locale][act10View]}
             </p>
           </div>

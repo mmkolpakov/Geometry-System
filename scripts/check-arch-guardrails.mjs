@@ -28,6 +28,22 @@ for (const path of files) {
 }
 limit("Inline locale === ru", inline, BASELINE_INLINE_LOCALE_RU);
 
+const uiSource = files
+  .filter(path => path === "src/App.tsx" || (path.startsWith("src/ui/") && path.endsWith(".tsx")))
+  .map(read).join("\n");
+for (const [name, pattern] of [
+  ["arbitrary hex colors", /\[#[\da-f]{3,8}\]/gi],
+  ["rgb()/rgba() calls", /\brgba?\(/gi],
+  ["arbitrary text utilities", /text-\[[^\]]+\]/g],
+  ["arbitrary z-index", /z-\[[^\]]+\]/g],
+  ["arbitrary radii", /rounded-\[[^\]]+\]/g],
+  ["inline colors", /style\s*=\s*\{\s*\{[^{}]*(?:#[\da-f]{3,8}|\brgba?\()/gi],
+]) {
+  limit(`UI ${name}`, uiSource.match(pattern)?.length ?? 0, 0);
+}
+const recipes = read("src/styles.css").replace(/@theme\s*\{[^{}]*\}/g, "");
+limit("Raw hex outside @theme", recipes.match(/#[\da-f]{3,8}/gi)?.length ?? 0, 0);
+
 for (const name of ["scores", "voices", "samples", "waves"]) {
   const path = `src/engine/audio/${name}.ts`;
   if (existsSync(path)) limit(`Retired module ${path}`, 1, 0);

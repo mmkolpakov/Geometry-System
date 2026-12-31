@@ -130,11 +130,11 @@ export function SolarTimelinePanel({
   const ui = UI_STRINGS[locale];
 
   return (
-    <div className="space-y-1.5 border-t border-[#e8cfa0]/12 pt-2.5">
+    <div className="space-y-1.5 border-t border-accent/12 pt-2.5">
       {isCanonicalSolar && (
         <>
           <SolarTimelineHeader locale={locale} solarEra={solarEra} />
-          <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#e8cfa0]/14 bg-[#15120f] p-1">
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-accent/14 bg-panel-raised p-1">
             {SOLAR_ERAS_META.map(({ id, testId }) => {
               const active = solarEra === id;
               return (
@@ -151,8 +151,8 @@ export function SolarTimelinePanel({
                   }}
                   className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs transition [@media(pointer:fine)]:md:min-h-[32px] ${
                     active
-                      ? "bg-[#f2e2be] font-semibold text-[#0c0a08] shadow-sm"
-                      : "bg-transparent text-[#cfc5b4] hover:bg-[#f5efe2]/[0.06] hover:text-[#fffaf0]"
+                      ? "bg-cta-warm font-semibold text-cta-ink shadow-sm"
+                      : "bg-transparent text-ink-warm-muted hover:bg-ink-warm/[0.06] hover:text-ink-strong"
                   }`}
                 >
                   {ui.solarEras[id].short}
@@ -220,16 +220,16 @@ function SolarTimelineHeader({
   const { liveDateIso, eraBadge } = formatSolarEraHeader(solarYears, solarEra, locale);
   const ui = UI_STRINGS[locale];
   return (
-    <div className="flex flex-col gap-1 text-xs text-[#dfd7c8]">
+    <div className="flex flex-col gap-1 text-xs text-ink-warm-body">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[#cfc5b4]">{ui.solarEraLabel}</span>
-        <span className="font-mono-tabular text-[12.5px] font-medium text-[#f2ddb2]">
+        <span className="text-ink-warm-muted">{ui.solarEraLabel}</span>
+        <span className="font-mono-tabular text-caption font-medium text-accent-strong">
           {liveDateIso}
         </span>
       </div>
       <span
         data-testid="solar-era-badge"
-        className="min-w-0 truncate whitespace-nowrap font-mono-tabular text-[11.5px] leading-snug text-[#c7b99e]"
+        className="min-w-0 truncate whitespace-nowrap font-mono-tabular text-micro leading-snug text-ink-warm-muted"
       >
         {eraBadge}
       </span>
@@ -338,24 +338,24 @@ function ActiveEpochCraftSummary({ locale }: { locale: SolarLocale }) {
   return (
     <div
       data-testid="active-epoch-craft-summary"
-      className="space-y-1 px-2 py-1 text-[11px] leading-snug font-mono-tabular text-[#c7b99e]"
+      className="space-y-1 px-2 py-1 text-micro leading-snug font-mono-tabular text-ink-warm-muted"
       aria-live="polite"
     >
       <div>{summary}</div>
       {focusedEntry && (
         <div
           data-testid="epoch-craft-provenance"
-          className="space-y-0.5 border-t border-[#e8cfa0]/10 pt-1 text-[10.5px] text-[#b9ab90]"
+          className="space-y-0.5 border-t border-accent/10 pt-1 text-micro text-ink-warm-muted"
         >
           {prov && (
             <>
-              <div className="truncate text-[#e5d5b5]">
+              <div className="truncate text-accent-muted">
                 {focusedEntry.name[locale]} · {dateRangeStr} · {prov.durationLabel[locale]}
               </div>
               {focusedStatus === "commemorative-window" && (
                 <div
                   data-testid="commemorative-window-badge"
-                  className="inline-flex items-center rounded border border-[#e8cfa0]/35 bg-[#e8cfa0]/10 px-1.5 py-0.5 text-[10px] text-[#f2ddb2]"
+                  className="inline-flex items-center rounded border border-accent/35 bg-accent/10 px-1.5 py-0.5 text-micro text-accent-strong"
                 >
                   {COMMEMORATIVE_WINDOW_BADGE[locale]}: {dateRangeStr}
                 </div>
@@ -367,13 +367,13 @@ function ActiveEpochCraftSummary({ locale }: { locale: SolarLocale }) {
                   ? ` → ${prov.endSite.name[locale]} ${formatGeoCoord(prov.endSite.latDeg, prov.endSite.lonDeg)}`
                   : ""}
               </div>
-              <div className="truncate text-[#9e917a]">
+              <div className="truncate text-ink-warm-muted">
                 COSPAR {prov.cosparId}
                 {prov.noradId ? ` · NORAD ${prov.noradId}` : ""}
               </div>
             </>
           )}
-          <div data-testid="epoch-craft-lifecycle-note" className="text-[#c7b99e]/90">
+          <div data-testid="epoch-craft-lifecycle-note" className="text-ink-warm-muted/90">
             {focusedEntry.lifecycleNote[locale]}
           </div>
         </div>
@@ -416,7 +416,7 @@ export function DeepSpaceProbeCards({
   return (
     <div className="space-y-1.5">
       {depth !== "L1" && (
-        <div className="text-[11px] text-ink-muted">{ui.probeEpochBadge}</div>
+        <div className="text-micro text-ink-muted">{ui.probeEpochBadge}</div>
       )}
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
         {activeProbes.map((sc) => {
@@ -449,14 +449,14 @@ export function DeepSpaceProbeCards({
             >
               <div
                 title={sc.name[locale]}
-                className="truncate text-[11px] font-medium text-ink-primary"
+                className="truncate text-micro font-medium text-ink-primary"
               >
                 {sc.name[locale]}
               </div>
               <div className="mt-0.5 font-mono-tabular text-xs text-cyan">
                 {formatDecimal(prop.distanceAu)} {ui.units.au}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 font-mono-tabular text-[11px] text-ink-muted">
+              <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 font-mono-tabular text-micro text-ink-muted">
                 <span>
                   {formatDecimal(prop.lightHours)} {ui.units.lh}
                 </span>
@@ -464,7 +464,7 @@ export function DeepSpaceProbeCards({
                   <span
                     data-testid="voyager-1ld-badge"
                     title={ui.probeEpochBadge}
-                    className="whitespace-nowrap rounded bg-amber/20 px-1 py-0.5 text-[9.5px] font-semibold leading-none text-amber-bright"
+                    className="whitespace-nowrap rounded bg-amber/20 px-1 py-0.5 text-micro font-semibold leading-none text-amber-bright"
                   >
                     {ui.voyagerOneLightDayBadge}
                   </span>

@@ -58,7 +58,7 @@ export function OnboardingTour() {
         role="region"
         data-testid="onboarding-tour"
         aria-label={ui.tourRegionLabel}
-        className="obs-panel pointer-events-auto w-full max-w-[330px] rounded-2xl border-amber/45 bg-[#0c0a08]/95 p-3.5 text-ink-primary shadow-2xl backdrop-blur-xl"
+        className="obs-panel pointer-events-auto w-full max-w-[330px] rounded-2xl border-amber/45 bg-panel/95 p-3.5 text-ink-primary shadow-2xl backdrop-blur-xl"
       >
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <div

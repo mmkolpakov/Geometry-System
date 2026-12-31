@@ -40,7 +40,7 @@ function solarKicker(year: number, locale: "ru" | "en" | "zh-CN") {
 
 export const QUIET_STORY_SCRIM_STYLE = {
   background:
-    "radial-gradient(ellipse 92% 92% at 18% 100%, rgba(4,6,10,0.96) 0%, rgba(4,6,10,0.78) 46%, rgba(4,6,10,0.34) 72%, rgba(4,6,10,0) 94%)",
+    "radial-gradient(ellipse 92% 92% at 18% 100%, color-mix(in oklab, var(--color-canvas) 96%, transparent) 0%, color-mix(in oklab, var(--color-canvas) 78%, transparent) 46%, color-mix(in oklab, var(--color-canvas) 34%, transparent) 72%, transparent 94%)",
 } as const;
 
 /**
@@ -159,11 +159,11 @@ export function QuietStoryOverlay({
         />
         <div className="relative flex flex-col justify-end gap-2 px-4 pb-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:px-10 sm:pb-10">
           <div className="pointer-events-auto min-w-0 max-w-[40rem]">
-            <div className="mb-2 flex items-center gap-2.5 text-[13px] text-[#e5ebf2] drop-shadow-[0_1px_4px_rgba(4,6,10,0.95)] sm:mb-3 sm:text-[14.5px]">
+            <div className="mb-2 flex items-center gap-2.5 text-label text-ink-primary drop-shadow-[0_1px_4px] drop-shadow-canvas/95 sm:mb-3 sm:text-body">
               <span className="min-w-0 break-words">{kicker}</span>
             </div>
             <h1
-              className="mb-2 min-h-0 max-w-[21ch] break-words text-[22px] leading-[1.06] tracking-[-0.024em] text-ink-primary [text-shadow:0_2px_14px_rgba(4,6,10,0.96),0_1px_3px_rgba(4,6,10,0.98)] sm:mb-6 sm:min-h-0 sm:text-[42px] lg:text-[46px]"
+              className="mb-2 min-h-0 max-w-[21ch] break-words text-title leading-display tracking-display text-ink-primary obs-story-shadow sm:mb-6 sm:min-h-0 sm:text-display"
               style={{
                 fontVariationSettings: '"wght" 565',
                 textWrap: "balance",
@@ -183,25 +183,25 @@ export function QuietStoryOverlay({
               className="obs-btn-key w-full sm:w-auto"
             >
               <span>{manifest.ctaLabel[locale]}</span>
-              <span aria-hidden="true" className="font-mono-tabular text-[#3a2e1a]">
+              <span aria-hidden="true" className="font-mono-tabular text-cta-ink">
                 →
               </span>
             </button>
           </div>
 
-          <div className="pointer-events-auto self-end flex w-full items-center justify-between gap-2.5 text-left sm:w-auto min-w-0 max-w-full break-words rounded-xl border border-[#e8cfa0]/20 bg-[#0b0a08]/82 px-3.5 py-2 font-mono-tabular text-[12px] leading-snug text-[#f2ece0] drop-shadow-[0_1px_6px_rgba(4,6,10,0.98)] backdrop-blur-md sm:text-[12.5px]">
+          <div className="pointer-events-auto self-end flex w-full items-center justify-between gap-2.5 text-left sm:w-auto min-w-0 max-w-full break-words rounded-xl border border-accent/20 bg-panel-bar/82 px-3.5 py-2 font-mono-tabular text-caption leading-snug text-ink-warm drop-shadow-[0_1px_6px] drop-shadow-canvas/98 backdrop-blur-md">
             <div className="min-w-0 overflow-hidden">
               <div className="-ml-4 flex flex-wrap items-baseline gap-y-0.5">
                 {topSegments.map((seg, segIdx) => (
                   <span
                     key={`top-${segIdx}`}
-                    className={`relative max-w-full pl-4 font-medium text-[#f2ddb2] ${
+                    className={`relative max-w-full pl-4 font-medium text-accent-strong ${
                       seg.length <= 28 ? "whitespace-nowrap" : ""
                     }`}
                   >
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute left-0 top-0 w-4 select-none text-center text-[#8e8474]"
+                      className="pointer-events-none absolute left-0 top-0 w-4 select-none text-center text-ink-warm-muted"
                     >
                       ·
                     </span>
@@ -213,17 +213,17 @@ export function QuietStoryOverlay({
                   return (
                     <span
                       key={`bot-${segIdx}`}
-                      className="relative max-w-full pl-4 text-[#dfd7c8]"
+                      className="relative max-w-full pl-4 text-ink-warm-body"
                     >
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute left-0 top-0 w-4 select-none text-center text-[#8e8474]"
+                        className="pointer-events-none absolute left-0 top-0 w-4 select-none text-center text-ink-warm-muted"
                       >
                         ·
                       </span>
                       {subParts.map((part, index) =>
                         part.startsWith("(JD") ? (
-                          <span key={index} className="hidden lg:inline text-[#b8ae9c]">
+                          <span key={index} className="hidden lg:inline text-ink-warm-muted">
                             {part}
                           </span>
                         ) : /^\d{4}-\d{2}-\d{2}$/.test(part) ? (
@@ -239,7 +239,7 @@ export function QuietStoryOverlay({
                 })}
               </div>
             </div>
-            <span aria-hidden="true" className="hidden text-[#8e8474] sm:inline">
+            <span aria-hidden="true" className="hidden text-ink-warm-muted sm:inline">
               │
             </span>
             <button
@@ -252,7 +252,7 @@ export function QuietStoryOverlay({
               aria-controls="observatory-inspector"
               aria-label={consoleLabel}
               title={`${consoleLabel} (C)`}
-              className="obs-touch-target obs-console-nudge inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-[#e8cfa0]/34 bg-[#e8cfa0]/10 px-2.5 py-1 text-[12px] font-medium text-[#f2ddb2] transition hover:border-[#f2ddb2]/75 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"
+              className="obs-touch-target obs-console-nudge inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-accent/34 bg-accent/10 px-2.5 py-1 text-caption font-medium text-accent-strong transition hover:border-accent-strong/75 hover:bg-accent/18 hover:text-ink-strong"
             >
               <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
               <span aria-hidden="true" className="sm:hidden">⌃</span>
@@ -260,7 +260,7 @@ export function QuietStoryOverlay({
                 <span aria-hidden="true" className="obs-console-nudge-pip" />
               )}
               <span>{consoleLabel}</span>
-              <kbd className="hidden rounded border border-[#e8cfa0]/30 bg-[#e8cfa0]/12 px-1 font-mono-tabular text-[11px] leading-tight text-[#f2ddb2] sm:inline">
+              <kbd className="hidden rounded border border-accent/30 bg-accent/12 px-1 font-mono-tabular text-micro leading-tight text-accent-strong sm:inline">
                 C
               </kbd>
             </button>

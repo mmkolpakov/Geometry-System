@@ -87,7 +87,7 @@ export function DimensionsControls({ depth }: { depth: DepthLevel }) {
                   })
                 }
                 aria-pressed={dimObject === id}
-                className={`rounded-lg border px-2 py-1.5 text-[11px] leading-tight font-medium transition ${
+                className={`rounded-lg border px-2 py-1.5 text-micro leading-tight font-medium transition ${
                   dimObject === id
                     ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
                     : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"

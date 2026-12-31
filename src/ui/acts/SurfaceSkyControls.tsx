@@ -51,14 +51,14 @@ function SurfaceSkyHeaderReadout() {
 
   return (
     <>
-      <div className={`rounded-xl border px-3 py-2 text-[11px] leading-snug font-medium sm:text-xs ${eraCls}`}>
+      <div className={`rounded-xl border px-3 py-2 text-micro leading-snug font-medium sm:text-xs ${eraCls}`}>
         {eraText}
       </div>
 
       {/* Clear Planetary Clock, Visible Suns & Orbital Cycle */}
-      <div className="obs-card grid grid-cols-3 gap-1.5 rounded-xl p-2 font-mono-tabular text-[11px]">
+      <div className="obs-card grid grid-cols-3 gap-1.5 rounded-xl p-2 font-mono-tabular text-micro">
         <div className="flex flex-col justify-between">
-          <div className="text-[10px] leading-tight text-ink-muted">
+          <div className="text-micro leading-tight text-ink-muted">
             {ui.archAudit.surfaceSolar}
           </div>
           <div className="mt-0.5 text-sm font-semibold text-amber-bright">
@@ -66,7 +66,7 @@ function SurfaceSkyHeaderReadout() {
           </div>
         </div>
         <div className="flex flex-col justify-between">
-          <div className="text-[10px] leading-tight text-ink-muted">
+          <div className="text-micro leading-tight text-ink-muted">
             {ui.archAudit.surfaceRotation}
           </div>
           <div className="mt-0.5 text-sm font-semibold text-cyan-bright">
@@ -74,7 +74,7 @@ function SurfaceSkyHeaderReadout() {
           </div>
         </div>
         <div className="flex flex-col justify-between">
-          <div className="text-[10px] leading-tight text-ink-muted">
+          <div className="text-micro leading-tight text-ink-muted">
             {ui.archAudit.surfaceSuns}
           </div>
           <div className="mt-0.5 text-sm font-semibold text-ink-primary">
@@ -105,7 +105,7 @@ function SurfaceSkySpeedSummary({
     locale,
   );
   return (
-    <span className="ml-auto font-mono-tabular text-[10px] text-ink-muted">
+    <span className="ml-auto font-mono-tabular text-micro text-ink-muted">
       1 {solUnit} ≈ {daySec} {secUnit} · {orbitalElapsed}
     </span>
   );
@@ -147,20 +147,20 @@ function SurfaceSkyFooterTelemetry({ depth }: { depth: DepthLevel }) {
     <>
       <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
         <div className="obs-card rounded-xl px-2.5 py-1.5">
-          <div className="text-[11px] text-ink-muted">{ui.fluxLabel}</div>
+          <div className="text-micro text-ink-muted">{ui.fluxLabel}</div>
           <div className="text-amber">
             {sky.totalFluxSolar.toFixed(2)} S<sub>☉</sub>
           </div>
         </div>
         <div className="obs-card rounded-xl px-2.5 py-1.5">
-          <div className="text-[11px] text-ink-muted">{ui.tempLabel}</div>
+          <div className="text-micro text-ink-muted">{ui.tempLabel}</div>
           <div className="text-cyan">
             {sky.equilibriumTempK.toFixed(0)} K (
             {(sky.equilibriumTempK - 273.15).toFixed(0)}°C)
           </div>
         </div>
         <div className="obs-card rounded-xl px-2.5 py-1.5">
-          <div className="text-[11px] text-ink-muted">{tidalLabel[locale]}</div>
+          <div className="text-micro text-ink-muted">{tidalLabel[locale]}</div>
           <div className={tidal > 0.62 ? "text-amber-bright" : "text-cyan"}>
             g<sub>eff</sub> {effectiveGravity.toFixed(2)} m/s²
           </div>
@@ -247,7 +247,7 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
       />
 
       <div className="space-y-1.5 rounded-xl border border-amber/25 bg-amber/5 p-2.5">
-        <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-bright">
+        <div className="text-micro font-semibold uppercase tracking-label text-amber-bright">
           {eraBarTitle[locale]}
         </div>
         <div className="grid grid-cols-2 gap-1.5">
@@ -258,7 +258,7 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
               data-testid={`era-event-${event.id}`}
               aria-label={event.label[locale]}
               onClick={() => patch({ triplePreset: event.preset, tripleSpeed: event.speed, surfaceSkyAltOffsetDeg: event.offset })}
-              className={`min-h-12 rounded-lg border px-2 py-1.5 text-left text-[10px] leading-tight transition ${
+              className={`min-h-12 rounded-lg border px-2 py-1.5 text-left text-micro leading-tight transition ${
                 triplePreset === event.preset
                   ? "border-amber/65 bg-amber/15 text-amber-bright"
                   : "border-white/12 bg-white/5 text-ink-secondary hover:border-amber/45 hover:text-amber-bright"
@@ -298,7 +298,7 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
               data-testid={`aim-${item.id}`}
               title={item.label}
               onClick={() => requestSurfaceAim(item.id)}
-              className={`flex min-w-0 items-center justify-center gap-1 rounded-lg border border-white/12 bg-white/5 px-2 py-1.5 text-[11px] leading-tight text-ink-secondary transition hover:border-amber/50 hover:text-amber-bright ${
+              className={`flex min-w-0 items-center justify-center gap-1 rounded-lg border border-white/12 bg-white/5 px-2 py-1.5 text-micro leading-tight text-ink-secondary transition hover:border-amber/50 hover:text-amber-bright ${
                 idx === 4 ? "col-span-2" : ""
               }`}
             >
@@ -315,7 +315,7 @@ export function SurfaceSkyControls({ depth }: { depth: DepthLevel }) {
               type="button"
               aria-pressed={Math.abs(tripleSpeed - spd) < 0.08}
               onClick={() => patch({ tripleSpeed: spd })}
-              className={`rounded-lg border px-2 py-1 text-[11px] font-mono-tabular transition ${
+              className={`rounded-lg border px-2 py-1 text-micro font-mono-tabular transition ${
                 Math.abs(tripleSpeed - spd) < 0.08
                   ? "border-amber/60 bg-amber/15 text-amber-bright"
                   : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"

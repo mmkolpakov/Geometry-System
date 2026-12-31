@@ -188,7 +188,7 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
             data-testid="geom-probe-readout"
             className="obs-card space-y-1 rounded-xl px-3 py-2 font-mono-tabular text-xs"
           >
-            <div className="flex items-center justify-between text-[11px] text-ink-muted">
+            <div className="flex items-center justify-between text-micro text-ink-muted">
               <span>{ui.curvatureRegimeLabels[regimeKey]}</span>
               <span>
                 {geometryProbe === "triangle"
@@ -229,11 +229,11 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
           data-testid="geom-gw-summary"
           className="obs-card space-y-1 rounded-xl px-3 py-2 text-xs text-ink-secondary"
         >
-          <div className="flex items-center justify-between font-mono-tabular text-[11px] text-amber">
+          <div className="flex items-center justify-between font-mono-tabular text-micro text-amber">
             <span>{ui.gwShortLabel}</span>
             <span>LIGO O4 · LISA 2035</span>
           </div>
-          <p className="text-[11px] leading-relaxed text-ink-secondary">
+          <p className="text-micro leading-relaxed text-ink-secondary">
             {ui.archAudit.geomGw}
           </p>
         </div>
@@ -265,7 +265,7 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
           {depth !== "L1" && (
             <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
               <div className="obs-card rounded-xl px-2.5 py-1.5">
-                <div className="text-[11px] text-ink-muted">{ui.warpAdmMassLabel}</div>
+                <div className="text-micro text-ink-muted">{ui.warpAdmMassLabel}</div>
                 <div className={warp.requiresExoticNegativeEnergy ? "text-danger" : "text-ok"}>
                   {warp.requiresExoticNegativeEnergy
                     ? ui.warpExoticRequired
@@ -273,7 +273,7 @@ export function GeometryControls({ depth }: { depth: DepthLevel }) {
                 </div>
               </div>
               <div className="obs-card rounded-xl px-2.5 py-1.5">
-                <div className="text-[11px] text-ink-muted">{ui.warpEnergyCondLabel}</div>
+                <div className="text-micro text-ink-muted">{ui.warpEnergyCondLabel}</div>
                 <div className={warp.satisfiesClassicalEnergyConditions ? "text-ok" : "text-danger"}>
                   {warp.satisfiesClassicalEnergyConditions
                     ? ui.warpWecSatisfied

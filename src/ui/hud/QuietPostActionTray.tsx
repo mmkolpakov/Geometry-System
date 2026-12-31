@@ -135,7 +135,7 @@ export function QuietPostActionTray({
           <div className="min-w-0 flex-1">
             <div className="mb-0.5 flex items-center gap-2 sm:mb-1 sm:gap-2.5">
               <span
-                className="min-w-0 truncate text-[13px] text-ink-primary sm:text-[13.5px]"
+                className="min-w-0 truncate text-label text-ink-primary"
                 style={{ fontVariationSettings: '"wght" 560' }}
               >
                 {tomokoUi.name}
@@ -147,7 +147,7 @@ export function QuietPostActionTray({
                 aria-label={voiceButtonLabel}
                 title={voiceButtonLabel}
                 onClick={handleToggleVoice}
-                className="shrink-0 rounded-[2px] border border-amber/45 px-2 py-0.5 font-mono-tabular text-[11px] text-amber-bright transition hover:border-amber-bright sm:text-[11.5px]"
+                className="shrink-0 rounded-sharp border border-amber/45 px-2 py-0.5 font-mono-tabular text-micro text-amber-bright transition hover:border-amber-bright"
               >
                 {speech.active
                   ? `■ ${currentAct.index}`
@@ -162,7 +162,7 @@ export function QuietPostActionTray({
                 </span>
               )}
             </div>
-            <p className="text-[11.75px] leading-[1.34] text-[#dde2e7] sm:text-[12.5px] sm:leading-snug">
+            <p className="text-micro leading-[1.34] text-ink-body sm:text-caption sm:leading-snug">
               {guide.greeting[locale]}
             </p>
           </div>
@@ -178,10 +178,10 @@ export function QuietPostActionTray({
               : null;
           const headlineTone =
             activeLive?.severity === "critical"
-              ? "text-[#ffb878]"
+              ? "text-danger"
               : activeLive?.severity === "memorial"
-                ? "text-[#e6d5b5]"
-                : "text-[#f7cf8d]";
+                ? "text-accent-muted"
+                : "text-amber-bright";
           const fallbackHeadline = isExoAct1
             ? activeStarSystemPreset.name[locale]
             : manifest.postFormula[locale];
@@ -196,11 +196,11 @@ export function QuietPostActionTray({
               data-consequence-phase={activeLive?.phaseKey ?? "static"}
             >
               <div
-                className={`line-clamp-2 whitespace-normal break-words text-[13.5px] font-medium leading-[1.3] transition-colors duration-200 sm:text-[14px] ${headlineTone}`}
+                className={`line-clamp-2 whitespace-normal break-words text-label font-medium leading-ui transition-colors duration-200 sm:text-body ${headlineTone}`}
               >
                 {activeLive ? activeLive.headline[locale] : fallbackHeadline}
               </div>
-              <div className="mt-1 line-clamp-2 whitespace-normal break-words text-[12px] leading-[1.3] text-[#d2d8e0] sm:text-[12.5px]">
+              <div className="mt-1 line-clamp-2 whitespace-normal break-words text-caption leading-ui text-ink-body">
                 {activeLive ? activeLive.subline[locale] : fallbackSubline}
               </div>
             </div>
@@ -215,7 +215,7 @@ export function QuietPostActionTray({
               data-testid="director-camera-preset-button"
               onClick={handleCycleCamera}
               title={`${ui.archAudit.viewPrefix}${activePreset.label[locale]}`}
-              className="obs-btn-ghost min-h-[40px] sm:min-h-[36px] min-w-0 max-w-full overflow-hidden px-2 py-1.5 text-left text-[11.5px] leading-tight sm:px-3 sm:py-2 sm:text-[12px] sm:leading-snug"
+              className="obs-btn-ghost min-h-[40px] sm:min-h-[36px] min-w-0 max-w-full overflow-hidden px-2 py-1.5 text-left text-micro leading-tight sm:px-3 sm:py-2 sm:text-caption sm:leading-snug"
             >
               <span className="min-w-0 truncate leading-tight sm:whitespace-normal sm:break-words">
                 <span className="hidden sm:inline">
@@ -231,7 +231,7 @@ export function QuietPostActionTray({
             onClick={handleReplay}
             aria-label={`↻ ${replayLabel}`}
             title={replayLabel}
-            className="obs-btn-ghost min-h-[40px] sm:min-h-[36px] min-w-0 shrink-0 px-2.5 py-1.5 text-left text-[12px] leading-snug sm:py-2"
+            className="obs-btn-ghost min-h-[40px] sm:min-h-[36px] min-w-0 shrink-0 px-2.5 py-1.5 text-left text-caption leading-snug sm:py-2"
           >
             <span aria-hidden="true">↻</span>
             <span className="hidden sm:inline">{replayLabel}</span>
@@ -246,7 +246,7 @@ export function QuietPostActionTray({
             aria-controls="observatory-inspector"
             aria-label={consoleLabel}
             title={`${consoleLabel} (C)`}
-            className="obs-console-nudge inline-flex min-h-[44px] sm:min-h-[36px] min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-[2px] border border-[#e8cfa0]/34 bg-[#e8cfa0]/10 px-2 py-1.5 text-left font-mono-tabular text-[11.5px] font-medium leading-snug text-[#f2ddb2] transition hover:border-[#f2ddb2]/75 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0] sm:px-2.5 sm:py-2 sm:text-[12px]"
+            className="obs-console-nudge inline-flex min-h-[44px] sm:min-h-[36px] min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-sharp border border-accent/34 bg-accent/10 px-2 py-1.5 text-left font-mono-tabular text-micro font-medium leading-snug text-accent-strong transition hover:border-accent-strong/75 hover:bg-accent/18 hover:text-ink-strong sm:px-2.5 sm:py-2 sm:text-caption"
           >
             <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
             <span aria-hidden="true" className="sm:hidden">⌃</span>
@@ -254,7 +254,7 @@ export function QuietPostActionTray({
               <span aria-hidden="true" className="obs-console-nudge-pip" />
             )}
             <span>{consoleLabel}</span>
-            <kbd className="obs-kbd-hint hidden rounded border border-[#e8cfa0]/30 bg-[#e8cfa0]/12 px-1 font-mono-tabular text-[11px] leading-tight text-[#f2ddb2] xl:inline">
+            <kbd className="obs-kbd-hint hidden rounded border border-accent/30 bg-accent/12 px-1 font-mono-tabular text-micro leading-tight text-accent-strong xl:inline">
               C
             </kbd>
           </button>
@@ -268,7 +268,7 @@ export function QuietPostActionTray({
                 aria-label={nextChapterLabel}
                 title={nextChapterLabel}
                 onClick={() => stepAct(1)}
-                className="obs-btn-ghost min-h-[40px] sm:min-h-[36px] min-w-0 shrink-0 px-2 py-1.5 text-left text-[11.5px] leading-snug sm:px-3 sm:py-2 sm:text-[12px]"
+                className="obs-btn-ghost min-h-[40px] sm:min-h-[36px] min-w-0 shrink-0 px-2 py-1.5 text-left text-micro leading-snug sm:px-3 sm:py-2 sm:text-caption"
               >
                 <span className="whitespace-nowrap leading-snug">
                   <span className="sm:hidden">{nextActNum}</span>

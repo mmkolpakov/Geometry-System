@@ -78,7 +78,7 @@ function Medallion({ item, destination = false }: { item: { id: ActId }; destina
       height={40}
       decoding="async"
       draggable={false}
-      className={`${destination ? "h-14 w-14" : "h-10 w-10"} shrink-0 rounded-full bg-[#08090c] object-cover ring-1 ring-[#e8cfa0]/40 shadow-[0_0_14px_rgba(232,207,160,0.16)]`}
+      className={`${destination ? "h-14 w-14" : "h-10 w-10"} shrink-0 rounded-full bg-canvas object-cover ring-1 ring-accent/40 shadow-[0_0_14px] shadow-accent/16`}
     />
   );
 }
@@ -233,8 +233,8 @@ export function SagaMapOverlay() {
       testId="saga-map-overlay"
       fullBleed
     >
-      <div className="obs-saga-atlas flex h-full w-full flex-col bg-[#070605] md:flex-row">
-        <div className="flex shrink-0 items-center gap-1 border-b border-[#e8cfa0]/14 p-2 md:hidden">
+      <div className="obs-saga-atlas flex h-full w-full flex-col bg-panel-sunken md:flex-row">
+        <div className="flex shrink-0 items-center gap-1 border-b border-accent/14 p-2 md:hidden">
           {(["list", "map"] as const).map((tab) => (
             <button
               key={tab}
@@ -242,7 +242,7 @@ export function SagaMapOverlay() {
               data-testid={`saga-mobile-tab-${tab}`}
               aria-pressed={mobileTab === tab}
               onClick={() => setMobileTab(tab)}
-              className="min-h-11 flex-1 rounded-lg text-sm font-medium text-[#d7cfc0] aria-pressed:bg-[#e8cfa0]/15 aria-pressed:text-[#f2ddb2]"
+              className="min-h-11 flex-1 rounded-lg text-sm font-medium text-ink-warm-body aria-pressed:bg-accent/15 aria-pressed:text-accent-strong"
             >
               {MOBILE_TABS[locale][tab]}
             </button>
@@ -252,27 +252,27 @@ export function SagaMapOverlay() {
 
         {/* Pane 1: Full-Height Warm Obsidian Editorial Chapter Rail */}
         <aside
-          className={`${mobileTab === "list" ? "flex" : "hidden"} min-h-0 w-full flex-1 overflow-hidden md:flex md:flex-none flex-col border-b border-[#e8cfa0]/14 bg-[#0c0a08] px-4 py-4 md:h-full md:w-[clamp(19rem,22cqi,31rem)] md:border-r md:border-b-0 md:px-5 md:py-6`}
+          className={`${mobileTab === "list" ? "flex" : "hidden"} min-h-0 w-full flex-1 overflow-hidden md:flex md:flex-none flex-col border-b border-accent/14 bg-panel px-4 py-4 md:h-full md:w-[clamp(19rem,22cqi,31rem)] md:border-r md:border-b-0 md:px-5 md:py-6`}
         >
           <div className="flex shrink-0 items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="font-mono-tabular text-[0.6875rem] tracking-[0.16em] uppercase text-[#d7b579]">
+              <div className="font-mono-tabular text-micro tracking-label uppercase text-accent-muted">
                 {ui.brand} · {OBSERVATORY_ACTS.length} {arch.sagaCount}
               </div>
               <h2
                 id="saga-map-title"
-                className="obs-heading-balance mt-1 text-[1.375rem] font-medium tracking-[-0.02em] text-[#f5f0e6]"
+                className="obs-heading-balance mt-1 text-title font-medium tracking-tight text-ink-warm"
               >
                 {arch.sagaHeading}
               </h2>
               {scarCount > 0 ? (
-                <div className="mt-1.5 flex items-center gap-2 font-mono-tabular text-[0.6875rem] text-[#d7b579]/90">
+                <div className="mt-1.5 flex items-center gap-2 font-mono-tabular text-micro text-accent-muted/90">
                   <span>{interpolate(arch.sagaMemory, { count: String(scarCount) })}</span>
                   <button
                     type="button"
                     data-testid="reset-cosmic-memory-btn"
                     onClick={resetCosmicMemory}
-                    className="rounded border border-[#e8cfa0]/25 px-1.5 py-0.5 text-[0.65625rem] text-[#ede2cc] transition hover:border-[#f2ddb2]/70 hover:bg-[#e8cfa0]/12"
+                    className="rounded border border-accent/25 px-1.5 py-0.5 text-micro text-ink-warm transition hover:border-accent-strong/70 hover:bg-accent/12"
                   >
                     {arch.sagaReset}
                   </button>
@@ -285,7 +285,7 @@ export function SagaMapOverlay() {
             <Search
               size={14}
               aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#b4a998]"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-warm-muted"
             />
             <input
               ref={searchRef}
@@ -295,17 +295,17 @@ export function SagaMapOverlay() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={arch.sagaSearch}
               aria-label={arch.sagaSearch}
-              className="w-full rounded-xl border border-[#e8cfa0]/18 bg-[#15120e] py-2 pl-9 pr-9 text-base md:text-[0.8125rem] text-[#f5f0e6] placeholder:text-[#a69c8b] focus:border-[#f0d8a8]/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f0d8a8]/55"
+              className="w-full rounded-xl border border-accent/18 bg-panel-raised py-2 pl-9 pr-9 text-base md:text-label text-ink-warm placeholder:text-ink-warm-muted focus:border-accent-strong/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong/55"
             />
             <kbd
               aria-hidden="true"
-              className="obs-kbd-hint pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 items-center justify-center rounded border border-[#e8cfa0]/20 bg-[#e8cfa0]/8 px-1.5 py-0.5 font-mono-tabular text-[0.6875rem] leading-none text-[#d7cbb8] md:inline-flex"
+              className="obs-kbd-hint pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 items-center justify-center rounded border border-accent/20 bg-accent/8 px-1.5 py-0.5 font-mono-tabular text-micro leading-none text-ink-warm-muted md:inline-flex"
             >
               /
             </kbd>
           </div>
 
-          <div className="mb-2 shrink-0 font-mono-tabular text-[0.65625rem] tracking-[0.14em] uppercase text-[#a89e8c]">
+          <div className="mb-2 shrink-0 font-mono-tabular text-micro tracking-label uppercase text-ink-warm-muted">
             {arch.sagaAll}
           </div>
 
@@ -328,7 +328,7 @@ export function SagaMapOverlay() {
               <div
                 role="status"
                 data-testid="saga-map-empty"
-                className="rounded-xl border border-[#e8cfa0]/12 bg-[#15120e]/70 px-3.5 py-6 text-center text-[0.8125rem] text-[#b7ad9c]"
+                className="rounded-xl border border-accent/12 bg-panel-raised/70 px-3.5 py-6 text-center text-label text-ink-warm-muted"
               >
                 {arch.sagaEmpty}
               </div>
@@ -353,14 +353,14 @@ export function SagaMapOverlay() {
                     onDoubleClick={() => navigateToAct(item.id)}
                     className={`flex w-full scroll-mt-2 items-center gap-3 rounded-xl border px-2.5 py-2 text-left transition ${
                       isFocused
-                        ? "border-[#e8cfa0]/55 bg-[#e8cfa0]/12 text-[#fffaf0]"
-                        : "border-transparent bg-transparent text-[#e2dad0] hover:border-[#e8cfa0]/18 hover:bg-[#f5efe2]/[0.04]"
+                        ? "border-accent/55 bg-accent/12 text-ink-strong"
+                        : "border-transparent bg-transparent text-ink-warm hover:border-accent/18 hover:bg-ink-warm/[0.04]"
                     }`}
                   >
                     <Medallion item={item} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="truncate text-[0.84375rem] font-medium text-[#f5f0e6]">
+                        <span className="truncate text-label font-medium text-ink-warm">
                           {item.shortNav[locale]}
                         </span>
                         {hasScar ? (
@@ -369,18 +369,18 @@ export function SagaMapOverlay() {
                             role="img"
                             aria-label={arch.sagaScar}
                             title={arch.sagaScar}
-                            className="pointer-events-none h-1.5 w-1.5 shrink-0 rounded-full bg-[#f2c678] shadow-[0_0_6px_rgba(242,198,120,0.65)]"
+                            className="pointer-events-none h-1.5 w-1.5 shrink-0 rounded-full bg-amber-bright shadow-[0_0_6px] shadow-amber-bright/65"
                           />
                         ) : null}
                       </div>
-                      <div className="mt-0.5 truncate text-[0.71875rem] leading-snug text-[#b7ad9c]">
+                      <div className="mt-0.5 truncate text-micro leading-snug text-ink-warm-muted">
                         {node?.scaleTag[locale]} ·{" "}
                         {SAGA_RAIL_EPISTEMIC[item.epistemic]?.[locale] ?? ui.epistemic[item.epistemic]}
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 font-mono-tabular text-[0.6875rem] uppercase tracking-wider ${
-                        isFocused || isCurrent ? "text-[#f2ddb2]" : "text-[#9f9584]"
+                      className={`shrink-0 font-mono-tabular text-micro uppercase tracking-wider ${
+                        isFocused || isCurrent ? "text-accent-strong" : "text-ink-warm-muted"
                       }`}
                     >
                       {isCurrent ? arch.sagaHere : node?.code}
@@ -394,7 +394,7 @@ export function SagaMapOverlay() {
 
         {/* Pane 2 + 3: Full-Bleed Interactive Milky Way Spatial Canvas + Floating Destination Card */}
         <div
-          className={`relative flex min-h-0 min-w-0 flex-col bg-[#060504] md:flex-1 ${mobileTab === "map" ? "flex-1 overflow-y-auto" : "shrink-0"}`}
+          className={`relative flex min-h-0 min-w-0 flex-col bg-panel-sunken md:flex-1 ${mobileTab === "map" ? "flex-1 overflow-y-auto" : "shrink-0"}`}
         >
           {/* Desktop Close Button */}
           <div className="absolute right-5 top-5 z-20 hidden md:block">
@@ -427,19 +427,19 @@ export function SagaMapOverlay() {
           />
 
           {/* Pane 3: Floating Bottom Destination Card + Single Warm-Champagne Primary CTA (G1) */}
-          <div className="relative z-20 shrink-0 border-t border-[#e8cfa0]/14 bg-[#0a0907]/94 px-4 py-3 backdrop-blur-md md:px-6 md:py-4">
+          <div className="relative z-20 shrink-0 border-t border-accent/14 bg-panel-bar/94 px-4 py-3 backdrop-blur-md md:px-6 md:py-4">
             <div className="mx-auto flex max-w-[76rem] flex-col justify-between gap-3 lg:flex-row lg:items-center">
               <div className="flex min-w-0 flex-1 items-start gap-3.5">
                 <Medallion item={focusedAct} destination />
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="hidden md:block font-mono-tabular text-[0.71875rem] tracking-[0.14em] uppercase text-[#d7b579]">
+                  <div className="hidden md:block font-mono-tabular text-micro tracking-label uppercase text-accent-muted">
                     {arch.sagaSelected} · {focusedNode.code} · {ui.bookNames[focusedAct.book]}
                   </div>
-                  <div className="obs-heading-balance truncate md:whitespace-normal text-[1.0625rem] font-semibold tracking-[-0.015em] text-[#f5f0e6]">
+                  <div className="obs-heading-balance truncate md:whitespace-normal text-subtitle font-semibold tracking-tight text-ink-warm">
                     {focusedAct.index} — <span className="md:hidden">{focusedAct.shortNav[locale]}</span>
                     <span className="hidden md:inline">{focusedAct.title[locale]}</span>
                   </div>
-                  <p className="line-clamp-2 text-[0.8125rem] leading-relaxed text-[#d7cfc0] md:line-clamp-none">
+                  <p className="line-clamp-2 text-label leading-relaxed text-ink-warm-body md:line-clamp-none">
                     {focusedAct.l1.hook[locale]}
                   </p>
                   {SCENE_CONTRACTS[focusedAct.id]?.storyBeats.length ? (
@@ -454,7 +454,7 @@ export function SagaMapOverlay() {
                             applyStoryBeatQuery(beat.query, focusedAct.id);
                             closeModal();
                           }}
-                          className="rounded-lg border border-[#e8cfa0]/22 bg-[#e8cfa0]/8 px-2.5 py-1 text-[0.75rem] font-medium text-[#ede2cc] transition hover:border-[#f2ddb2]/65 hover:bg-[#e8cfa0]/18 hover:text-[#fffaf0]"
+                          className="rounded-lg border border-accent/22 bg-accent/8 px-2.5 py-1 text-caption font-medium text-ink-warm transition hover:border-accent-strong/65 hover:bg-accent/18 hover:text-ink-strong"
                         >
                           {beat.label[locale]}
                         </button>
@@ -468,7 +468,7 @@ export function SagaMapOverlay() {
                 type="button"
                 data-testid="saga-map-open-cta"
                 onClick={() => navigateToAct(focusedAct.id)}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f2e2be] px-5 py-2.5 text-[0.84375rem] font-semibold text-[#0c0a08] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition hover:bg-[#faedd1]"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-cta-warm px-5 py-2.5 text-label font-semibold text-cta-ink shadow-[0_8px_24px] shadow-black/45 transition hover:bg-ink-strong"
               >
                 <span>{arch.sagaOpen}</span>
                 <ArrowRight size={15} aria-hidden="true" />

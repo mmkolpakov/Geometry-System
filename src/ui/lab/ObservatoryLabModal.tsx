@@ -313,7 +313,7 @@ export function ObservatoryLabModal({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber/25 bg-amber/8 px-3 py-2">
           <div>
             <div className="text-xs font-medium text-amber-bright">{copy.truthSwitch}</div>
-            <div className="text-[11px] text-ink-muted">{copy.truthDesc}</div>
+            <div className="text-micro text-ink-muted">{copy.truthDesc}</div>
           </div>
           <button
             type="button"
@@ -365,7 +365,7 @@ export function ObservatoryLabModal({
 
             {/* 7 1-click industry templates */}
             <div>
-              <div className="mb-1.5 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+              <div className="mb-1.5 text-micro font-semibold tracking-wider text-ink-muted uppercase">
                 {copy.templatesHeading}
               </div>
               <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -384,7 +384,7 @@ export function ObservatoryLabModal({
                     <span className="text-xs font-medium text-ink-primary">
                       {tpl.title[state.locale]}
                     </span>
-                    <span className="mt-0.5 font-mono-tabular text-[10px] text-amber-bright">
+                    <span className="mt-0.5 font-mono-tabular text-micro text-amber-bright">
                       {tpl.badge}
                     </span>
                   </button>
@@ -453,7 +453,7 @@ export function ObservatoryLabModal({
                 }}
                 placeholder={copy.pastePlaceholder}
                 data-testid="import-raw-textarea"
-                className="w-full rounded-xl border border-white/15 bg-slate-950/80 p-2.5 font-mono text-[11px] leading-relaxed text-ink-primary placeholder:text-ink-muted focus:border-amber/60 focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-slate-950/80 p-2.5 font-mono text-micro leading-relaxed text-ink-primary placeholder:text-ink-muted focus:border-amber/60 focus:outline-none"
               />
 
               <div className="flex flex-wrap items-center gap-2">
@@ -492,7 +492,7 @@ export function ObservatoryLabModal({
                       <div className="font-semibold">
                         ✓ {parseResult.data.provenance.sourceFormat} — {parseResult.data.name}
                       </div>
-                      <div className="font-mono-tabular text-[11px] text-ink-primary">
+                      <div className="font-mono-tabular text-micro text-ink-primary">
                         {[
                           parseResult.data.orbitals?.length
                             ? `orbitals=${parseResult.data.orbitals.length}`
@@ -575,26 +575,26 @@ export function ObservatoryLabModal({
                       {item.title[state.locale]}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`rounded-lg border px-2 py-0.5 text-[10px] font-medium ${badgeCls}`}>
+                      <span className={`rounded-lg border px-2 py-0.5 text-micro font-medium ${badgeCls}`}>
                         {CANON_VERDICT_LABELS[state.locale][item.verdict]}
                       </span>
                       <button
                         type="button"
                         onClick={() => state.applyDeepLinkQuery(item.demoQuery)}
-                        className="rounded-lg border border-white/15 bg-white/6 px-2 py-0.5 text-[11px] text-amber-bright hover:border-amber/50"
+                        className="rounded-lg border border-white/15 bg-white/6 px-2 py-0.5 text-micro text-amber-bright hover:border-amber/50"
                       >
                         {copy.showIn3d}
                       </button>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <div className="rounded-lg border border-white/8 bg-slate-950/55 p-2 text-[11px] leading-relaxed">
+                    <div className="rounded-lg border border-white/8 bg-slate-950/55 p-2 text-micro leading-relaxed">
                       <div className="mb-0.5 font-semibold text-amber">
                         {copy.canonLabel}
                       </div>
                       <div className="text-ink-secondary">{item.canon[state.locale]}</div>
                     </div>
-                    <div className="rounded-lg border border-amber/20 bg-slate-950/55 p-2 text-[11px] leading-relaxed">
+                    <div className="rounded-lg border border-amber/20 bg-slate-950/55 p-2 text-micro leading-relaxed">
                       <div className="mb-0.5 font-semibold text-amber-bright">
                         {copy.realityLabel}
                       </div>
@@ -614,7 +614,7 @@ export function ObservatoryLabModal({
 
         <div
           data-testid="lab-runtime-telemetry"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-inset/70 px-3 py-1.5 font-mono-tabular text-[11px] text-ink-secondary"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-inset/70 px-3 py-1.5 font-mono-tabular text-micro text-ink-secondary"
         >
           <span>WebGL2 · AgX</span>
           <span className="text-ink-muted">
@@ -652,12 +652,12 @@ function LabMissionsTab({
                 <div className="text-sm font-semibold text-ink-primary">
                   {mission.title}
                 </div>
-                <div className="text-[11px] text-ink-muted">
+                <div className="text-micro text-ink-muted">
                   {mission.audience} · {mission.durationMin}{" "}
                   {UI_STRINGS[fullState.locale].archAudit.minutes}
                 </div>
               </div>
-              <span className="rounded-lg border border-amber/35 bg-amber/10 px-2 py-0.5 font-mono-tabular text-[11px] text-amber-bright">
+              <span className="rounded-lg border border-amber/35 bg-amber/10 px-2 py-0.5 font-mono-tabular text-micro text-amber-bright">
                 {doneCount} / {mission.steps.length}
               </span>
             </div>
@@ -683,7 +683,7 @@ function LabMissionsTab({
                           {step.prompt}
                         </div>
                         {step.hint && (
-                          <div className="mt-0.5 text-[11px] text-ink-muted">
+                          <div className="mt-0.5 text-micro text-ink-muted">
                             {step.hint}
                           </div>
                         )}
@@ -693,7 +693,7 @@ function LabMissionsTab({
                       <button
                         type="button"
                         onClick={() => onLaunchStep(step.query!)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber/40 bg-amber/12 px-2 py-1 text-[11px] font-medium text-amber-bright hover:bg-amber/25"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber/40 bg-amber/12 px-2 py-1 text-micro font-medium text-amber-bright hover:bg-amber/25"
                       >
                         <Play size={11} />
                         <span>{launchLabel}</span>

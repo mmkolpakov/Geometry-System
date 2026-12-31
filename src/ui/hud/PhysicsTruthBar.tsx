@@ -346,9 +346,9 @@ export function PhysicsTruthBar() {
   return (
     <div
       data-testid="physics-truth-bar"
-      className="pointer-events-auto mx-auto mt-1 flex max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-xl border border-[#e8cfa0]/35 bg-[#0b0e14]/88 px-2.5 py-1 font-mono-tabular text-[11px] text-[#f1ddb6] shadow-lg backdrop-blur-md"
+      className="pointer-events-auto mx-auto mt-1 flex max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-xl border border-accent/35 bg-surface/88 px-2.5 py-1 font-mono-tabular text-micro text-accent-strong shadow-lg backdrop-blur-md"
     >
-      <span className="inline-flex items-center gap-1 font-semibold tracking-wider text-[#e8cfa0]">
+      <span className="inline-flex items-center gap-1 font-semibold tracking-wider text-accent">
         <Gauge size={12} />
         {copy.badge}
       </span>
@@ -359,13 +359,13 @@ export function PhysicsTruthBar() {
       {importProvenance && (
         <>
           <span className="text-ink-muted">·</span>
-          <span className="rounded bg-amber/15 px-1.5 py-0.5 text-[10px] text-amber-bright">
+          <span className="rounded bg-amber/15 px-1.5 py-0.5 text-micro text-amber-bright">
             {importProvenance.sourceFormat}
           </span>
           <button
             type="button"
             onClick={resetCanonicalConfig}
-            className="inline-flex items-center gap-1 rounded border border-white/15 px-1.5 py-0.5 text-[10px] text-ink-secondary hover:border-amber/50 hover:text-white"
+            className="inline-flex items-center gap-1 rounded border border-white/15 px-1.5 py-0.5 text-micro text-ink-secondary hover:border-amber/50 hover:text-white"
           >
             <RotateCcw size={10} />
             {copy.resetImport}

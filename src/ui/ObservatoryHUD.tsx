@@ -91,7 +91,7 @@ function FpsMeterBadge() {
   return (
     <div
       data-testid="fps-meter-pill"
-      className="obs-bar pointer-events-none fixed left-3 top-14 z-20 rounded-xl px-2.5 py-1 font-mono-tabular text-[11px] text-ink-secondary"
+      className="obs-bar pointer-events-none fixed left-3 top-14 z-20 rounded-xl px-2.5 py-1 font-mono-tabular text-micro text-ink-secondary"
     >
       {`${Math.round(perf.fps)} FPS · ${Math.round(perf.frameMsAvg)}ms · ${Number(
         perf.dpr.toFixed(2),
@@ -346,7 +346,7 @@ export function ObservatoryHUD({
           data-testid="scene-loading-indicator"
           className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center"
         >
-          <div className="obs-bar flex items-center gap-2.5 rounded-full border border-[#e8cfa0]/25 bg-[#0c0a08]/88 px-4 py-2 font-mono-tabular text-xs text-[#e8cfa0] shadow-xl">
+          <div className="obs-bar flex items-center gap-2.5 rounded-full border border-accent/25 bg-panel/88 px-4 py-2 font-mono-tabular text-xs text-accent shadow-xl">
             <span className="h-2 w-2 rounded-full bg-amber motion-safe:animate-pulse" />
             <span>
               {locale === "zh-CN"

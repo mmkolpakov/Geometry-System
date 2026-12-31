@@ -100,7 +100,7 @@ export function SettingsPopover() {
           role="dialog"
           data-testid="settings-popover"
           aria-label={ui.settingsTitle}
-          className="obs-panel obs-scroll absolute inset-x-0 top-full z-40 mt-2 max-h-[min(78dvh,calc(100dvh-5rem))] w-auto space-y-3 overflow-y-auto rounded-2xl bg-[#0b0a08]/96 p-3.5 text-xs text-ink-primary shadow-2xl backdrop-blur-xl sm:left-auto sm:right-0 sm:w-72"
+          className="obs-panel obs-scroll absolute inset-x-0 top-full z-(--z-popover) mt-2 max-h-[min(78dvh,calc(100dvh-5rem))] w-auto space-y-3 overflow-y-auto rounded-2xl bg-panel-bar/96 p-3.5 text-xs text-ink-primary shadow-2xl backdrop-blur-xl sm:left-auto sm:right-0 sm:w-72"
         >
           <div className="font-semibold tracking-wider uppercase text-amber">
             {ui.settingsTitle}
@@ -180,7 +180,7 @@ export function SettingsPopover() {
               onClick={toggleFpsMeter}
               className={`obs-touch-target flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition ${
                 showFpsMeter
-                  ? "border-[#e8cfa0]/50 bg-[#e8cfa0]/10 text-[#f6e7c6]"
+                  ? "border-accent/50 bg-accent/10 text-accent-paper"
                   : "border-white/10 bg-white/5 text-ink-secondary hover:bg-white/12 hover:text-white"
               }`}
             >
@@ -188,7 +188,7 @@ export function SettingsPopover() {
               <span
                 aria-hidden="true"
                 className={`relative h-4 w-7 shrink-0 rounded-full transition ${
-                  showFpsMeter ? "bg-[#e8cfa0]/75" : "bg-white/15"
+                  showFpsMeter ? "bg-accent/75" : "bg-white/15"
                 }`}
               >
                 <span
@@ -205,15 +205,15 @@ export function SettingsPopover() {
               onClick={toggleCharacterShortcuts}
               className={`obs-touch-target flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition ${
                 characterShortcutsEnabled
-                  ? "border-[#e8cfa0]/50 bg-[#e8cfa0]/10 text-[#f6e7c6]"
+                  ? "border-accent/50 bg-accent/10 text-accent-paper"
                   : "border-white/10 bg-white/5 text-ink-secondary hover:bg-white/12 hover:text-white"
               }`}
             >
               <span className="text-left">
                 <span className="block">{ui.characterShortcutsLabel}</span>
-                <span className="mt-0.5 block text-[10px] text-ink-muted">{ui.characterShortcutsHint}</span>
+                <span className="mt-0.5 block text-micro text-ink-muted">{ui.characterShortcutsHint}</span>
               </span>
-              <span aria-hidden="true" className={`relative h-4 w-7 shrink-0 rounded-full transition ${characterShortcutsEnabled ? "bg-[#e8cfa0]/75" : "bg-white/15"}`}>
+              <span aria-hidden="true" className={`relative h-4 w-7 shrink-0 rounded-full transition ${characterShortcutsEnabled ? "bg-accent/75" : "bg-white/15"}`}>
                 <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${characterShortcutsEnabled ? "left-3.5" : "left-0.5"}`} />
               </span>
             </button>
@@ -227,7 +227,7 @@ export function SettingsPopover() {
                 openLab();
                 setOpen(false);
               }}
-              className="obs-touch-target flex items-center gap-2 rounded-lg border border-[#e8cfa0]/25 bg-[#e8cfa0]/8 px-3 py-2 text-xs text-[#f6e7c6] transition hover:bg-[#e8cfa0]/16 sm:hidden"
+              className="obs-touch-target flex items-center gap-2 rounded-lg border border-accent/25 bg-accent/8 px-3 py-2 text-xs text-accent-paper transition hover:bg-accent/16 sm:hidden"
             >
               <FlaskConical size={13} className="shrink-0 text-amber" />
               <span>{labLabel}</span>
@@ -260,7 +260,7 @@ export function SettingsPopover() {
               onClick={() => void handleCopyShare()}
               className="obs-touch-target flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white"
             >
-              {copied ? <Check size={13} className="shrink-0 text-ok" /> : <Share2 size={13} className="shrink-0 text-[#e8cfa0]" />}
+              {copied ? <Check size={13} className="shrink-0 text-ok" /> : <Share2 size={13} className="shrink-0 text-accent" />}
               <span>{copied ? ui.copied : ui.share}</span>
             </button>
             <button

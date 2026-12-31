@@ -121,7 +121,7 @@ export function HudActStepper() {
                   data-testid={`act-${item.id}`}
                   aria-current={active ? "step" : undefined}
                   onClick={() => setAct(item.id)}
-                  className={`${hiddenOnMobile ? "max-sm:hidden " : ""}flex shrink-0 scroll-mr-4 items-center gap-1.5 rounded-lg px-1.5 py-1 text-[0.6875rem] transition sm:px-2.5 sm:py-1.5 sm:text-xs ${
+                  className={`${hiddenOnMobile ? "max-sm:hidden " : ""}flex shrink-0 scroll-mr-4 items-center gap-1.5 rounded-lg px-1.5 py-1 text-micro transition sm:px-2.5 sm:py-1.5 sm:text-xs ${
                     active
                       ? "bg-amber font-semibold text-canvas"
                       : "text-ink-secondary hover:bg-white/8 hover:text-white"
@@ -155,9 +155,9 @@ export function HudActStepper() {
         </button>
       </div>
 
-      <div className="obs-bar pointer-events-auto hidden min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[0.75rem] lg:flex">
+      <div className="obs-bar pointer-events-auto hidden min-w-0 max-w-full items-center gap-2 rounded-xl px-3 py-1.5 text-caption lg:flex">
         {act === "red-coast" ? (
-          <span className="font-mono-tabular text-[#8be0ff]">
+          <span className="font-mono-tabular text-cyan-bright">
             {formatStarSystemSpanAu(
               getStarSystemPreset(activeStarSystemId, customStarSystem),
               false,
@@ -166,12 +166,12 @@ export function HudActStepper() {
             )}
           </span>
         ) : (
-          <CompactScaleReadout className="font-mono-tabular text-[#8be0ff]" />
+          <CompactScaleReadout className="font-mono-tabular text-cyan-bright" />
         )}
         {(act === "red-coast" || act === "dark-forest" || act === "surface-sky") && (
           <>
             <span className="text-white/35">·</span>
-            <span className="min-w-0 truncate text-[#cbd7e6]">
+            <span className="min-w-0 truncate text-ink-body">
               {act === "surface-sky" ? ui.surfaceDragHint : ui.dragHint}
             </span>
           </>

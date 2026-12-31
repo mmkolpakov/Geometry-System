@@ -461,7 +461,7 @@ export default function App() {
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-20"
           style={{
-            backgroundColor: "#05070d",
+            backgroundColor: "var(--color-canvas)",
             opacity: cutCurtainPhase === "flash" ? 0.82 : 0,
             transition:
               cutCurtainPhase === "fade"
