@@ -9,6 +9,24 @@ export interface HeroAnchorTelemetry {
   heroAnchorError?: string;
 }
 
+export function resolveHeroAnchor(
+  activeController: (ISceneController & { getHeroAnchor?(state: ObservatoryState, out: THREE.Vector3): boolean }) | undefined,
+  state: ObservatoryState,
+  anchor = new THREE.Vector3(),
+  bounds = new THREE.Box3(),
+): THREE.Vector3 | null {
+  if (activeController?.getHeroAnchor?.(state, anchor)) return anchor;
+  if (!activeController) return null;
+  if (state.act === "red-coast" && activeController.getTrackedTargetPosition?.(state.selectedSolarBody, state, anchor)) return anchor;
+  if (state.act === "droplet-qcd" && activeController.getTrackedTargetPosition?.("droplet", state, anchor)) return anchor;
+  if (state.act === "pocket-universe") {
+    const portal = activeController.group.getObjectByName("pocket-portal-aperture");
+    if (portal) return portal.getWorldPosition(anchor);
+  }
+  bounds.setFromObject(activeController.group);
+  return bounds.isEmpty() ? null : bounds.getCenter(anchor);
+}
+
 export function buildHeroAnchorTelemetry(
   activeController: ISceneController | undefined,
   state: ObservatoryState,
@@ -16,10 +34,10 @@ export function buildHeroAnchorTelemetry(
   viewportW: number,
   viewportH: number,
 ): HeroAnchorTelemetry {
-  const heroAnchor = new THREE.Vector3();
+  const heroAnchor = resolveHeroAnchor(activeController, state);
   const heroAnchorKind = {
     "red-coast": "earth-or-selected-body",
-    "three-suns": "three-suns-barycenter",
+    "three-suns": "three-suns-bounds",
     "surface-sky": "zikkurat",
     "droplet-qcd": "hero-fleet-and-droplet",
     "dark-forest": "dark-forest-radio-beacon",
@@ -29,26 +47,11 @@ export function buildHeroAnchorTelemetry(
     "pocket-universe": "pocket-universe-throat",
     "redemption-time": "calabi-yau-ccc-core",
   }[state.act];
-  let hasHeroAnchor = false;
-  if (activeController) {
-    if (state.act === "red-coast") {
-      hasHeroAnchor = Boolean(
-        activeController.getTrackedTargetPosition?.(state.selectedSolarBody, state, heroAnchor),
-      );
-    }
-    if (!hasHeroAnchor) {
-      const bounds = new THREE.Box3().setFromObject(activeController.group);
-      if (!bounds.isEmpty()) {
-        bounds.getCenter(heroAnchor);
-        hasHeroAnchor = true;
-      }
-    }
-  }
-  const heroAnchorError = hasHeroAnchor
+  const heroAnchorError = heroAnchor
     ? undefined
     : `No hero anchor available for act ${state.act}`;
   let heroScreen: { x: number; y: number; visible: boolean } | null = null;
-  if (hasHeroAnchor) {
+  if (heroAnchor) {
     camera.updateMatrixWorld();
     camera.updateProjectionMatrix();
     const ndc = heroAnchor.clone().project(camera);
@@ -59,7 +62,7 @@ export function buildHeroAnchorTelemetry(
     };
   }
   return {
-    heroAnchor: hasHeroAnchor
+    heroAnchor: heroAnchor
       ? [Number(heroAnchor.x.toFixed(6)), Number(heroAnchor.y.toFixed(6)), Number(heroAnchor.z.toFixed(6))]
       : null,
     heroAnchorKind,

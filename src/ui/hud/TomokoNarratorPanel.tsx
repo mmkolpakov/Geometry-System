@@ -121,7 +121,7 @@ export function TomokoNarratorPanel() {
       data-hud-role="tomoko"
       data-testid="tomoko-narrator-panel"
       aria-label={tomokoUi.name}
-      className="obs-panel bg-[#070b12]/95 pointer-events-auto flex h-auto max-h-[50dvh] w-full min-h-0 min-w-0 max-w-full flex-col overflow-hidden rounded-[2px] border-amber/30 p-3 text-ink-primary md:h-auto md:max-h-[calc(100dvh-8.25rem)] md:w-[356px]"
+      className="obs-panel bg-[#070b12]/95 pointer-events-auto mt-auto flex h-auto max-h-[31.9dvh] w-full min-h-0 min-w-0 max-w-full flex-col overflow-y-auto rounded-[2px] border-amber/30 p-3 text-ink-primary md:w-[356px]"
     >
       {/* Living Museum 4:5 Portrait + Persona Header (zero AI circle, zero animate-pulse) */}
       <div className="flex shrink-0 items-center gap-3.5">

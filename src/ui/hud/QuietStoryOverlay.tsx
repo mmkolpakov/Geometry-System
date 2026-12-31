@@ -150,7 +150,7 @@ export function QuietStoryOverlay({
     return (
       <section
         data-testid="quiet-entry-overlay"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 max-h-[100dvh] overflow-y-auto overscroll-contain"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 max-h-[31.9dvh] overflow-y-auto overscroll-contain"
       >
         <div className="obs-scrim-bottom pointer-events-none absolute inset-x-0 bottom-0 h-[32vh] sm:h-[340px]" />
         <div

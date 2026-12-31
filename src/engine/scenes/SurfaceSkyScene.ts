@@ -122,6 +122,7 @@ export class SurfaceSkyScene implements ISceneController {
 
   private tmpDir = new THREE.Vector3();
   private tmpPos = new THREE.Vector3();
+  readonly heroAnchor = new THREE.Vector3();
   tmpColA = new THREE.Color();
   tmpColB = new THREE.Color();
   tmpColC = new THREE.Color();
@@ -141,6 +142,11 @@ export class SurfaceSkyScene implements ISceneController {
     SurfaceAtmosphereBuilder.buildLighting(this, ctx);
     SurfaceAtmosphereBuilder.buildEraParticles(this);
 
+  }
+
+  getHeroAnchor(_state: ObservatoryState, out: THREE.Vector3): boolean {
+    this.group.localToWorld(out.copy(this.heroAnchor));
+    return true;
   }
 
   getEnvironment(): ActEnvironmentConfig {

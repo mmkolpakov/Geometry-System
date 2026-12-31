@@ -368,6 +368,23 @@ export class TripleSunsScene implements ISceneController {
     return getActEnvironmentBase("three-suns");
   }
 
+  private readonly starBounds = new THREE.Box3();
+  private readonly bodyBounds = new THREE.Box3();
+
+  getHeroAnchor(state: ObservatoryState, out: THREE.Vector3): boolean {
+    const bodies = getLiveSimFrame(state.sim).bodies;
+    this.starBounds.makeEmpty();
+    for (const [i, mesh] of this.tripleMeshes.entries()) {
+      if (!mesh.visible || bodies[i]?.kind !== "star") continue;
+      mesh.updateWorldMatrix(true, false);
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      this.starBounds.union(this.bodyBounds.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld));
+    }
+    if (this.starBounds.isEmpty()) return false;
+    this.starBounds.getCenter(out);
+    return true;
+  }
+
   onEnter(_ctx: EngineContext, state: ObservatoryState): void {
     const sim = getLiveSimFrame(state.sim);
     this.resetTrails();

@@ -108,6 +108,7 @@ export class ObservatoryEngine {
   private readonly glRendererName: string;
   private uninstallObsHook: (() => void) | null = null;
   private lastAct: ActId;
+  private renderedState = useObservatoryStore.getState();
   private lastTruthOverlay = false;
   private lastConfigRevision = useObservatoryStore.getState().configRevision;
   private lastAudioTheme = useObservatoryStore.getState().audioTheme;
@@ -482,7 +483,8 @@ export class ObservatoryEngine {
   }
 
   private buildObsSnapshot(): EphemerisObsSnapshot {
-    const state = useObservatoryStore.getState();
+    // During a lazy import the requested act has no rendered geometry yet.
+    const state = this.renderedState;
     const info = this.renderer.info;
     const perf = this.post.buildPerfSnapshot();
     const avg = perf.frameMsAvg;
@@ -1039,7 +1041,7 @@ export class ObservatoryEngine {
       this.stereoXR?.updateXR(dt, state);
     } else {
       this.stereoXR?.applyGyro(dt);
-      this.post.updateDynamicViewOffset(dt, state);
+      if (active) this.post.updateDynamicViewOffset(state, active);
     }
     this.camera.getWorldPosition(this.tmpCamWorld);
     this.milkyWayDome.position.copy(this.tmpCamWorld);
@@ -1078,7 +1080,10 @@ export class ObservatoryEngine {
       }
     }
 
-    if (active) this.sceneLoader.onActiveFrameRendered(state.act);
+    if (active) {
+      this.renderedState = state;
+      this.sceneLoader.onActiveFrameRendered(state.act);
+    }
 
     if (labels.length > 0 || !this.lastLabelsEmpty) {
       this.lastLabelsEmpty = labels.length === 0;
