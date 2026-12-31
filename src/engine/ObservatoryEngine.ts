@@ -18,7 +18,7 @@ import {
   type ObservatoryState,
 } from "../state/observatoryStore";
 import { EngineAssetRegistry } from "./assetRegistry";
-import { activateSolarLabel, ObservatoryCameraRig, resolvePickedLabelId } from "./cameraRig";
+import { ObservatoryCameraRig } from "./cameraRig";
 import { PALETTE } from "./palette";
 import { disposeObjectTree } from "./gpuDispose";
 import {
@@ -32,6 +32,7 @@ import { MILKY_WAY_FRAGMENT, MILKY_WAY_VERTEX } from "./shaders/sky";
 import { createStellarMaterials } from "./stellarMaterials";
 import { LabelProjection } from "./sceneLabels";
 import { EngineSceneLoader, createStartupController } from "./engineSceneLoader";
+import { buildHeroAnchorTelemetry } from "./observatoryHeroAnchor"; import { activateObservatoryLabel } from "./observatoryLabelActivation";
 
 export { MAX_RESIDENT_SCENES, selectEvictableSceneAct } from "./engineSceneLoader";
 import {
@@ -107,6 +108,7 @@ export class ObservatoryEngine {
   private readonly glRendererName: string;
   private uninstallObsHook: (() => void) | null = null;
   private lastAct: ActId;
+  private renderedState = useObservatoryStore.getState();
   private lastTruthOverlay = false;
   private lastConfigRevision = useObservatoryStore.getState().configRevision;
   private lastAudioTheme = useObservatoryStore.getState().audioTheme;
@@ -482,11 +484,13 @@ export class ObservatoryEngine {
   }
 
   private buildObsSnapshot(): EphemerisObsSnapshot {
-    const state = useObservatoryStore.getState();
+    // During a lazy import the requested act has no rendered geometry yet.
+    const state = this.renderedState;
     const info = this.renderer.info;
     const perf = this.post.buildPerfSnapshot();
     const avg = perf.frameMsAvg;
     const p95 = perf.frameMsP95;
+    const heroTelemetry = buildHeroAnchorTelemetry(this.sceneLoader.controllers.get(state.act), state, this.camera, this.post.viewportW, this.post.viewportH);
     return {
       version: APP_VERSION,
       timestamp: new Date().toISOString(),
@@ -529,12 +533,11 @@ export class ObservatoryEngine {
         near: Number(this.camera.near.toFixed(4)),
         far: Number(this.camera.far.toFixed(1)),
       },
+      ...heroTelemetry,
       assets: this.assets.getAssetTelemetry(),
       hud: collectDomClarityMetrics(),
     };
   }
-
-
   private applyEnvironmentOnly(
     act: ActId,
     active: ISceneController,
@@ -715,7 +718,6 @@ export class ObservatoryEngine {
     this.pointerDownTime = performance.now();
     this.pointerDownButton = e.button;
   };
-
   private onPointerMove = (e: PointerEvent): void => {
     if (this.activePointers.has(e.pointerId)) {
       const d = Math.hypot(
@@ -793,22 +795,7 @@ export class ObservatoryEngine {
       this.prevFrameMs = performance.now();
     }
   }; handleKeyboardKey(code: string): boolean { return this.cameraRig.handleKeyboardKey(code); }
-  activateLabel(id: string): string | null {
-    const label = this.frameLabels.find((item) => item.id === id), state = useObservatoryStore.getState(), active = this.sceneLoader.controllers.get(state.act);
-    if (!label?.visible || !active) return null;
-    const semanticId = activateSolarLabel(id, state, (freshState) => active.onFlyToSelected?.(freshState, this.ctx));
-    if (semanticId) return semanticId;
-    let pickedId: string | null = null;
-    const picked = this.cameraRig.tryScreenPick(label.x, label.y, this.post.viewportW, this.post.viewportH, this.raycaster, () => {
-      const ok = active.onPick?.(this.raycaster, state, this.ctx) ?? false;
-      if (ok) {
-        const freshState = useObservatoryStore.getState();
-        pickedId = resolvePickedLabelId(freshState.act, label.id, freshState);
-      }
-      return ok;
-    });
-    return picked ? pickedId : null;
-  }
+  activateLabel(id: string): string | null { const state = useObservatoryStore.getState(); return activateObservatoryLabel(id, this.frameLabels, state, this.sceneLoader.controllers.get(state.act), this.ctx, this.raycaster, this.post.viewportW, this.post.viewportH, this.cameraRig.tryScreenPick.bind(this.cameraRig), useObservatoryStore.getState); }
   private onContextLost = (e: Event): void => {
     e.preventDefault();
     this.contextLost = true;
@@ -843,11 +830,9 @@ export class ObservatoryEngine {
       this.prevFrameMs = nowMs;
       return;
     }
-
     if (!xrPresenting) {
       this.post.applyPendingResize();
     }
-
     const rawDt = Math.max(0, (nowMs - this.prevFrameMs) / 1000);
     this.prevFrameMs = nowMs;
     const frameMs = Math.min(rawDt * 1000, 250);
@@ -942,7 +927,6 @@ export class ObservatoryEngine {
         active.onFlyToSelected?.(state, this.ctx);
       }
     }
-
     const labels = this.frameLabels;
     labels.length = 0;
     this.projection.beginFrame();
@@ -1045,7 +1029,7 @@ export class ObservatoryEngine {
       this.stereoXR?.updateXR(dt, state);
     } else {
       this.stereoXR?.applyGyro(dt);
-      this.post.updateDynamicViewOffset(dt, state);
+      if (active) this.post.updateDynamicViewOffset(state, active);
     }
     const solarRenderController = state.act === "red-coast"
       ? this.sceneLoader.controllers.get("red-coast")
@@ -1098,8 +1082,10 @@ export class ObservatoryEngine {
         solarRender?.finishTrueScaleRender?.(this.camera, this.cameraRig.controls.target);
       }
     }
-    if (active) this.sceneLoader.onActiveFrameRendered(state.act);
-
+    if (active) {
+      this.renderedState = state;
+      this.sceneLoader.onActiveFrameRendered(state.act);
+    }
     if (labels.length > 0 || !this.lastLabelsEmpty) {
       this.lastLabelsEmpty = labels.length === 0;
       this.onLabels(labels);

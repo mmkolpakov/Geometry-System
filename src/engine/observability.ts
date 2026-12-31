@@ -54,6 +54,10 @@ export interface EphemerisObsSnapshot {
     near: number;
     far: number;
   };
+  heroAnchor: [number, number, number] | null;
+  heroAnchorKind: string;
+  heroScreen: { x: number; y: number; visible: boolean } | null;
+  heroAnchorError?: string;
   assets: AssetTelemetrySnapshot;
   hud: DomClarityMetrics;
 }
@@ -171,7 +175,7 @@ export function collectDomClarityMetrics(): DomClarityMetrics {
 
 declare global {
   interface Window {
-    __EPHEMERIS_OBS__?: () => EphemerisObsSnapshot;
+      __EPHEMERIS_OBS__?: () => EphemerisObsSnapshot;
     __EPHEMERIS_TRACE__?: (opts?: TraceQueryOptions) => TraceSnapshot;
     __EPHEMERIS_CAMERA_ORBIT__?: (dThetaRad: number, dPhiRad?: number) => void;
     __EPHEMERIS_SETTLE_CAMERA__?: () => void;

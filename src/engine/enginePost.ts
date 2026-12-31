@@ -9,7 +9,8 @@ import { DISPLAY_GRADE_SHADER } from "./shaders/post";
 import { syncRadialPsfViewport } from "./shaders/materialRegistry";
 import type { StereoXRManager } from "./xr/StereoXRManager";
 import { useObservatoryStore, type ObservatoryState, type PerformanceMode } from "../state/observatoryStore";
-import type { ActEnvironmentConfig } from "./types";
+import type { ActEnvironmentConfig, ISceneController } from "./types";
+import { resolveHeroAnchor } from "./observatoryHeroAnchor";
 import type { ObservatoryCameraRig } from "./cameraRig";
 import { runtimeTrace } from "./tracing/traceRing";
 
@@ -95,8 +96,8 @@ export class EnginePost {
   canvasTop = 0;
   private viewOffsetX = 0;
   private viewOffsetY = 0;
-  private cachedMobileInspectorH = 0;
-  private lastMobileInspectorPollMs = 0;
+  private readonly heroBounds = new THREE.Box3();
+  private readonly tmpHeroScreen = new THREE.Vector3();
   private readonly frameTimesMs = new Float32Array(FRAME_RING_LEN);
   /** Pre-allocated sort scratch for the DRS governor / telemetry getter (no per-frame arrays). */
   private readonly scratchFrameTimes = new Float32Array(FRAME_RING_LEN);
@@ -368,74 +369,47 @@ export class EnginePost {
     return computeDrawerViewOffsetX(w, state);
   }
 
-  private targetViewOffsetY(
-    w: number,
-    h: number,
-    state = useObservatoryStore.getState(),
-  ): number {
-    if (
-      state.presentationMode ||
-      state.stereoMode !== "off" ||
-      this.renderer.xr.isPresenting ||
-      w >= 768 ||
-      h <= 0
-    ) {
-      return 0;
-    }
-    const mobileDrawerOpen = !state.hudCollapsed || state.tomokoOpen;
-    if (!mobileDrawerOpen) return 0;
-    const now = performance.now();
-    if (now - this.lastMobileInspectorPollMs > 300 || this.cachedMobileInspectorH <= 0) {
-      this.lastMobileInspectorPollMs = now;
-      const selector = state.tomokoOpen
-        ? '[data-hud-role="tomoko"]'
-        : '[data-hud-role="inspector"]';
-      const drawer = document.querySelector(selector) as HTMLElement | null;
-      this.cachedMobileInspectorH = drawer
-        ? Math.min(h * 0.48, drawer.getBoundingClientRect().height)
-        : h * 0.36;
-    }
-    return Math.max(0, this.cachedMobileInspectorH * 0.42);
+  private safeFrameViewOffsetY(h: number, state: ObservatoryState, active: ISceneController): number {
+    if (state.presentationMode || state.stereoMode !== "off" || (state.hudCollapsed && !state.tomokoOpen)) return 0;
+    const topbar = document.querySelector<HTMLElement>('[data-hud-role="topbar"]');
+    const footer = document.querySelector<HTMLElement>('[data-hud-role="footer"]');
+    const hero = resolveHeroAnchor(active, state, this.tmpHeroScreen, this.heroBounds);
+    if (!hero || !topbar) return 0;
+    this.camera.updateMatrixWorld();
+    hero.project(this.camera);
+    if (!Number.isFinite(hero.y) || Math.abs(hero.z) > 1) return 0;
+    const top = topbar.getBoundingClientRect().bottom - this.canvasTop;
+    const bottom = h - (footer?.getBoundingClientRect().height ?? 0);
+    // Positive view offsets shift the projected image up. Undo the current shift first.
+    const current = this.camera.view?.enabled ? this.camera.view.offsetY : 0;
+    const offset = current + (1 - hero.y) * h / 2 - (top + bottom) / 2;
+    return Math.abs(offset) <= h / 2 ? offset : 0;
   }
 
   private applyCameraViewOffset(w: number, h: number, snap: boolean): void {
     if (this.renderer.xr.isPresenting) return;
     const targetX = this.targetViewOffsetX(w);
-    const targetY = this.targetViewOffsetY(w, h);
     if (snap) {
       this.viewOffsetX = targetX;
-      this.viewOffsetY = targetY;
+      this.viewOffsetY = 0;
     }
     applyDrawerViewOffset(this.camera, w, h, this.viewOffsetX, this.viewOffsetY, 0.5);
   }
 
   updateDynamicViewOffset(
-    dt: number,
-    state: ReturnType<typeof useObservatoryStore.getState>,
+    state: ObservatoryState,
+    active: ISceneController,
   ): void {
     if (this.renderer.xr.isPresenting) return;
     const w = this.viewportW;
     const h = this.viewportH;
     if (w <= 0 || h <= 0) return;
     const targetX = this.targetViewOffsetX(w, state);
-    const targetY = this.targetViewOffsetY(w, h, state);
-    if (
-      Math.abs(this.viewOffsetX - targetX) <= 0.4 &&
-      Math.abs(this.viewOffsetY - targetY) <= 0.4
-    ) {
-      if (this.viewOffsetX !== targetX || this.viewOffsetY !== targetY) {
-        this.viewOffsetX = targetX;
-        this.viewOffsetY = targetY;
-        applyDrawerViewOffset(this.camera, w, h, targetX, targetY, 0.001);
-        this.camera.updateProjectionMatrix();
-      }
-      return;
-    }
-    const alpha = 1 - Math.exp(-dt * 11);
-    this.viewOffsetX = THREE.MathUtils.lerp(this.viewOffsetX, targetX, alpha);
-    this.viewOffsetY = THREE.MathUtils.lerp(this.viewOffsetY, targetY, alpha);
-    applyDrawerViewOffset(this.camera, w, h, this.viewOffsetX, this.viewOffsetY, 0.4);
-    this.camera.updateProjectionMatrix();
+    const targetY = this.safeFrameViewOffsetY(h, state, active);
+    if (this.viewOffsetX === targetX && Math.abs(this.viewOffsetY - targetY) < 0.001) return;
+    this.viewOffsetX = targetX;
+    this.viewOffsetY = targetY;
+    applyDrawerViewOffset(this.camera, w, h, targetX, targetY, 0.001);
   }
 
   applyPendingResize(): void {
