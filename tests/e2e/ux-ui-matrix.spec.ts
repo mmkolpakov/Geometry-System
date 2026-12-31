@@ -599,6 +599,14 @@ test.describe("Ephemeris v35.0.0 UX/UI & Controls Matrix Contracts", () => {
     await page.getByTestId("stereo-mode-sbs").click();
     await expect(page.getByTestId("stereo-ipd-slider")).toBeVisible();
     await page.getByTestId("stereo-ipd-slider").fill("68");
+    await page.waitForFunction(() => {
+      const snapshot = (
+        window as Window & {
+          __EPHEMERIS_OBS__?: () => { stereoMode?: string };
+        }
+      ).__EPHEMERIS_OBS__?.();
+      return snapshot?.stereoMode === "sbs";
+    });
     const obsSbs = await page.evaluate(() =>
       (
         window as Window & {
@@ -609,6 +617,14 @@ test.describe("Ephemeris v35.0.0 UX/UI & Controls Matrix Contracts", () => {
     expect(obsSbs?.stereoMode).toBe("sbs");
 
     await page.getByTestId("stereo-mode-anaglyph").click();
+    await page.waitForFunction(() => {
+      const snapshot = (
+        window as Window & {
+          __EPHEMERIS_OBS__?: () => { stereoMode?: string };
+        }
+      ).__EPHEMERIS_OBS__?.();
+      return snapshot?.stereoMode === "anaglyph";
+    });
     const obsAna = await page.evaluate(() =>
       (
         window as Window & {
@@ -619,6 +635,14 @@ test.describe("Ephemeris v35.0.0 UX/UI & Controls Matrix Contracts", () => {
     expect(obsAna?.stereoMode).toBe("anaglyph");
 
     await page.getByTestId("stereo-mode-off").click();
+    await page.waitForFunction(() => {
+      const snapshot = (
+        window as Window & {
+          __EPHEMERIS_OBS__?: () => { stereoMode?: string };
+        }
+      ).__EPHEMERIS_OBS__?.();
+      return snapshot?.stereoMode === "off";
+    });
     const obsOff = await page.evaluate(() =>
       (
         window as Window & {
