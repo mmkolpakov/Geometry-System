@@ -6,6 +6,7 @@ export class SolarTrueScaleLayer {
   private readonly savedChildren: Array<{ object: THREE.Object3D; position: THREE.Vector3 }> = [];
   private readonly savedCulling: Array<{ object: THREE.Object3D; frustumCulled: boolean }> = [];
   private readonly savedCameraPosition = new THREE.Vector3();
+  private readonly savedCameraWorld = new THREE.Vector3();
   private readonly savedCameraQuaternion = new THREE.Quaternion();
   private readonly savedTarget = new THREE.Vector3();
   private readonly savedRootPosition = new THREE.Vector3();
@@ -13,10 +14,11 @@ export class SolarTrueScaleLayer {
   private readonly tmpWorld = new THREE.Vector3();
   private savedNear = 0;
   private savedFar = 0;
+  private renderScale = 1;
   private active = false;
 
-  begin(root: THREE.Group, camera: THREE.PerspectiveCamera, target: THREE.Vector3): number {
-    if (this.active) return 1;
+  begin(root: THREE.Group, camera: THREE.PerspectiveCamera, target: THREE.Vector3): number | null {
+    if (this.active) return null;
     root.updateWorldMatrix(true, false);
     const cameraWorld: [number, number, number] = [camera.position.x, camera.position.y, camera.position.z];
     let nearest = Number.POSITIVE_INFINITY;
@@ -25,6 +27,7 @@ export class SolarTrueScaleLayer {
     this.savedRootPosition.copy(root.position);
     this.savedRootScale.copy(root.scale);
     this.savedCameraPosition.copy(camera.position);
+    this.savedCameraWorld.copy(camera.position);
     this.savedCameraQuaternion.copy(camera.quaternion);
     this.savedTarget.copy(target);
     for (const child of root.children) {
@@ -53,6 +56,7 @@ export class SolarTrueScaleLayer {
     this.savedFar = camera.far;
     root.position.set(0, 0, 0);
     root.scale.setScalar(scale);
+    this.renderScale = scale;
     camera.position.set(0, 0, 0);
     target.sub(this.savedCameraPosition).multiplyScalar(scale);
     camera.near = Math.max(1e-4, camera.near * scale);
@@ -62,6 +66,11 @@ export class SolarTrueScaleLayer {
     camera.updateProjectionMatrix();
     this.active = true;
     return scale;
+  }
+
+  transformLabelPoint(point: THREE.Vector3): void {
+    if (!this.active) return;
+    point.sub(this.savedCameraWorld).multiplyScalar(this.renderScale);
   }
 
   end(root: THREE.Group, camera: THREE.PerspectiveCamera, target: THREE.Vector3): void {
@@ -84,5 +93,6 @@ export class SolarTrueScaleLayer {
     root.updateWorldMatrix(true, false);
     this.savedChildren.length = 0;
     this.savedCulling.length = 0;
+    this.renderScale = 1;
   }
 }

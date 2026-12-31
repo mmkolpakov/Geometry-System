@@ -6,8 +6,8 @@ import { shiftToCameraOrigin } from "./floatingOrigin";
 import { makeTestContext } from "../engine/sceneTestContext";
 import { SolarPlanetBuilder } from "../engine/scenes/solar/SolarPlanetBuilder";
 import {
-  clampPlanetCollisionDistance,
-  planetCollisionFloorMultiplier,
+  SolarCameraAndFocusController,
+  type SolarCameraHost,
 } from "../engine/scenes/solar/SolarCameraAndFocusController";
 
 function makeBuilder(): SolarPlanetBuilder {
@@ -44,20 +44,49 @@ describe("rigid solar scale invariants", () => {
     const tenMetres = 0.01 / ASTRO.AU_KM * 0.42;
     const camera: [number, number, number] = [pluto.x, pluto.y, pluto.z];
     const body: [number, number, number] = [pluto.x + tenMetres, pluto.y - tenMetres, pluto.z + tenMetres];
+    expect(Math.fround(body[0]) - Math.fround(camera[0])).toBe(0);
     const local = shiftToCameraOrigin(body, camera);
     expect(Math.abs(local[0] - tenMetres)).toBeLessThan(1e-15);
     expect(Math.abs(local[1] + tenMetres)).toBeLessThan(1e-15);
     expect(Math.abs(local[2] - tenMetres)).toBeLessThan(1e-15);
   });
 
-  it("enforces the ISS collision floor", () => {
+  it("enforces the ISS collision floor through SolarCameraAndFocusController", () => {
     const builder = makeBuilder();
     builder.applyScaleAndRebuildOrbits(true);
     const earthRadius = builder.planetSurfaces.get("earth")!.scale.x;
-    const multiplier = planetCollisionFloorMultiplier(true, "iss", "earth");
-    const floor = clampPlanetCollisionDistance(0, earthRadius, multiplier);
-    expect(multiplier).toBeGreaterThanOrEqual(1.04);
-    expect(floor).toBeGreaterThan(earthRadius);
-    expect(floor / earthRadius).toBeCloseTo(1.04, 12);
+    const controller = new SolarCameraAndFocusController({
+      planets: builder,
+      isCanonicalSolar: () => true,
+    } as unknown as SolarCameraHost);
+    const camera = new THREE.PerspectiveCamera(38, 1, earthRadius * 0.12, 750);
+    camera.position.set(earthRadius * 1.04, 0, 0);
+    controller.clampCameraPose(camera, new THREE.Vector3(), { solarPhysicalScale: true, selectedSolarBody: "iss" } as never);
+    expect(camera.position.length()).toBeGreaterThan(earthRadius);
+    expect(camera.near).toBeLessThan(camera.position.length() - earthRadius);
+  });
+
+  it("keeps near-plane clearances positive at 1.24 Earth radii and lunar surface", () => {
+    const builder = makeBuilder();
+    builder.applyScaleAndRebuildOrbits(true);
+    const controller = new SolarCameraAndFocusController({
+      planets: builder,
+      isCanonicalSolar: () => true,
+    } as unknown as SolarCameraHost);
+    const earthRadius = builder.planetSurfaces.get("earth")!.scale.x;
+    const earthCamera = new THREE.PerspectiveCamera(38, 1, earthRadius * 0.12, 750);
+    earthCamera.position.set(earthRadius * 1.24, 0, 0);
+    controller.clampCameraPose(earthCamera, new THREE.Vector3(), { solarPhysicalScale: true, selectedSolarBody: "earth" } as never);
+    expect(earthCamera.near).toBeLessThan(earthCamera.position.length() - earthRadius);
+
+    const moon = builder.moonMeshes.get("moon")!.mesh;
+    moon.updateWorldMatrix(true, false);
+    const moonPosition = moon.getWorldPosition(new THREE.Vector3());
+    const moonRadius = moon.getWorldScale(new THREE.Vector3()).x;
+    const moonCamera = new THREE.PerspectiveCamera(38, 1, moonRadius * 0.12, 750);
+    moonCamera.position.copy(moonPosition).add(new THREE.Vector3(moonRadius * 1.24, 0, 0));
+    controller.clampCameraPose(moonCamera, moonPosition.clone(), { solarPhysicalScale: true, selectedSolarBody: "moon" } as never);
+    expect(moonCamera.position.distanceTo(moonPosition)).toBeGreaterThan(moonRadius);
+    expect(moonCamera.near).toBeLessThan(moonCamera.position.distanceTo(moonPosition) - moonRadius);
   });
 });

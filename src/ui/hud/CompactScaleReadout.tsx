@@ -3,7 +3,9 @@ import { UI_STRINGS } from "../../content/uiStrings";
 import type { Locale } from "../../state/observatoryStore";
 import {
   getStarSystemPreset,
+  computeStarSystemHash,
   SOLAR_SYSTEM_PRESET,
+  SOLAR_SYSTEM_PRESET_HASH,
   type StarSystemPresetV1,
 } from "../../data/starSystems";
 import {
@@ -131,12 +133,14 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
   );
 
   const ui = UI_STRINGS[locale];
+  const activePreset = getStarSystemPreset(activeStarSystemId, customStarSystem);
+  const isCanonicalSolar = activePreset.id === SOLAR_SYSTEM_PRESET.id && computeStarSystemHash(activePreset) === SOLAR_SYSTEM_PRESET_HASH;
   let readout: React.ReactNode;
   switch (act) {
     case "red-coast": {
       const preset = getStarSystemPreset(activeStarSystemId, customStarSystem);
       const span = formatStarSystemSpanAu(preset, solarPhysicalScale, locale, ui.units.au);
-      readout = `${solarPhysicalScale ? ui.scalePhysical : ui.scaleOverview} · ${span}`;
+      readout = `${solarPhysicalScale && isCanonicalSolar ? ui.scalePhysical : ui.scaleOverview} · ${span}`;
       break;
     }
     case "three-suns":

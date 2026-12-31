@@ -95,7 +95,7 @@ describe("UI contracts", () => {
     expect(strike).toContain("SR Photoid");
     expect(strike).toContain("0.999999c");
     const physical = formatPhysicsTruthTelemetry({ ...BASE_TRUTH_INPUT, solarPhysicalScale: true });
-    expect(physical).toContain("True 1:1 scale · real orbits, radii & angles");
+    expect(physical).toContain("True 1:1 geometry · real orbits, radii & angles · visibility markers");
     expect(physical).not.toContain("Log distance compression");
     expect(physical).not.toMatch(/radii to scale|radii real/i);
     const physicalRu = formatPhysicsTruthTelemetry({ ...BASE_TRUTH_INPUT, locale: "ru", solarPhysicalScale: true });

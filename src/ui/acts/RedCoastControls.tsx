@@ -372,7 +372,7 @@ export function RedCoastControls({
               : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
           }`}
         >
-          {solarPhysicalScale ? ui.scalePhysical : ui.scaleOrrery}
+          {solarPhysicalScale && isCanonicalSolar ? ui.scalePhysical : ui.scaleOrrery}
         </button>
 
         {/* Live Surface / Atmosphere Close-Ups & System Framing */}

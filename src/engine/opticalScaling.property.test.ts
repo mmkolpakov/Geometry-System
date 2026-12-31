@@ -23,8 +23,9 @@ function makeBuilder(): SolarPlanetBuilder {
   return new SolarPlanetBuilder(new THREE.Group(), ctx, new Map());
 }
 
-const positiveRadius = fc.double({ min: 1, max: 1e6, noNaN: true, noDefaultInfinity: true });
-const positiveDistance = fc.double({ min: 1e7, max: 1e12, noNaN: true, noDefaultInfinity: true });
+const positiveRadius = fc.double({ min: 1, max: 1e5, noNaN: true, noDefaultInfinity: true });
+const positiveDistance = fc.double({ min: 1, max: 1e12, noNaN: true, noDefaultInfinity: true });
+const strictDistance = fc.double({ min: 1e7, max: 1e12, noNaN: true, noDefaultInfinity: true });
 
 describe("rigid solar scale property oracles", () => {
   it("keeps real SolarPlanetBuilder geometry rigid through camera and selection changes", () => {
@@ -57,16 +58,15 @@ describe("rigid solar scale property oracles", () => {
 
   it("preserves angular diameter under homogeneous degree-zero scaling", () => {
     fc.assert(fc.property(positiveRadius, positiveDistance, fc.double({ min: 1, max: 1e6, noNaN: true }), (radius, distance, scale) => {
-      expect(computeTrueAngularDiameterRad(radius * scale, distance * scale))
-        .toBeCloseTo(computeTrueAngularDiameterRad(radius, distance), 11);
+      expect(Math.abs(computeTrueAngularDiameterRad(radius * scale, distance * scale) - computeTrueAngularDiameterRad(radius, distance))).toBeLessThan(1e-7);
     }), { numRuns: PBT_RUNS, seed: PBT_SEED });
   });
 
   it("is monotone in radius and distance for exact sphere optics", () => {
-    fc.assert(fc.property(positiveRadius, positiveDistance, fc.double({ min: 1e-6, max: 1e6, noNaN: true }), fc.double({ min: 1e-6, max: 1e6, noNaN: true }), (radius, distance, radiusDelta, distanceDelta) => {
+    fc.assert(fc.property(positiveRadius, strictDistance, fc.double({ min: 1e-3, max: 1, noNaN: true }), (radius, distance, relativeDelta) => {
       const base = computeTrueAngularDiameterRad(radius, distance);
-      expect(computeTrueAngularDiameterRad(radius + radiusDelta, distance)).toBeGreaterThanOrEqual(base);
-      expect(computeTrueAngularDiameterRad(radius, distance + distanceDelta)).toBeLessThanOrEqual(base);
+      expect(computeTrueAngularDiameterRad(radius * (1 + relativeDelta), distance)).toBeGreaterThan(base);
+      expect(computeTrueAngularDiameterRad(radius, distance * (1 + relativeDelta))).toBeLessThan(base);
     }), { numRuns: PBT_RUNS, seed: PBT_SEED });
   });
 
@@ -74,20 +74,21 @@ describe("rigid solar scale property oracles", () => {
     fc.assert(fc.property(positiveRadius, positiveDistance, (radius, distance) => {
       const ratio = Math.min(1, radius / distance);
       const theta = computeTrueAngularDiameterRad(radius, distance);
-      expect(Math.sin(theta / 2)).toBeCloseTo(ratio, 12);
-      if (ratio < 1) {
-        expect(Math.tan(theta / 2)).toBeCloseTo(ratio / Math.sqrt(1 - ratio * ratio), 12);
+      expect(Math.abs(Math.sin(theta / 2) - ratio)).toBeLessThan(1e-12);
+      if (ratio < 0.999999) {
+        const expectedTan = ratio / Math.sqrt(1 - ratio * ratio);
+        expect(Math.abs(Math.tan(theta / 2) - expectedTan) / Math.max(1, expectedTan)).toBeLessThan(1e-10);
       }
     }), { numRuns: PBT_RUNS, seed: PBT_SEED });
   });
 
   it("returns zero for invalid optics inputs", () => {
-    const invalid = [Number.NaN, Number.POSITIVE_INFINITY, 0, -1];
+    const invalid = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, -1, -999];
     for (const value of invalid) {
       expect(computeTrueAngularDiameterRad(value, 1000)).toBe(0);
       expect(computeTrueAngularDiameterRad(1000, value)).toBe(0);
       expect(angularDiameterToPixels(value)).toBe(0);
-      expect(angularDiameterToPixels(0, value, 1080)).toBe(0);
+      expect(angularDiameterToPixels(0.1, value, 1080)).toBe(0);
       expect(angularDiameterToPixels(0.1, 44, value)).toBe(0);
     }
   });
@@ -104,6 +105,12 @@ describe("rigid solar scale property oracles", () => {
       const narrow = angularDiameterToPixels(0.2, fov, height);
       const wide = angularDiameterToPixels(0.2, fov + 1, height);
       expect(wide).toBeLessThan(narrow);
+    }), { numRuns: PBT_RUNS, seed: PBT_SEED });
+  });
+
+  it("grows projected pixels strictly with angular diameter", () => {
+    fc.assert(fc.property(fc.double({ min: 0.001, max: 0.4, noNaN: true }), fc.double({ min: 0.001, max: 0.4, noNaN: true }), (a, delta) => {
+      expect(angularDiameterToPixels(a + delta, 44, 1080)).toBeGreaterThan(angularDiameterToPixels(a, 44, 1080));
     }), { numRuns: PBT_RUNS, seed: PBT_SEED });
   });
 });

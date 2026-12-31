@@ -175,7 +175,10 @@ function applyFixedSolar(builder: SolarOpticalTarget, camera: THREE.Vector3, phy
     if (id === "saturn") builder.syncSaturnRingOpticalUniforms(1, base);
     if (!beacons || id === "sun") return;
     root.getWorldPosition(tmp);
-    const b = beacon(id, radiusKm, fallbackAu, camera.distanceTo(tmp), base, fallbackAu, fov, height);
+    const distanceAu = physical
+      ? camera.distanceTo(tmp) / SOLAR_SYSTEM_PRESET.scaleLaw.physicalAuScale
+      : fallbackAu;
+    const b = beacon(id, radiusKm, distanceAu, camera.distanceTo(tmp), base, fallbackAu, fov, height);
     tmpColor.set(BEACON_COLORS[id] ?? "#e8eef8");
     beacons.setEntry(index++, root.position.x, root.position.y, root.position.z, tmpColor.r, tmpColor.g, tmpColor.b, b.size, b.opacity, base * 1.35);
   };
@@ -213,7 +216,10 @@ export function applyPresetOpticalScaling(target: PresetOpticalTarget, cameraPos
       pl.root.getWorldPosition(tmp);
       const pos = target.bodyPositionsAu.get(pl.id);
       const distanceAu = pos ? Math.hypot(pos.x, pos.y, pos.z) : pl.semimajorAu;
-      const b = beacon(pl.id, pl.radiusKm, distanceAu, cameraPos.distanceTo(tmp), r, pl.semimajorAu, fov, height);
+      const observedDistanceAu = physical
+        ? cameraPos.distanceTo(tmp) / SOLAR_SYSTEM_PRESET.scaleLaw.physicalAuScale
+        : distanceAu;
+      const b = beacon(pl.id, pl.radiusKm, observedDistanceAu, cameraPos.distanceTo(tmp), r, pl.semimajorAu, fov, height);
       tmpColor.set(pl.color || "#e8eef8");
       beacons.setEntry(index++, tmp.x, tmp.y, tmp.z, tmpColor.r, tmpColor.g, tmpColor.b, b.size, b.opacity, r * 1.35);
     }

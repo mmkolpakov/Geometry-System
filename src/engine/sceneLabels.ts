@@ -76,4 +76,8 @@ export class LabelProjection {
       }
     }
   }
+
+  transformWorldAnchors(transform: (point: THREE.Vector3) => void): void {
+    for (let i = 0; i < this.count; i++) transform(this.anchors[i].world);
+  }
 }

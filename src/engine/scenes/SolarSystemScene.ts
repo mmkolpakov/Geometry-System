@@ -320,16 +320,17 @@ export class SolarSystemScene implements ISceneController {
   getEnvironment(): ActEnvironmentConfig {
     return getActEnvironmentBase("red-coast");
   }
-
-  prepareTrueScaleRender(camera: THREE.PerspectiveCamera, target: THREE.Vector3): number {
-    if (!this.isCanonicalSolar || !useObservatoryStore.getState().solarPhysicalScale) return 1;
+  prepareTrueScaleRender(camera: THREE.PerspectiveCamera, target: THREE.Vector3): number | null {
+    if (!this.isCanonicalSolar || !useObservatoryStore.getState().solarPhysicalScale) return null;
     return this.trueScaleLayer.begin(this.solarRoot, camera, target);
   }
 
+  rebaseTrueScaleLabels(projection: import("../sceneLabels").LabelProjection): void {
+    projection.transformWorldAnchors((point) => this.trueScaleLayer.transformLabelPoint(point));
+  }
   finishTrueScaleRender(camera: THREE.PerspectiveCamera, target: THREE.Vector3): void {
     this.trueScaleLayer.end(this.solarRoot, camera, target);
   }
-
   private ensureErasLoaded(): void {
     if (this.eras || this.erasLoading || this.disposed) return;
     this.erasLoading = import("./solar/SolarEraStructures")
@@ -787,8 +788,7 @@ export class SolarSystemScene implements ISceneController {
       },
       invariants,
     };
-  }
-
+    }
   dispose(ctx: EngineContext): void {
     this.disposed = true;
     if (this.exoRenderer) {
@@ -796,5 +796,5 @@ export class SolarSystemScene implements ISceneController {
       this.exoRenderer = null;
     }
     ctx.disposeTree(this.group);
-  }
-}
+    }
+    }

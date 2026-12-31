@@ -147,7 +147,6 @@ export class ObservatoryEngine {
       onUnavailable();
       throw new Error("WebGL unavailable");
     }
-
     const dpr = configureRenderer(this.renderer);
     this.renderer.setClearColor(PALETTE.obsidianBg, 1);
     this.renderer.domElement.className = "block w-full h-full cursor-grab";
@@ -1038,10 +1037,12 @@ export class ObservatoryEngine {
       ? this.sceneLoader.controllers.get("red-coast")
       : null;
     const solarRender = solarRenderController as {
-      prepareTrueScaleRender?: (camera: THREE.PerspectiveCamera, target: THREE.Vector3) => number;
+      prepareTrueScaleRender?: (camera: THREE.PerspectiveCamera, target: THREE.Vector3) => number | null;
       finishTrueScaleRender?: (camera: THREE.PerspectiveCamera, target: THREE.Vector3) => void;
+      rebaseTrueScaleLabels?: (projection: LabelProjection) => void;
     } | null;
     const trueScalePrepared = solarRender?.prepareTrueScaleRender?.(this.camera, this.cameraRig.controls.target) ?? 1;
+    if (trueScalePrepared !== null) solarRender?.rebaseTrueScaleLabels?.(this.projection);
     try {
       this.camera.getWorldPosition(this.tmpCamWorld);
       this.milkyWayDome.position.copy(this.tmpCamWorld);
@@ -1079,7 +1080,7 @@ export class ObservatoryEngine {
         }
       }
     } finally {
-      if (trueScalePrepared !== 1) {
+      if (trueScalePrepared !== null) {
         solarRender?.finishTrueScaleRender?.(this.camera, this.cameraRig.controls.target);
       }
     }
@@ -1093,8 +1094,7 @@ export class ObservatoryEngine {
 
   captureWallpaperPng(maxWidth?: number, maxHeight?: number): Promise<Blob | null> {
     return this.post.captureWallpaperPng(maxWidth, maxHeight);
-  }
-
+    }
   dispose(): void {
     this.disposed = true;
     this.uninstallObsHook?.();

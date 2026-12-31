@@ -75,9 +75,48 @@ describe("rigid Solar System optical architecture", () => {
     expect(camera.position.x).toBeCloseTo(40.001, 12);
   });
 
-  it("keeps the ISS collision floor at 1.04 Earth radii", () => {
-    const earthRadiusKm = 6371.0084;
-    expect(1.04 * earthRadiusKm).toBeGreaterThanOrEqual(earthRadiusKm);
+  it("restores every render-only field for scale one and scaled passes", () => {
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    body.position.set(5, -2, 1);
+    body.frustumCulled = true;
+    root.add(body);
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 100);
+    camera.position.set(0, 0, 0);
+    camera.quaternion.setFromEuler(new THREE.Euler(0.2, -0.3, 0.1));
+    const target = new THREE.Vector3(0.5, 0.25, -0.75);
+    const originalPosition = body.position.clone();
+    const originalRootScale = root.scale.clone();
+    const originalCameraPosition = camera.position.clone();
+    const originalCameraQuaternion = camera.quaternion.clone();
+    const originalTarget = target.clone();
+    const originalNear = camera.near;
+    const originalFar = camera.far;
+    const layer = new SolarTrueScaleLayer();
+    for (const cameraX of [0, 0.5]) {
+      camera.position.set(cameraX, 0, 0);
+      const savedPosition = camera.position.clone();
+      const savedQuaternion = camera.quaternion.clone();
+      const savedTarget = target.clone();
+      const savedNear = camera.near;
+      const savedFar = camera.far;
+      const scale = layer.begin(root, camera, target);
+      expect(scale).not.toBeNull();
+      layer.end(root, camera, target);
+      expect(body.position.toArray()).toEqual(originalPosition.toArray());
+      expect(root.scale.toArray()).toEqual(originalRootScale.toArray());
+      expect(camera.position.toArray()).toEqual(savedPosition.toArray());
+      expect(camera.quaternion.toArray()).toEqual(savedQuaternion.toArray());
+      expect(target.toArray()).toEqual(savedTarget.toArray());
+      expect(camera.near).toBe(savedNear);
+      expect(camera.far).toBe(savedFar);
+      expect(body.frustumCulled).toBe(true);
+    }
+    camera.position.copy(originalCameraPosition);
+    camera.quaternion.copy(originalCameraQuaternion);
+    target.copy(originalTarget);
+    expect(camera.near).toBe(originalNear);
+    expect(camera.far).toBe(originalFar);
   });
 
   it("keeps Orrery visual radii separate from physical radii", () => {
