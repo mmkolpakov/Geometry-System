@@ -41,6 +41,7 @@ export function AccessibleSceneTree({ labels, onActivate }: AccessibleSceneTreeP
           <li key={label.id}>
             <button
               type="button"
+              data-scene-label-id={label.id}
               className="block min-h-9 w-full rounded-lg px-2 py-1.5 text-left hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber"
               onClick={() => activate(label)}
               onKeyDown={(event) => {

@@ -44,7 +44,7 @@ test.describe("accessible 3D canvas", () => {
     const live = tree.locator('[aria-live="polite"]');
     await expect(live).toHaveText("");
 
-    const jupiter = tree.getByRole("button", { name: /Юпитер|Jupiter|木星/ }).first();
+    const jupiter = tree.locator('[data-scene-label-id="solar-jupiter"]');
     await expect(jupiter).toBeAttached();
     const beforeFlyTo = await page.evaluate(readCamera);
     await jupiter.focus();
