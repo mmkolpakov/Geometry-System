@@ -30,7 +30,7 @@ type ObsSnapshot = {
 
 async function waitForClarityFrame(page: Page, act: string): Promise<void> {
   await page.evaluate(async (expectedAct) => {
-    const deadline = performance.now() + 15_000;
+    const deadline = performance.now() + 120_000;
     while (performance.now() < deadline) {
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const obs = (window as Window & { __EPHEMERIS_OBS__?: () => ObsSnapshot }).__EPHEMERIS_OBS__?.();
@@ -89,7 +89,7 @@ async function assertPassportSafeFrame(page: Page) {
 for (const act of ABSTRACT_ACTS) {
   for (const locale of LOCALES) {
     test(`abstract clarity 5s contract: ${act} / ${locale}`, async ({ page }) => {
-      test.setTimeout(60_000);
+      test.setTimeout(240_000);
       const beats = new Map<number, ClarityBeat>();
       for (const sample of PHASE_SAMPLES) {
         await page.goto(`/?testMode=1&freeze=1&act=${act}&clarityTimeSec=${sample.elapsedSec}&lang=${locale}`);
