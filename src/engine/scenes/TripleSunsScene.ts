@@ -385,6 +385,8 @@ export class TripleSunsScene implements ISceneController {
     return true;
   }
 
+  getClarityObservable(): number { return this.tripleMeshes.reduce((sum, mesh) => sum + mesh.position.x + mesh.position.y * 2 + mesh.position.z * 3, 0); }
+
   onEnter(_ctx: EngineContext, state: ObservatoryState): void {
     const sim = getLiveSimFrame(state.sim);
     this.resetTrails();
@@ -548,7 +550,18 @@ export class TripleSunsScene implements ISceneController {
     const advanced = sim.time > this.lastTripleSimTime + 1e-6;
     this.lastTripleSimTime = sim.time;
 
-    const bodies = sim.bodies;
+    const clarityTime = state.testMode && state.clarityTimeSec !== null ? state.clarityTimeSec : null;
+    const bodies = clarityTime === null ? sim.bodies : cloneBodies(sim.bodies);
+    if (clarityTime !== null) {
+      stepBodies3D(
+        bodies,
+        clarityTime - sim.time,
+        state.integrator,
+        4,
+        state.customTripleSystem?.softeningSq ?? presetSofteningSq(state.triplePreset),
+      );
+    }
+    const effectiveTime = clarityTime ?? sim.time;
     const ghosts = sim.ghostBodies;
     let mSum = 0;
     let comX = 0;
@@ -590,7 +603,7 @@ export class TripleSunsScene implements ISceneController {
       const starScale = tripleBodyScale(b.kind, b.visualRadius);
       mesh.scale.setScalar(starScale);
       if (b.kind === "planet") {
-        mesh.rotation.y = sim.time * TRISOLARIS_SPIN_RAD_PER_UNIT;
+        mesh.rotation.y = effectiveTime * TRISOLARIS_SPIN_RAD_PER_UNIT;
       }
 
       const [lr, lg, lb] =
@@ -599,7 +612,7 @@ export class TripleSunsScene implements ISceneController {
       if (b.kind === "star") {
         if (mesh.material instanceof THREE.ShaderMaterial) {
           (mesh.material.uniforms.uColor.value as THREE.Color).setRGB(lr, lg, lb);
-          mesh.material.uniforms.uTime.value = (state.sim.time ?? 0) * 0.45 + i * 1.9;
+          mesh.material.uniforms.uTime.value = effectiveTime * 0.45 + i * 1.9;
         }
         const corona = this.tripleCoronas[i];
         if (corona) {

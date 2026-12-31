@@ -50,6 +50,7 @@ export function parseObservatoryQuery(search: string): Partial<ObservatoryState>
     out.testSeed = seed === null ? null : Math.trunc(seed);
     out.testTime = testTime;
     out.testFreeze = q.get("freeze") === "1";
+    out.clarityTimeSec = parseFiniteParam(q, "clarityTimeSec", 0, 5);
     if (q.get("clean") === "1") out.presentationMode = true;
   }
 

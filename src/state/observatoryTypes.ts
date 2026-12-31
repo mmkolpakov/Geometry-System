@@ -240,6 +240,8 @@ export interface ObservatoryState {
   testSeed: number | null;
   testTime: number | null;
   testFreeze: boolean;
+  clarityTimeSec: number | null;
+  clarityReplayCounter: number;
   presentationCaptions: boolean;
   characterShortcutsEnabled: boolean;
   truthOverlay: boolean;
@@ -428,6 +430,7 @@ export interface ObservatoryState {
   requestSurfaceAim: (target: SurfaceAimTarget) => void;
   requestPhotoidFocus: (focus: "system" | "gargantua") => void;
   requestPhotoidReplay: () => void;
+  replayClarityCycle: () => void;
   setCatalogData: (
     meta: CatalogMeta,
     landmarks: LandmarkStar[],

@@ -794,6 +794,8 @@ export class PocketUniverseScene implements ISceneController {
     }
   }
 
+  getClarityObservable(): number { return this.sanctuaryGroup.visible ? this.pollenPoints.position.y : this.throatSolid.rotation.y; }
+
   onEnter(ctx: EngineContext): void {
     this.lastShadowX = Number.NaN;
     this.lastViewIsPortal = null;

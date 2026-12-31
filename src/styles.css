@@ -1,5 +1,45 @@
 @import "tailwindcss";
 
+@utility clarity-passport {
+  @apply pointer-events-auto fixed bottom-[34%] left-4 z-20 w-[min(21.5rem,calc(100vw-1.5rem))] rounded-card border-accent/25 bg-panel-card/88 px-3 py-2 font-mono text-micro text-ink-warm shadow-lg backdrop-blur-md sm:bottom-[28%] sm:left-10;
+}
+
+@utility clarity-header {
+  @apply flex items-center justify-between gap-2;
+}
+
+@utility clarity-kicker {
+  @apply text-micro uppercase tracking-label text-ink-warm-muted;
+}
+
+@utility clarity-scale {
+  @apply grid grid-cols-3 gap-1 text-accent-strong;
+}
+
+@utility clarity-cell {
+  @apply flex min-w-0 min-h-11 flex-col gap-1 overflow-hidden rounded-control border border-transparent px-1 py-1 text-micro leading-tight;
+}
+
+@utility clarity-cell-active {
+  @apply border-accent/25 bg-accent/10 text-ink-warm;
+}
+
+@utility clarity-index {
+  @apply text-micro text-ink-warm-muted;
+}
+
+@utility clarity-label-text {
+  @apply contents;
+}
+
+@utility clarity-label-copy {
+  @apply ml-1 min-w-0 overflow-hidden break-words;
+}
+
+@utility clarity-replay {
+  @apply h-7 min-w-7 rounded-control border border-accent/25 px-2 text-accent-strong underline decoration-accent/50 underline-offset-2;
+}
+
 @theme {
   --color-canvas: #07090d;
   --color-surface: #0b0e15;

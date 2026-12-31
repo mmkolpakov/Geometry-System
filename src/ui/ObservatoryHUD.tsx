@@ -9,6 +9,7 @@ import { useObservatoryStore } from "../state/observatoryStore";
 import { EraTitleCard } from "./hud/EraTitleCard";
 import { HudTopBar } from "./hud/HudTopBar";
 import { QuietStoryOverlay } from "./hud/QuietStoryOverlay";
+import { SceneClarityPassport } from "./hud/SceneClarityPassport";
 import {
   ACT_AUTO_LIVE_MODE,
   getActControlSignature,
@@ -389,6 +390,7 @@ export function ObservatoryHUD({
 
       {/* Quiet 2026->2030 Storytelling Layer (0s CTA -> Post-Action with Tomoko 4:5 & Director Camera) */}
       <QuietStoryOverlay physics={physics} onPulseSound={onPulseSound} />
+      <SceneClarityPassport />
 
       {/* Transient 1.8s Cinematic Era Title Card (0 interactive controls) */}
       <EraTitleCard />

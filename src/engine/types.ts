@@ -130,6 +130,7 @@ export interface ISceneController {
   readonly camera: CameraPreset;
   getEnvironment?(state: ObservatoryState): ActEnvironmentConfig;
   getDiagnostics?(state: ObservatoryState): SceneDiagnostics;
+  getClarityObservable?(): number;
   onEnter?(ctx: EngineContext, state: ObservatoryState): void;
   onCameraReset?(ctx: EngineContext, state: ObservatoryState): boolean;
   onExit?(ctx: EngineContext): void;

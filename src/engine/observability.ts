@@ -199,6 +199,13 @@ declare global {
       invariantsFailed?: number;
       traceCounters?: TraceCounters;
       profileSource?: "bundled" | "imported";
+      clarityBeat?: {
+        act: string;
+        phase: "object" | "process" | "scale";
+        elapsedSec: number;
+        visualCueId: string;
+        observable3D: number;
+      } | null;
     };
     /** Lazy render telemetry getter: zero per-frame allocation, fresh on every read. */
     readonly __EPHEMERIS_PERF__?: {

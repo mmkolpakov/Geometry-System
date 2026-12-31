@@ -583,6 +583,11 @@ export class GeometryCosmosScene implements ISceneController {
     this.displayK = state.curvatureK;
   }
 
+  getClarityObservable(): number {
+    const p = this.holonomySweepArrow.group.position;
+    return p.x + p.y * 2 + p.z * 3;
+  }
+
   update(
     dt: number,
     elapsed: number,
@@ -672,7 +677,9 @@ export class GeometryCosmosScene implements ISceneController {
           }
           // In deterministic testMode, park cleanly at tC = 4.55 (u = 0.50, exact midpoint of Edge 1
           // centered between breadcrumbs 4/9 & 5/9, strictly inside both sphere & saddle silhouettes).
-          const tC = state.testMode ? 4.55 : this.holonomyCycleTime;
+          const tC = state.testMode && state.clarityTimeSec !== null
+            ? 3.55 + Math.min(5, Math.max(0, state.clarityTimeSec)) * 0.4
+            : state.testMode ? 4.55 : this.holonomyCycleTime;
           const easeIO = (x: number) => x * x * (3 - 2 * x);
           let u = 0;
           let opacity = 1.0;

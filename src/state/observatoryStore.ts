@@ -114,6 +114,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   testSeed: urlInit.testSeed ?? null,
   testTime: urlInit.testTime ?? null,
   testFreeze: urlInit.testFreeze ?? false,
+  clarityTimeSec: urlInit.clarityTimeSec ?? null,
+  clarityReplayCounter: 0,
   presentationCaptions: false,
   characterShortcutsEnabled: true,
   truthOverlay: urlInit.truthOverlay ?? false,
@@ -269,6 +271,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   setAct: (act) =>
     set((s) => ({
       act,
+      clarityTimeSec: null,
+      clarityReplayCounter: 0,
       activeModal: "none",
       directorPresetId: null,
       eraCardCounter: s.act === act ? s.eraCardCounter : s.eraCardCounter + 1,
@@ -279,6 +283,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     const nextIdx = (idx + delta + ACT_ORDER.length) % ACT_ORDER.length;
     set({
       act: ACT_ORDER[nextIdx],
+      clarityTimeSec: null,
+      clarityReplayCounter: 0,
       activeModal: "none",
       directorPresetId: null,
       eraCardCounter: s.eraCardCounter + 1,
@@ -587,6 +593,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     })),
   requestPhotoidReplay: () =>
     set((s) => ({ photoidReplayCounter: s.photoidReplayCounter + 1 })),
+  replayClarityCycle: () =>
+    set((s) => ({ clarityTimeSec: null, clarityReplayCounter: s.clarityReplayCounter + 1 })),
   setCatalogData: (catalogMeta, landmarks, spacecraft) =>
     set({ catalogMeta, landmarks, canonicalLandmarks: landmarks, spacecraft }),
   setOrbitals: (orbitals) => set({ orbitals }),

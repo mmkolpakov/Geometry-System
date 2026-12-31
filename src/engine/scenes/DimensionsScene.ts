@@ -162,6 +162,10 @@ export class DimensionsScene implements ISceneController {
     return getActEnvironmentBase("dimensions");
   }
 
+  getClarityObservable(): number {
+    return this.foilCard.rotation.z;
+  }
+
   onEnter(_ctx: EngineContext, state: ObservatoryState): void {
     this.syncVisibility(state);
     this.autoRotPhase = 0;
@@ -184,7 +188,7 @@ export class DimensionsScene implements ISceneController {
     syncDimensionsConsequence(this.localFlatten, state.dimMode, state.testMode);
 
     if (state.dimMode === "slice4d") {
-      this.updateSlice4D(dt, state, ctx, ui, labelsOut);
+      this.updateSlice4D(dt, elapsed, state, ctx, ui, labelsOut);
     } else {
       this.updateFlatten2D(dt, elapsed, state, ctx, ui, labelsOut);
     }
@@ -217,6 +221,7 @@ export class DimensionsScene implements ISceneController {
 
   private updateSlice4D(
     dt: number,
+    elapsed: number,
     state: ObservatoryState,
     ctx: EngineContext,
     ui: (typeof UI_STRINGS)[ObservatoryState["locale"]],
@@ -225,7 +230,10 @@ export class DimensionsScene implements ISceneController {
     if (state.dimPlaying && state.dimObject !== "vault4d") {
       this.autoRotPhase += dt * 0.28;
     }
-    const angles = compute4DRotationAngles(state, this.autoRotPhase);
+    const angles = compute4DRotationAngles(
+      state,
+      state.testMode && state.clarityTimeSec !== null ? elapsed * 0.28 : this.autoRotPhase,
+    );
 
     const isPolytope =
       state.dimObject === "tesseract" ||

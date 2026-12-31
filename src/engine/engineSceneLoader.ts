@@ -4,6 +4,13 @@ import { runtimeTrace } from "./tracing/traceRing";
 import { SolarSystemScene } from "./scenes/SolarSystemScene";
 import type { EngineContext, ISceneController } from "./types";
 
+export function hideNonActiveScenes(
+  controllers: ReadonlyMap<ActId, Pick<ISceneController, "group">>,
+  activeAct: ActId,
+): void {
+  for (const [id, ctrl] of controllers.entries()) ctrl.group.visible = id === activeAct;
+}
+
 export function createStartupController(
   act: ActId,
   ctx: EngineContext,

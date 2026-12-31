@@ -31,10 +31,11 @@ import { EnginePost, configureRenderer } from "./enginePost";
 import { MILKY_WAY_FRAGMENT, MILKY_WAY_VERTEX } from "./shaders/sky";
 import { createStellarMaterials } from "./stellarMaterials";
 import { LabelProjection } from "./sceneLabels";
-import { EngineSceneLoader, createStartupController } from "./engineSceneLoader";
-import { buildHeroAnchorTelemetry } from "./observatoryHeroAnchor"; import { activateObservatoryLabel } from "./observatoryLabelActivation";
-
-export { MAX_RESIDENT_SCENES, selectEvictableSceneAct } from "./engineSceneLoader";
+import { EngineSceneLoader, createStartupController, hideNonActiveScenes } from "./engineSceneLoader";
+import { buildHeroAnchorTelemetry } from "./observatoryHeroAnchor";
+import { activateObservatoryLabel } from "./observatoryLabelActivation";
+import { ClarityTelemetryController } from "./observatoryClarityTelemetry";
+export { MAX_RESIDENT_SCENES, selectEvictableSceneAct, hideNonActiveScenes } from "./engineSceneLoader";
 import {
   buildAmbientFallbackStars,
   loadRealGaiaStarfield,
@@ -52,17 +53,6 @@ const PASSIVE_LISTENER: AddEventListenerOptions = { passive: true };
 const PASSIVE_REMOVE: EventListenerOptions = { capture: false };
 const APP_VERSION = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0.0.0-dev";
 export { computeDrawerViewOffsetX, applyDrawerViewOffset } from "./enginePost";
-
-/** Immediately isolates scene visibility on act switch so stale scenes never flash during async chunk loads. */
-export function hideNonActiveScenes(
-  controllers: ReadonlyMap<ActId, Pick<ISceneController, "group">>,
-  activeAct: ActId,
-): void {
-  for (const [id, ctrl] of controllers.entries()) {
-    ctrl.group.visible = id === activeAct;
-  }
-}
-
 export function shouldPauseWebglForModal(
   activeModal: ObservatoryState["activeModal"],
 ): boolean {
@@ -81,10 +71,8 @@ export class ObservatoryEngine {
   private readonly tmpPointerNdc = new THREE.Vector2();
   private readonly assets: EngineAssetRegistry;
   private readonly ctx: EngineContext;
-
   private readonly post: EnginePost;
   private resizeObserver: ResizeObserver | null = null;
-
   private ambientLight: THREE.AmbientLight;
   private keyLight: THREE.DirectionalLight;
   private milkyWayDome: THREE.Mesh;
@@ -95,7 +83,6 @@ export class ObservatoryEngine {
   private readonly tmpTrackedFallback = new THREE.Vector3();
   private readonly tmpTrackedOffset = new THREE.Vector3();
   private readonly frameLabels: ScreenLabel[] = [];
-
   private readonly sceneLoader: EngineSceneLoader;
   private actActivationSeq = 0;
   private pendingGaiaPoints: THREE.Points | null = null;
@@ -103,7 +90,8 @@ export class ObservatoryEngine {
   private contextLost = false;
   private prevFrameMs = performance.now();
   private elapsedSec = 0;
-  private deterministicStepPending = false; private renderFrame = 0;
+  private deterministicStepPending = false;
+  private renderFrame = 0;
   private lastLabelsEmpty = false;
   private readonly glRendererName: string;
   private uninstallObsHook: (() => void) | null = null;
@@ -118,6 +106,7 @@ export class ObservatoryEngine {
   private currentEnvPreset: "cosmic" | "pastoral" = "cosmic";
   private lastCamReset = 0;
   private lastDirectorPresetCounter = 0;
+  private readonly clarityTelemetry = new ClarityTelemetryController();
   private lastFlyTo = 0;
   private lastCamZoomCounter = 0;
   private raycaster = new THREE.Raycaster();
@@ -129,7 +118,6 @@ export class ObservatoryEngine {
   private activePointers = new Set<number>();
   private hadMultiTouch = false;
   private readonly projection = new LabelProjection();
-
   constructor(
     container: HTMLElement,
     onLabels: (labels: ScreenLabel[]) => void,
@@ -137,7 +125,6 @@ export class ObservatoryEngine {
   ) {
     this.container = container;
     this.onLabels = onLabels;
-
     try {
       this.renderer = new THREE.WebGLRenderer({
         antialias: false,
@@ -153,11 +140,9 @@ export class ObservatoryEngine {
     this.renderer.setClearColor(PALETTE.obsidianBg, 1);
     this.renderer.domElement.className = "block w-full h-full cursor-grab";
     this.container.appendChild(this.renderer.domElement);
-
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(44, 1, 0.1, 1600);
     this.cameraRig = new ObservatoryCameraRig(this.camera, this.renderer.domElement);
-
     const glCtx = this.renderer.getContext();
     let glRendererName = "";
     try {
@@ -195,7 +180,6 @@ export class ObservatoryEngine {
       },
     } as unknown as StereoXRManager;
     this.probeXRSupport();
-
     this.assets = new EngineAssetRegistry(this.renderer, isSw);
     this.glRendererName = glRendererName || "unknown";
     if (this.assets.envMap) {
@@ -211,7 +195,6 @@ export class ObservatoryEngine {
     this.keyLight = new THREE.DirectionalLight("#fff5e6", 1.05);
     this.keyLight.position.set(12, 16, 10);
     this.scene.add(this.ambientLight, this.keyLight);
-
     const mwMat = new THREE.ShaderMaterial({
       vertexShader: MILKY_WAY_VERTEX,
       fragmentShader: MILKY_WAY_FRAGMENT,
@@ -237,10 +220,8 @@ export class ObservatoryEngine {
       });
     }
     this.scene.add(this.milkyWayDome);
-
     this.ambientStars = buildAmbientFallbackStars(dpr);
     this.scene.add(this.ambientStars);
-
     const self = this;
     this.ctx = {
       renderer: this.renderer,
@@ -322,7 +303,6 @@ export class ObservatoryEngine {
       void this.ensureStereoXR();
     }
     this.activateAct(initialState.act, true);
-
     this.post.updateViewportMetrics();
     this.post.applyPendingResize();
     this.resizeObserver = new ResizeObserver(() => this.post.updateViewportMetrics());
@@ -339,7 +319,6 @@ export class ObservatoryEngine {
     this.prevFrameMs = performance.now();
     this.uninstallObsHook = installObservabilityHook(() => this.buildObsSnapshot());
     if (typeof window !== "undefined") {
-      // Pure lazy getter: zero per-frame allocation / GC churn, always fresh on read.
       Object.defineProperty(window, "__EPHEMERIS_AUDIT__", {
         configurable: true,
         get: () => this.buildAuditSnapshot(),
@@ -480,11 +459,11 @@ export class ObservatoryEngine {
       invariantsFailed,
       traceCounters: runtimeTrace.getCounters(),
       profileSource: this.activeProfileSource,
+      clarityBeat: this.clarityTelemetry.beat,
     };
   }
 
   private buildObsSnapshot(): EphemerisObsSnapshot {
-    // During a lazy import the requested act has no rendered geometry yet.
     const state = this.renderedState;
     const info = this.renderer.info;
     const perf = this.post.buildPerfSnapshot();
@@ -573,8 +552,6 @@ export class ObservatoryEngine {
     const base = state.customSceneProfiles?.[act]?.camera
       ? getActCameraPreset(act, state.customSceneProfiles)
       : active.camera;
-    // Universal portrait FOV distance compensation for Acts 02–10 (Act 01 uses solarPortraitFraming).
-    // Prevents horizontal clipping of wide 3D geometry (e.g. Act 08 4D golden rings) on 390x844 mobile.
     if (act === "red-coast" || base.zoomMode === "fov") return base;
     const w = this.renderer.domElement.clientWidth || this.ctx.viewportW;
     const h = this.renderer.domElement.clientHeight || this.ctx.viewportH;
@@ -582,8 +559,6 @@ export class ObservatoryEngine {
     if (!Number.isFinite(aspect) || aspect >= 0.85) return base;
     const maxPortraitScale = act === "droplet-qcd" ? 1.24 : 1.82;
     const scale = Math.min(maxPortraitScale, 0.88 / Math.max(0.42, aspect));
-    // Move the optical origin down in portrait mode so the subject occupies the
-    // upper frame band while the mobile bottom sheet remains clear.
     const baseDist = Math.hypot(
       base.pos[0] - base.target[0],
       base.pos[1] - base.target[1],
@@ -611,7 +586,6 @@ export class ObservatoryEngine {
       ] as [number, number, number],
     };
   }
-
   private applyActiveEnvironment(
     act: ActId,
     active: ISceneController,
@@ -794,7 +768,8 @@ export class ObservatoryEngine {
     if (!document.hidden) {
       this.prevFrameMs = performance.now();
     }
-  }; handleKeyboardKey(code: string): boolean { return this.cameraRig.handleKeyboardKey(code); }
+  };
+  handleKeyboardKey(code: string): boolean { return this.cameraRig.handleKeyboardKey(code); }
   activateLabel(id: string): string | null { const state = useObservatoryStore.getState(); return activateObservatoryLabel(id, this.frameLabels, state, this.sceneLoader.controllers.get(state.act), this.ctx, this.raycaster, this.post.viewportW, this.post.viewportH, this.cameraRig.tryScreenPick.bind(this.cameraRig), useObservatoryStore.getState); }
   private onContextLost = (e: Event): void => {
     e.preventDefault();
@@ -845,7 +820,7 @@ export class ObservatoryEngine {
 
     this.post.updateFrame(frameMs, nowMs, state, xrPresenting);
 
-    if (state.act !== this.lastAct) {
+      if (state.act !== this.lastAct) {
       const prevAct = this.lastAct;
       const memBefore = this.renderer.info.memory;
       this.sceneLoader.controllers.get(prevAct)?.onExit?.(this.ctx);
@@ -861,8 +836,10 @@ export class ObservatoryEngine {
       });
       this.sceneLoader.onActSwitch();
       this.lastAct = state.act;
+      this.clarityTelemetry.onActSwitch(this.elapsedSec);
       this.activateAct(state.act, false);
     }
+    this.clarityTelemetry.syncReplay(state.clarityReplayCounter, this.elapsedSec);
     if (state.audioTheme !== this.lastAudioTheme) {
       const prevTheme = this.lastAudioTheme;
       this.lastAudioTheme = state.audioTheme;
@@ -932,7 +909,14 @@ export class ObservatoryEngine {
     this.projection.beginFrame();
     if (active) {
       try {
-        active.update(dt, this.elapsedSec, state, this.ctx, labels);
+        const clarityOverride = state.testMode && state.clarityTimeSec !== null;
+        const clarityElapsedSec = clarityOverride
+          ? state.clarityTimeSec!
+          : state.testMode && state.clarityTimeSec === null
+            ? 0
+          : this.clarityTelemetry.cycleElapsed(this.elapsedSec);
+        active.update(clarityOverride ? 0 : dt, clarityOverride ? state.clarityTimeSec! : this.elapsedSec, state, this.ctx, labels);
+        this.clarityTelemetry.update(active, state, clarityElapsedSec);
       } catch (err) {
         runtimeTrace.emit({
           kind: "error",

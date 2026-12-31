@@ -595,6 +595,8 @@ export class RedemptionCCCScene implements ISceneController {
       pivot.rotation.y = 0;
     }
   }
+
+  getClarityObservable(): number { return this.cosmicWebPoints.rotation.y; }
   update(
     dt: number,
     elapsed: number,
@@ -616,7 +618,9 @@ export class RedemptionCCCScene implements ISceneController {
     // GPU-driven cosmic-web filament field (zero per-frame CPU loop / upload)
     this.cosmicWebPoints.visible = true;
     this.cosmicWebAngle += dt * (0.045 + progress * 0.08);
-    this.cosmicWebPoints.rotation.y = this.cosmicWebAngle;
+    this.cosmicWebPoints.rotation.y = state.testMode && state.clarityTimeSec !== null
+      ? state.clarityTimeSec * (0.045 + progress * 0.08)
+      : this.cosmicWebAngle;
     this.cosmicWebMat.uniforms.uTime.value = elapsed;
     this.cosmicWebMat.uniforms.uProgress.value = progress;
     const pocketFate = state.testMode ? "pending" : state.cosmicMemory.pocketMassFate;
