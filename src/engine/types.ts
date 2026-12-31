@@ -96,6 +96,7 @@ export interface EngineContext {
   setCameraLimits(minDistance: number, maxDistance: number, near?: number): void;
   getCameraPosition(out: THREE.Vector3): THREE.Vector3;
   getCameraDirection?(out: THREE.Vector3): THREE.Vector3;
+  getCameraFov?(): number;
   isCameraTransitioning?(): boolean;
   getCameraTransitionTargetId?(): string | null;
   aimCameraAtDirection(dir: THREE.Vector3, fov?: number, observerPos?: THREE.Vector3): void;

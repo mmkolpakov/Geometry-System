@@ -38,6 +38,11 @@ import type {
   SceneDiagnostics,
   ScreenLabel,
 } from "../types";
+import {
+  buildAuRod,
+  measureAuRodScreenBounds,
+  updateAuRod,
+} from "./metrology/auRod";
 import { PresetStarSystemRenderer } from "./solar/PresetStarSystemRenderer";
 import { SolarCameraAndFocusController } from "./solar/SolarCameraAndFocusController";
 import type { SolarEraStructures } from "./solar/SolarEraStructures";
@@ -90,6 +95,7 @@ export class SolarSystemScene implements ISceneController {
   private readonly earthInertialGroup = new THREE.Group();
   private readonly lightPulseShell: THREE.Mesh;
   private readonly zodiacalRing: THREE.Mesh;
+  private readonly auRod = buildAuRod();
   private lastPhysical = false;
   private lastSolarYears = Number.NaN;
   private localSolarYears = useObservatoryStore.getState().solarYears;
@@ -117,6 +123,7 @@ export class SolarSystemScene implements ISceneController {
     this.exoRoot.visible = false;
 
     this.planets = new SolarPlanetBuilder(this.solarRoot, ctx, this.targets);
+    this.solarRoot.add(this.auRod);
     // Start Jupiter with the GRS-facing longitude visible. The source map places the oval at u~0.53.
     const jupiterSurface = this.planets.planetSurfaces.get("jupiter");
     if (jupiterSurface) {
@@ -696,6 +703,22 @@ export class SolarSystemScene implements ISceneController {
       this.lightPulseShell.visible = false;
     }
 
+    this.auRod.visible = this.isCanonicalSolar;
+    if (this.isCanonicalSolar) {
+      updateAuRod(
+        this.auRod,
+        physical,
+        ctx.getCameraPosition(this.tmpCam),
+        ctx.getCameraDirection?.(this.tmpCamDir) ?? this.tmpCamDir.set(0, 0, -1),
+        ctx.viewportW,
+        ctx.viewportH,
+        ctx.getCameraFov?.() ?? this.camera.fov ?? 44,
+      );
+      if (state.testMode) {
+        measureAuRodScreenBounds(this.auRod, (point) => ctx.projectToScreen(point));
+      }
+    }
+
     emitSolarLabels(
       state,
       ctx,
@@ -733,6 +756,9 @@ export class SolarSystemScene implements ISceneController {
       state.solarEra === "crisis-deterrence" ||
       state.solarEra === "bunker-era";
     const presetSynced = this.renderedPresetHash === selectedPresetHash;
+    const auBounds = this.auRod.userData.screenBounds as
+      | { minX: number; maxX: number; minY: number; maxY: number }
+      | undefined;
     const invariants: SceneDiagnostics["invariants"] = [
       {
         id: "solar.planets_loaded",
@@ -784,6 +810,10 @@ export class SolarSystemScene implements ISceneController {
         solarEra: state.solarEra,
         solarYears: Number(activeYears.toFixed(3)),
         physicalScale: state.solarPhysicalScale,
+        auRodMinX: Number((auBounds?.minX ?? 0).toFixed(2)),
+        auRodMaxX: Number((auBounds?.maxX ?? 0).toFixed(2)),
+        auRodMinY: Number((auBounds?.minY ?? 0).toFixed(2)),
+        auRodMaxY: Number((auBounds?.maxY ?? 0).toFixed(2)),
         erasLoaded: Boolean(this.eras),
       },
       invariants,

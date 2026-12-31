@@ -247,6 +247,7 @@ export class ObservatoryEngine {
         this.cameraRig.setLimits(minDist, maxDist, near),
       getCameraPosition: (out) => this.camera.getWorldPosition(out),
       getCameraDirection: (out) => this.camera.getWorldDirection(out),
+      getCameraFov: () => this.camera.fov,
       isCameraTransitioning: () => this.cameraRig.isTransitioning(),
       getCameraTransitionTargetId: () => this.cameraRig.getTransitionTargetId(),
       aimCameraAtDirection: (dir, fov, observerPos) =>
