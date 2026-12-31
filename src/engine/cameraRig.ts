@@ -13,6 +13,13 @@ export function resolvePickedLabelId(act: ObservatoryState["act"], labelId: stri
   return act === "red-coast" ? `solar-${state.selectedSolarBody}` : labelId;
 }
 
+export function activateSolarLabel(labelId: string, state: ObservatoryState, flyTo: (state: ObservatoryState) => void): string | null {
+  if (state.act !== "red-coast" || !labelId.startsWith("solar-")) return null;
+  state.patch({ selectedSolarBody: labelId.slice(6), solarFramePreset: null });
+  flyTo(useObservatoryStore.getState());
+  return labelId;
+}
+
 export function keyboardCameraDelta(code: string): { theta: number; phi: number; zoom: number } | null {
   switch (code) {
     case "ArrowLeft": return { theta: -0.12, phi: 0, zoom: 0 };
