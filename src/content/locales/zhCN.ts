@@ -199,7 +199,7 @@ export const ZH_CN_STRINGS: UIStringsSchema = {
   pocketChartTitle: "质量藏匿与大宇宙终局",
   scaleOverview: "示意图（Orrery）· 压缩轨道与放大天体",
   scaleOrrery: "示意图（Orrery）· 压缩轨道与放大天体",
-  scalePhysical: "真实 1:1 比例 · 轨道、半径与视角均按真实比例",
+  scalePhysical: "真实 1:1 几何 · 轨道、半径与视角均按真实比例 · 可见性标记为屏幕空间",
   lightPulse: "光速脉冲 (v = c)",
   starSystemPresetLabel: "恒星系统",
   starSystemCustomTag: "自定义",

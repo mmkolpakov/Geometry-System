@@ -279,7 +279,7 @@ export class SolarCameraAndFocusController {
         id,
       );
       const distSq = camera.position.distanceToSquared(this.tmpCollision);
-      if (distSq > 1e-10 && distSq < (radius * multiplier) ** 2) {
+      if (distSq > 0 && distSq < (radius * multiplier) ** 2) {
         camera.position
           .sub(this.tmpCollision)
           .multiplyScalar(clampPlanetCollisionDistance(Math.sqrt(distSq), radius, multiplier) / Math.sqrt(distSq))
@@ -297,7 +297,7 @@ export class SolarCameraAndFocusController {
       clampObject(entry.mesh, Math.abs(this.tmpCollisionScale.x), id);
     }
     if (state.solarPhysicalScale && Number.isFinite(nearestSurfaceClearance)) {
-      const safeNear = Math.max(1e-8, nearestSurfaceClearance * 0.5);
+      const safeNear = Math.max(1e-12, nearestSurfaceClearance * 0.5);
       if (camera.near > safeNear) {
         camera.near = safeNear;
         camera.updateProjectionMatrix();

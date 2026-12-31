@@ -7,6 +7,7 @@
  */
 
 import * as THREE from "three";
+import { ASTRO } from "../../../domain/constants";
 import { UI_STRINGS } from "../../../content/uiStrings";
 import { kelvinToLinearRgb } from "../../../domain/blackbody";
 import {
@@ -145,7 +146,7 @@ export class PresetStarSystemRenderer {
     for (const s of this.preset.stars) {
       const vis = visualMap[s.id];
       const ovR = vis?.radius ?? s.visual.overviewRadius;
-      const phR = s.visual.physicalRadius;
+      const phR = s.radiusKm / ASTRO.AU_KM * this.preset.scaleLaw.physicalAuScale;
 
       const root = new THREE.Group();
       root.userData = { bodyId: s.id, baseRadius: ovR, radiusKm: s.radiusKm };
@@ -204,7 +205,7 @@ export class PresetStarSystemRenderer {
       if (p.category !== "major") continue;
       const vis = visualMap[p.id];
       const ovR = vis?.radius ?? p.visual.overviewRadius;
-      const phR = p.visual.physicalRadius;
+      const phR = p.radiusKm / ASTRO.AU_KM * this.preset.scaleLaw.physicalAuScale;
       const isStellarCompanion = p.radiusKm >= STELLAR_COMPANION_MIN_RADIUS_KM;
 
       const root = new THREE.Group();
@@ -515,6 +516,7 @@ export class PresetStarSystemRenderer {
         planets: this.opticalPlanets,
         moons: this.opticalMoons,
         bodyPositionsAu: this.bodyPositionsAu,
+        physicalAuScale: this.preset.scaleLaw.physicalAuScale,
         planetBeacons: this.planetBeacons,
         ctx: this.ctx,
       },

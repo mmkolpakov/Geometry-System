@@ -199,7 +199,7 @@ export const RU_STRINGS: UIStringsSchema = {
   pocketChartTitle: "Судьба Вселенной при изъятии массы",
   scaleOverview: "Схема (Orrery) · сжатые орбиты и увеличенные тела",
   scaleOrrery: "Схема (Orrery) · сжатые орбиты и увеличенные тела",
-  scalePhysical: "Истинный масштаб 1:1 · орбиты, радиусы и углы реальны",
+  scalePhysical: "Истинная геометрия 1:1 · орбиты, радиусы и углы реальны · маркеры видимости экранные",
   lightPulse: "Импульс света (v = c)",
   starSystemPresetLabel: "Звёздная система",
   starSystemCustomTag: "польз.",

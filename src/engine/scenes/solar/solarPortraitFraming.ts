@@ -118,7 +118,7 @@ export function computePortraitCompensatedDistance(
   fovDeg = 38,
   fillRatio = 0.76,
 ): number {
-  const safeBase = Math.max(1e-4, Number.isFinite(baseDist) ? baseDist : 1);
+  const safeBase = Number.isFinite(baseDist) ? Math.max(Number.MIN_VALUE, baseDist) : 1;
   if (!Number.isFinite(viewportW) || !Number.isFinite(viewportH) || viewportW <= 0 || viewportH <= 0) {
     return safeBase;
   }

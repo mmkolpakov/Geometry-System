@@ -199,7 +199,7 @@ export const EN_STRINGS: UIStringsSchema = {
   pocketChartTitle: "Cosmic Fate vs. Withdrawn Mass",
   scaleOverview: "Orrery · compressed orbits & enlarged bodies",
   scaleOrrery: "Orrery · compressed orbits & enlarged bodies",
-  scalePhysical: "True 1:1 scale · real orbits, radii & angles",
+  scalePhysical: "True 1:1 geometry · real orbits, radii & angles · visibility markers are screen-space",
   lightPulse: "Light Pulse (v = c)",
   starSystemPresetLabel: "Star System",
   starSystemCustomTag: "custom",

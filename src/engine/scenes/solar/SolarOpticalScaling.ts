@@ -152,7 +152,7 @@ export interface SolarOpticalTarget {
 export interface PresetOpticalStar { id: string; root: THREE.Group; coronaSprite: THREE.Object3D; overviewRadius: number; physicalRadius: number; radiusKm: number }
 export interface PresetOpticalPlanet { id: string; color: string; root: THREE.Group; companionCoronaSprite: THREE.Object3D | null; isStellarCompanion: boolean; overviewRadius: number; physicalRadius: number; radiusKm: number; semimajorAu: number }
 export interface PresetOpticalMoon { id: string; parentId: string; mesh: THREE.Mesh; overviewRadius: number; physicalRadius: number; physicalAu: number }
-export interface PresetOpticalTarget { readonly stars: ReadonlyMap<string, PresetOpticalStar>; readonly planets: ReadonlyMap<string, PresetOpticalPlanet>; readonly moons: readonly PresetOpticalMoon[]; readonly bodyPositionsAu: ReadonlyMap<string, AuVec3>; readonly planetBeacons: PlanetBeaconLayer | null; readonly ctx: EngineContext }
+export interface PresetOpticalTarget { readonly stars: ReadonlyMap<string, PresetOpticalStar>; readonly planets: ReadonlyMap<string, PresetOpticalPlanet>; readonly moons: readonly PresetOpticalMoon[]; readonly bodyPositionsAu: ReadonlyMap<string, AuVec3>; readonly physicalAuScale: number; readonly planetBeacons: PlanetBeaconLayer | null; readonly ctx: EngineContext }
 
 function beacon(bodyId: string, radiusKm: number, distanceAu: number, camDist: number, baseRadius: number, bodyHelioAu: number, fov: number, height: number): { size: number; opacity: number } {
   void bodyId;
@@ -217,7 +217,7 @@ export function applyPresetOpticalScaling(target: PresetOpticalTarget, cameraPos
       const pos = target.bodyPositionsAu.get(pl.id);
       const distanceAu = pos ? Math.hypot(pos.x, pos.y, pos.z) : pl.semimajorAu;
       const observedDistanceAu = physical
-        ? cameraPos.distanceTo(tmp) / SOLAR_SYSTEM_PRESET.scaleLaw.physicalAuScale
+        ? cameraPos.distanceTo(tmp) / target.physicalAuScale
         : distanceAu;
       const b = beacon(pl.id, pl.radiusKm, observedDistanceAu, cameraPos.distanceTo(tmp), r, pl.semimajorAu, fov, height);
       tmpColor.set(pl.color || "#e8eef8");

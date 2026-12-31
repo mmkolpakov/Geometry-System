@@ -7,6 +7,7 @@ import { makeTestContext } from "./sceneTestContext";
 import { SolarPlanetBuilder } from "./scenes/solar/SolarPlanetBuilder";
 import { SolarTrueScaleLayer } from "./scenes/solar/SolarTrueScaleLayer";
 import { PLANET_VISUALS } from "./scenes/solar/solarConfig";
+import { LabelProjection } from "./sceneLabels";
 
 function makeBuilder(): SolarPlanetBuilder {
   const ctx = makeTestContext();
@@ -93,7 +94,7 @@ describe("rigid Solar System optical architecture", () => {
     const originalNear = camera.near;
     const originalFar = camera.far;
     const layer = new SolarTrueScaleLayer();
-    for (const cameraX of [0, 0.5]) {
+    for (const cameraX of [0, 4.999]) {
       camera.position.set(cameraX, 0, 0);
       const savedPosition = camera.position.clone();
       const savedQuaternion = camera.quaternion.clone();
@@ -102,6 +103,8 @@ describe("rigid Solar System optical architecture", () => {
       const savedFar = camera.far;
       const scale = layer.begin(root, camera, target);
       expect(scale).not.toBeNull();
+      expect(cameraX === 4.999 ? scale! : 1).toBeGreaterThanOrEqual(1);
+      if (cameraX === 4.999) expect(scale!).toBeGreaterThan(1);
       layer.end(root, camera, target);
       expect(body.position.toArray()).toEqual(originalPosition.toArray());
       expect(root.scale.toArray()).toEqual(originalRootScale.toArray());
@@ -117,6 +120,54 @@ describe("rigid Solar System optical architecture", () => {
     target.copy(originalTarget);
     expect(camera.near).toBe(originalNear);
     expect(camera.far).toBe(originalFar);
+  });
+
+  it("rebases Sun, Moon and Jupiter label anchors idempotently", () => {
+    const projection = new LabelProjection();
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 100);
+    camera.position.set(0, 0, 0);
+    const view = { viewportW: 1000, viewportH: 1000 };
+    const points = [new THREE.Vector3(-0.1, 0, -1), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0.1, 0, -1)];
+    projection.beginFrame();
+    const labels = points.map((point, i) => {
+      const p = projection.project(point, camera, view);
+      return { id: String(i), text: String(i), x: p.x, y: p.y, visible: p.visible };
+    });
+    projection.transformWorldAnchors((point) => point.multiplyScalar(2));
+    projection.sync(labels, camera, view);
+    const once = labels.map((label) => [label.x, label.y, label.visible]);
+    projection.transformWorldAnchors((point) => point.multiplyScalar(2));
+    projection.sync(labels, camera, view);
+    expect(labels.map((label) => [label.x, label.y, label.visible])).toEqual(once);
+  });
+
+  it("preserves simultaneous Sun, Moon and Jupiter angular diameters through RTE", () => {
+    const root = new THREE.Group();
+    const entries = [
+      ["sun", 1, 695700 / ASTRO.AU_KM * 0.42],
+      ["moon", 2, 1737.4 / ASTRO.AU_KM * 0.42],
+      ["jupiter", 3, 69911 / ASTRO.AU_KM * 0.42],
+    ] as const;
+    const meshes = entries.map(([, distance, radius]) => {
+      const body = new THREE.Group();
+      body.position.set(distance, 0, 0);
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshBasicMaterial());
+      sphere.scale.setScalar(radius);
+      body.add(sphere);
+      root.add(body);
+      return { body, sphere, expected: 2 * Math.asin(radius / distance) };
+    });
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 100);
+    const target = new THREE.Vector3();
+    const layer = new SolarTrueScaleLayer();
+    expect(layer.begin(root, camera, target)).toBeGreaterThan(1);
+    for (const item of meshes) {
+      item.body.updateWorldMatrix(true, true);
+      const distance = item.body.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);
+      const radius = item.sphere.getWorldScale(new THREE.Vector3()).x;
+      expect(2 * Math.asin(radius / distance)).toBeCloseTo(item.expected, 12);
+    }
+    layer.end(root, camera, target);
   });
 
   it("keeps Orrery visual radii separate from physical radii", () => {

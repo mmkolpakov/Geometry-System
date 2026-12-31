@@ -24,7 +24,7 @@ function makeBuilder(): SolarPlanetBuilder {
 }
 
 const positiveRadius = fc.double({ min: 1, max: 1e5, noNaN: true, noDefaultInfinity: true });
-const positiveDistance = fc.double({ min: 1, max: 1e12, noNaN: true, noDefaultInfinity: true });
+const positiveDistance = fc.double({ min: 2e5, max: 1e12, noNaN: true, noDefaultInfinity: true });
 const strictDistance = fc.double({ min: 1e7, max: 1e12, noNaN: true, noDefaultInfinity: true });
 
 describe("rigid solar scale property oracles", () => {
@@ -58,7 +58,8 @@ describe("rigid solar scale property oracles", () => {
 
   it("preserves angular diameter under homogeneous degree-zero scaling", () => {
     fc.assert(fc.property(positiveRadius, positiveDistance, fc.double({ min: 1, max: 1e6, noNaN: true }), (radius, distance, scale) => {
-      expect(Math.abs(computeTrueAngularDiameterRad(radius * scale, distance * scale) - computeTrueAngularDiameterRad(radius, distance))).toBeLessThan(1e-7);
+      expect(computeTrueAngularDiameterRad(radius * scale, distance * scale))
+        .toBeCloseTo(computeTrueAngularDiameterRad(radius, distance), 11);
     }), { numRuns: PBT_RUNS, seed: PBT_SEED });
   });
 
@@ -79,6 +80,12 @@ describe("rigid solar scale property oracles", () => {
         const expectedTan = ratio / Math.sqrt(1 - ratio * ratio);
         expect(Math.abs(Math.tan(theta / 2) - expectedTan) / Math.max(1, expectedTan)).toBeLessThan(1e-10);
       }
+    }), { numRuns: PBT_RUNS, seed: PBT_SEED });
+  });
+
+  it("saturates exact sphere optics at π when R/D is at least one", () => {
+    fc.assert(fc.property(fc.double({ min: 1, max: 1e5, noNaN: true }), fc.double({ min: 1, max: 10, noNaN: true }), fc.double({ min: 1, max: 1e6, noNaN: true }), (distance, ratio, scale) => {
+      expect(computeTrueAngularDiameterRad(distance * ratio * scale, distance * scale)).toBe(Math.PI);
     }), { numRuns: PBT_RUNS, seed: PBT_SEED });
   });
 
