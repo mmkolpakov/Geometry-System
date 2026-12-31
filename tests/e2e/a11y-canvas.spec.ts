@@ -60,6 +60,10 @@ test.describe("accessible 3D canvas", () => {
       .toBeTruthy();
     await settleCamera(page);
 
+    const results = await new AxeBuilder({ page }).include("[data-testid='accessible-scene-tree']").analyze();
+    const serious = results.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
+    expect(serious, serious.map((v) => v.id).join(", ")).toEqual([]);
+
     const canvas = page.getByTestId("observatory-canvas");
     await canvas.focus();
     const beforeOrbit = await page.evaluate(readCamera);
@@ -89,8 +93,5 @@ test.describe("accessible 3D canvas", () => {
     await expect(page.getByTestId("presentation-toolbar")).toHaveCount(0);
     await expect.poll(() => page.url()).toBe(urlBeforeKeys);
 
-    const results = await new AxeBuilder({ page }).include("[data-testid='accessible-scene-tree']").analyze();
-    const serious = results.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
-    expect(serious, serious.map((v) => v.id).join(", ")).toEqual([]);
   });
 });
