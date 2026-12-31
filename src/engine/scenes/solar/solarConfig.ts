@@ -5,6 +5,7 @@
 
 import * as THREE from "three";
 import { MAJOR_KEPLER_MOONS, type MoonKeplerSpec } from "../../../domain/systems";
+import { ASTRO } from "../../../domain/constants";
 import {
   SOLAR_SYSTEM_PRESET,
   type BodyVisualPreset,
@@ -13,7 +14,6 @@ import {
 import type { SolarFramePreset } from "../../../state/observatoryStore";
 
 export const DEG2RAD = Math.PI / 180;
-const SUN_PHYS_RADIUS = SOLAR_SYSTEM_PRESET.scaleLaw.starPhysicalRadius;
 
 export function solarScaleRadius(
   rAu: number,
@@ -39,13 +39,6 @@ export function solarScalePoint(
   return out.set(x * scale, z * scale, -y * scale);
 }
 
-const PRESET_PHYSICAL_RADII: Readonly<Record<string, number>> = (() => {
-  const out: Record<string, number> = {};
-  for (const st of SOLAR_SYSTEM_PRESET.stars) out[st.id] = st.visual.physicalRadius;
-  for (const pl of SOLAR_SYSTEM_PRESET.planets) out[pl.id] = pl.visual.physicalRadius;
-  return out;
-})();
-
 export function getPlanetVisualRadius(
   bodyId: string,
   radiusKm: number | undefined,
@@ -53,12 +46,10 @@ export function getPlanetVisualRadius(
   physical: boolean,
 ): number {
   if (!physical) return overviewRadius;
-  const presetPhys = PRESET_PHYSICAL_RADII[bodyId];
-  if (presetPhys !== undefined) return presetPhys;
-  return Math.max(
-    0.0028,
-    SUN_PHYS_RADIUS * Math.cbrt((radiusKm ?? 6371) / 695700) * 0.42,
-  );
+  // Positions use physicalAuScale scene units per AU, so physical radii use
+  // the same conversion and preserve the exact Euclidean angular diameter.
+  const physicalRadiusKm = bodyId === "sun" ? 695700 : (radiusKm ?? 6371);
+  return physicalRadiusKm / ASTRO.AU_KM * SOLAR_SYSTEM_PRESET.scaleLaw.physicalAuScale;
 }
 
 export interface PlanetVisualConfig {
@@ -140,6 +131,13 @@ export interface MoonVisualSpec {
   hazeColor?: [number, number, number];
 }
 
+export const MOON_RADII_KM: Readonly<Record<string, number>> = {
+  moon: 1737.4, phobos: 11.27, deimos: 6.2, io: 1821.6, europa: 1560.8,
+  ganymede: 2634.1, callisto: 2410.3, enceladus: 252.1, rhea: 763.8,
+  titan: 2574.7, iapetus: 734.5, titania: 788.4, oberon: 761.4,
+  triton: 1353.4, charon: 606,
+};
+
 const KEPLER_MOON_BY_ID = new Map<string, MoonKeplerSpec>(
   MAJOR_KEPLER_MOONS.map((m) => [m.id, m]),
 );
@@ -152,9 +150,9 @@ export const MAJOR_MOONS: MoonVisualSpec[] = SOLAR_SYSTEM_PRESET.moons.map((m) =
     texFile: m.visual.texFile,
     ...(m.visual.normalFile ? { normalFile: m.visual.normalFile } : {}),
     radius: m.visual.radius,
-    physicalRadius: m.visual.physicalRadius,
+    physicalRadius: (MOON_RADII_KM[m.id] ?? 1000) / ASTRO.AU_KM * SOLAR_SYSTEM_PRESET.scaleLaw.physicalAuScale,
     orbitRadius: m.visual.orbitRadius,
-    physicalOrbitRadius: m.visual.physicalOrbitRadius,
+    physicalOrbitRadius: m.visual.physicalAu * SOLAR_SYSTEM_PRESET.scaleLaw.physicalAuScale,
     physicalAu: m.visual.physicalAu,
     ...(keplerSpec ? { keplerSpec } : {}),
     ...(m.visual.hazeColor ? { hazeColor: m.visual.hazeColor } : {}),

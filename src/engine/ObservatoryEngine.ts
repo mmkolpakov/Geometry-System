@@ -18,7 +18,7 @@ import {
   type ObservatoryState,
 } from "../state/observatoryStore";
 import { EngineAssetRegistry } from "./assetRegistry";
-import { activateSolarLabel, ObservatoryCameraRig, resolvePickedLabelId } from "./cameraRig";
+import { ObservatoryCameraRig } from "./cameraRig";
 import { PALETTE } from "./palette";
 import { disposeObjectTree } from "./gpuDispose";
 import {
@@ -32,6 +32,7 @@ import { MILKY_WAY_FRAGMENT, MILKY_WAY_VERTEX } from "./shaders/sky";
 import { createStellarMaterials } from "./stellarMaterials";
 import { LabelProjection } from "./sceneLabels";
 import { EngineSceneLoader, createStartupController } from "./engineSceneLoader";
+import { buildHeroAnchorTelemetry } from "./observatoryHeroAnchor"; import { activateObservatoryLabel } from "./observatoryLabelActivation";
 
 export { MAX_RESIDENT_SCENES, selectEvictableSceneAct } from "./engineSceneLoader";
 import {
@@ -107,6 +108,7 @@ export class ObservatoryEngine {
   private readonly glRendererName: string;
   private uninstallObsHook: (() => void) | null = null;
   private lastAct: ActId;
+  private renderedState = useObservatoryStore.getState();
   private lastTruthOverlay = false;
   private lastConfigRevision = useObservatoryStore.getState().configRevision;
   private lastAudioTheme = useObservatoryStore.getState().audioTheme;
@@ -147,7 +149,6 @@ export class ObservatoryEngine {
       onUnavailable();
       throw new Error("WebGL unavailable");
     }
-
     const dpr = configureRenderer(this.renderer);
     this.renderer.setClearColor(PALETTE.obsidianBg, 1);
     this.renderer.domElement.className = "block w-full h-full cursor-grab";
@@ -265,6 +266,8 @@ export class ObservatoryEngine {
         this.cameraRig.setLimits(minDist, maxDist, near),
       getCameraPosition: (out) => this.camera.getWorldPosition(out),
       getCameraDirection: (out) => this.camera.getWorldDirection(out),
+      isCameraTransitioning: () => this.cameraRig.isTransitioning(),
+      getCameraTransitionTargetId: () => this.cameraRig.getTransitionTargetId(),
       aimCameraAtDirection: (dir, fov, observerPos) =>
         this.cameraRig.aimAtDirection(dir, fov, observerPos),
       refreshEnvironment: () => {
@@ -481,11 +484,13 @@ export class ObservatoryEngine {
   }
 
   private buildObsSnapshot(): EphemerisObsSnapshot {
-    const state = useObservatoryStore.getState();
+    // During a lazy import the requested act has no rendered geometry yet.
+    const state = this.renderedState;
     const info = this.renderer.info;
     const perf = this.post.buildPerfSnapshot();
     const avg = perf.frameMsAvg;
     const p95 = perf.frameMsP95;
+    const heroTelemetry = buildHeroAnchorTelemetry(this.sceneLoader.controllers.get(state.act), state, this.camera, this.post.viewportW, this.post.viewportH);
     return {
       version: APP_VERSION,
       timestamp: new Date().toISOString(),
@@ -528,12 +533,11 @@ export class ObservatoryEngine {
         near: Number(this.camera.near.toFixed(4)),
         far: Number(this.camera.far.toFixed(1)),
       },
+      ...heroTelemetry,
       assets: this.assets.getAssetTelemetry(),
       hud: collectDomClarityMetrics(),
     };
   }
-
-
   private applyEnvironmentOnly(
     act: ActId,
     active: ISceneController,
@@ -714,7 +718,6 @@ export class ObservatoryEngine {
     this.pointerDownTime = performance.now();
     this.pointerDownButton = e.button;
   };
-
   private onPointerMove = (e: PointerEvent): void => {
     if (this.activePointers.has(e.pointerId)) {
       const d = Math.hypot(
@@ -792,22 +795,7 @@ export class ObservatoryEngine {
       this.prevFrameMs = performance.now();
     }
   }; handleKeyboardKey(code: string): boolean { return this.cameraRig.handleKeyboardKey(code); }
-  activateLabel(id: string): string | null {
-    const label = this.frameLabels.find((item) => item.id === id), state = useObservatoryStore.getState(), active = this.sceneLoader.controllers.get(state.act);
-    if (!label?.visible || !active) return null;
-    const semanticId = activateSolarLabel(id, state, (freshState) => active.onFlyToSelected?.(freshState, this.ctx));
-    if (semanticId) return semanticId;
-    let pickedId: string | null = null;
-    const picked = this.cameraRig.tryScreenPick(label.x, label.y, this.post.viewportW, this.post.viewportH, this.raycaster, () => {
-      const ok = active.onPick?.(this.raycaster, state, this.ctx) ?? false;
-      if (ok) {
-        const freshState = useObservatoryStore.getState();
-        pickedId = resolvePickedLabelId(freshState.act, label.id, freshState);
-      }
-      return ok;
-    });
-    return picked ? pickedId : null;
-  }
+  activateLabel(id: string): string | null { const state = useObservatoryStore.getState(); return activateObservatoryLabel(id, this.frameLabels, state, this.sceneLoader.controllers.get(state.act), this.ctx, this.raycaster, this.post.viewportW, this.post.viewportH, this.cameraRig.tryScreenPick.bind(this.cameraRig), useObservatoryStore.getState); }
   private onContextLost = (e: Event): void => {
     e.preventDefault();
     this.contextLost = true;
@@ -842,11 +830,9 @@ export class ObservatoryEngine {
       this.prevFrameMs = nowMs;
       return;
     }
-
     if (!xrPresenting) {
       this.post.applyPendingResize();
     }
-
     const rawDt = Math.max(0, (nowMs - this.prevFrameMs) / 1000);
     this.prevFrameMs = nowMs;
     const frameMs = Math.min(rawDt * 1000, 250);
@@ -941,7 +927,6 @@ export class ObservatoryEngine {
         active.onFlyToSelected?.(state, this.ctx);
       }
     }
-
     const labels = this.frameLabels;
     labels.length = 0;
     this.projection.beginFrame();
@@ -1044,47 +1029,63 @@ export class ObservatoryEngine {
       this.stereoXR?.updateXR(dt, state);
     } else {
       this.stereoXR?.applyGyro(dt);
-      this.post.updateDynamicViewOffset(dt, state);
     }
-    this.camera.getWorldPosition(this.tmpCamWorld);
-    this.milkyWayDome.position.copy(this.tmpCamWorld);
-    if (this.ambientStars) this.ambientStars.position.copy(this.tmpCamWorld);
-    // Act 07 WarpMetricOverlay locks the curvature vessel bow strictly along world +X (matching uRelDir = (1, 0, 0))
-    const relBeta =
-      state.act === "geometry-cosmos"
-        ? warpOpticalBeta(state.warpMode, state.warpBeta)
-        : 0.0;
-    const mwMat = this.milkyWayDome.material as THREE.ShaderMaterial;
-    if (mwMat.uniforms.uRelBeta.value !== relBeta) {
-      mwMat.uniforms.uRelBeta.value = relBeta;
-    }
-    if (this.ambientStars) {
-      const stMat = this.ambientStars.material as THREE.ShaderMaterial;
-      if (stMat.uniforms.uRelBeta.value !== relBeta) {
-        stMat.uniforms.uRelBeta.value = relBeta;
+    const solarRenderController = state.act === "red-coast"
+      ? this.sceneLoader.controllers.get("red-coast")
+      : null;
+    const solarRender = solarRenderController as {
+      prepareTrueScaleRender?: (camera: THREE.PerspectiveCamera, target: THREE.Vector3) => number | null;
+      finishTrueScaleRender?: (camera: THREE.PerspectiveCamera, target: THREE.Vector3) => void;
+      rebaseTrueScaleLabels?: (projection: LabelProjection) => void;
+    } | null;
+    const trueScalePrepared = solarRender?.prepareTrueScaleRender?.(this.camera, this.cameraRig.controls.target) ?? 1;
+    if (trueScalePrepared !== null) solarRender?.rebaseTrueScaleLabels?.(this.projection);
+    if (active && !xrPresenting) this.post.updateDynamicViewOffset(state, active);
+    try {
+      this.camera.getWorldPosition(this.tmpCamWorld);
+      this.milkyWayDome.position.copy(this.tmpCamWorld);
+      if (this.ambientStars) this.ambientStars.position.copy(this.tmpCamWorld);
+      // Act 07 WarpMetricOverlay locks the curvature vessel bow strictly along world +X (matching uRelDir = (1, 0, 0))
+      const relBeta =
+        state.act === "geometry-cosmos"
+          ? warpOpticalBeta(state.warpMode, state.warpBeta)
+          : 0.0;
+      const mwMat = this.milkyWayDome.material as THREE.ShaderMaterial;
+      if (mwMat.uniforms.uRelBeta.value !== relBeta) {
+        mwMat.uniforms.uRelBeta.value = relBeta;
       }
-    }
-
-    if (xrPresenting) {
-      this.post.render(state, true);
-    } else {
-      // Gate P6: apply reversible cinema breathing & pointer micro-parallax before label projection & render,
-      // restoring exact base pose in finally so OrbitControls never accumulates drift.
-      try {
-        this.cameraRig.pushCinemaMicroPose(camDt, state);
-
-        if (state.stereoMode !== "sbs") {
-          this.projection.sync(labels, this.camera, this.ctx);
+      if (this.ambientStars) {
+        const stMat = this.ambientStars.material as THREE.ShaderMaterial;
+        if (stMat.uniforms.uRelBeta.value !== relBeta) {
+          stMat.uniforms.uRelBeta.value = relBeta;
         }
+      }
 
-        this.post.render(state, false);
-      } finally {
-        this.cameraRig.popCinemaMicroPose();
+      if (xrPresenting) {
+        this.post.render(state, true);
+      } else {
+        // Gate P6: apply reversible cinema breathing & pointer micro-parallax before label projection & render,
+        // restoring exact base pose in finally so OrbitControls never accumulates drift.
+        try {
+          this.cameraRig.pushCinemaMicroPose(camDt, state);
+          if (state.stereoMode !== "sbs") {
+            this.projection.sync(labels, this.camera, this.ctx);
+          }
+
+          this.post.render(state, false);
+        } finally {
+          this.cameraRig.popCinemaMicroPose();
+        }
+      }
+    } finally {
+      if (trueScalePrepared !== null) {
+        solarRender?.finishTrueScaleRender?.(this.camera, this.cameraRig.controls.target);
       }
     }
-
-    if (active) this.sceneLoader.onActiveFrameRendered(state.act);
-
+    if (active) {
+      this.renderedState = state;
+      this.sceneLoader.onActiveFrameRendered(state.act);
+    }
     if (labels.length > 0 || !this.lastLabelsEmpty) {
       this.lastLabelsEmpty = labels.length === 0;
       this.onLabels(labels);
@@ -1093,8 +1094,7 @@ export class ObservatoryEngine {
 
   captureWallpaperPng(maxWidth?: number, maxHeight?: number): Promise<Blob | null> {
     return this.post.captureWallpaperPng(maxWidth, maxHeight);
-  }
-
+    }
   dispose(): void {
     this.disposed = true;
     this.uninstallObsHook?.();

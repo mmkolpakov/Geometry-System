@@ -32,6 +32,20 @@ import {
   getSolarTargetHalfSpan,
 } from "./solarPortraitFraming";
 
+const EARTH_LOCAL_FLY_TARGETS = new Set(["iss", "tiangong", "arktika-m1", "glonass", "starlink"]);
+
+export function planetCollisionFloorMultiplier(
+  physical: boolean,
+  selectedBodyId: string,
+  planetId: string,
+): number {
+  return physical && planetId === "earth" && EARTH_LOCAL_FLY_TARGETS.has(selectedBodyId) ? 1.04 : 1.24;
+}
+
+export function clampPlanetCollisionDistance(distance: number, surfaceRadius: number, multiplier: number): number {
+  return Math.max(distance, surfaceRadius * multiplier);
+}
+
 export interface SolarCameraHost {
   readonly camera: CameraPreset;
   readonly targets: Map<string, TargetEntry>;
@@ -60,6 +74,7 @@ export class SolarCameraAndFocusController {
   private readonly tmpCam = new THREE.Vector3();
   private readonly tmpOrigin = new THREE.Vector3(0, 0, 0);
   private readonly tmpCollision = new THREE.Vector3();
+  private readonly tmpCollisionScale = new THREE.Vector3();
   private readonly tmpTrackStar = new THREE.Vector3();
   private readonly tmpTrackPlanet = new THREE.Vector3();
   private readonly tmpHeroCamOffset = new THREE.Vector3();
@@ -76,21 +91,17 @@ export class SolarCameraAndFocusController {
     const exo = this.host.getExoRenderer();
     return this.host.isCanonicalSolar() || !exo ? this.host.targets : exo.targets;
   }
-
   getTrackObject(entry: TargetEntry): THREE.Object3D {
     return entry.trackAnchor ?? entry.object;
   }
-
   setLastFrameCounter(counter: number): void {
     this.lastFrameCounter = counter;
   }
-
   private getViewportSize(ctx: EngineContext): { width: number; height: number } {
     const width = ctx.renderer.domElement.clientWidth || ctx.viewportW;
     const height = ctx.renderer.domElement.clientHeight || ctx.viewportH;
     return { width, height };
   }
-
   frameExoplanetPreset(
     presetKey: SolarFramePreset,
     physical: boolean,
@@ -120,7 +131,6 @@ export class SolarCameraAndFocusController {
     );
     ctx.flyToPoint(this.tmpPos, dist, this.tmpCam);
   }
-
   isDefaultEarthHero(state: ObservatoryState): boolean {
     return (
       this.host.isCanonicalSolar() &&
@@ -130,7 +140,6 @@ export class SolarCameraAndFocusController {
       !state.solarFramePreset
     );
   }
-
   frameDefaultEarthHero(
     ctx: EngineContext,
     state: ObservatoryState,
@@ -215,13 +224,11 @@ export class SolarCameraAndFocusController {
     }
     return true;
   }
-
   onCameraReset(ctx: EngineContext, state: ObservatoryState): boolean {
     if (!this.isDefaultEarthHero(state)) return false;
     this.frameDefaultEarthHero(ctx, state, false);
     return true;
   }
-
   applyCameraScaleLimits(
     ctx: EngineContext,
     physical: boolean,
@@ -232,14 +239,17 @@ export class SolarCameraAndFocusController {
     this.lastCameraLimitCanonical = isCanonical;
     // Keep overview minDistance=0.035 for LEO craft (flyDist 0.058–0.062), while raising it above the selected planet's crust.
     const planetRadius = isCanonical ? PLANET_VISUALS[selectedSolarBody]?.radius : undefined;
+    const physicalSurfaceRadius = isCanonical
+      ? this.host.planets.planetSurfaces.get(selectedSolarBody)?.scale.x ??
+        this.host.planets.moonMeshes.get(selectedSolarBody)?.mesh.scale.x
+      : undefined;
     const overviewMinDist = planetRadius ? Math.max(0.035, planetRadius * 1.25) : 0.035;
     ctx.setCameraLimits(
-      physical ? 0.004 : overviewMinDist,
+      physical ? Math.max(1e-8, (physicalSurfaceRadius ?? 1e-5) * 1.04) : overviewMinDist,
       physical ? 750 : 95,
-      physical ? 0.002 : 0.003,
+      physical ? Math.max(1e-8, (physicalSurfaceRadius ?? 1e-5) * 0.12) : 0.003,
     );
   }
-
   syncCameraScaleLimitsIfNeeded(
     ctx: EngineContext,
     physical: boolean,
@@ -252,7 +262,6 @@ export class SolarCameraAndFocusController {
       this.applyCameraScaleLimits(ctx, physical, selectedSolarBody);
     }
   }
-
   /** Universal multi-body collision floor + smooth zoom-out barycenter handoff (zero empty void). */
   clampCameraPose(
     camera: THREE.PerspectiveCamera,
@@ -260,17 +269,38 @@ export class SolarCameraAndFocusController {
     state: ObservatoryState,
   ): void {
     if (!this.host.isCanonicalSolar()) return;
+    let nearestSurfaceClearance = Number.POSITIVE_INFINITY;
+    const clampObject = (object: THREE.Object3D, radius: number, id: string): void => {
+      if (!object.visible || !Number.isFinite(radius) || radius <= 0) return;
+      object.getWorldPosition(this.tmpCollision);
+      const multiplier = planetCollisionFloorMultiplier(
+        state.solarPhysicalScale,
+        state.selectedSolarBody,
+        id,
+      );
+      const distSq = camera.position.distanceToSquared(this.tmpCollision);
+      if (distSq > 0 && distSq < (radius * multiplier) ** 2) {
+        camera.position
+          .sub(this.tmpCollision)
+          .multiplyScalar(clampPlanetCollisionDistance(Math.sqrt(distSq), radius, multiplier) / Math.sqrt(distSq))
+          .add(this.tmpCollision);
+      }
+      nearestSurfaceClearance = Math.min(nearestSurfaceClearance, Math.max(0, camera.position.distanceTo(this.tmpCollision) - radius));
+    };
     for (const [id, root] of this.host.planets.planetRoots.entries()) {
       const surf = this.host.planets.planetSurfaces.get(id);
       if (!surf || !root.visible) continue;
-      root.getWorldPosition(this.tmpCollision);
-      const minR = surf.scale.x * root.scale.x * 1.24;
-      const distSq = camera.position.distanceToSquared(this.tmpCollision);
-      if (distSq > 1e-10 && distSq < minR * minR) {
-        camera.position
-          .sub(this.tmpCollision)
-          .multiplyScalar(minR / Math.sqrt(distSq))
-          .add(this.tmpCollision);
+      clampObject(root, surf.scale.x * root.scale.x, id);
+    }
+    for (const [id, entry] of this.host.planets.moonMeshes) {
+      entry.mesh.getWorldScale(this.tmpCollisionScale);
+      clampObject(entry.mesh, Math.abs(this.tmpCollisionScale.x), id);
+    }
+    if (state.solarPhysicalScale && Number.isFinite(nearestSurfaceClearance)) {
+      const safeNear = Math.max(1e-12, nearestSurfaceClearance * 0.5);
+      if (camera.near > safeNear) {
+        camera.near = safeNear;
+        camera.updateProjectionMatrix();
       }
     }
     if (!state.solarPhysicalScale) {
@@ -342,7 +372,12 @@ export class SolarCameraAndFocusController {
     physical: boolean,
     ctx: EngineContext,
   ): void {
-    const baseDist = entry.flyDist(physical);
+    let baseDist = entry.flyDist(physical);
+    if (physical && EARTH_LOCAL_FLY_TARGETS.has(bodyId)) {
+      const earthSurface = this.host.planets.planetSurfaces.get("earth");
+      const earthRoot = this.host.planets.planetRoots.get("earth");
+      if (earthSurface && earthRoot) baseDist = Math.max(baseDist, earthSurface.scale.x * earthRoot.scale.x * 1.04);
+    }
     const { width, height } = this.getViewportSize(ctx);
     const halfSpan = this.host.isCanonicalSolar()
       ? getSolarTargetHalfSpan(bodyId, physical)

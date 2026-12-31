@@ -109,7 +109,6 @@ export function HudInspector({
   }, [activePreset]);
 
   const asideRef = useRef<HTMLElement | null>(null);
-  const controlsScrollRef = useRef<HTMLDivElement | null>(null);
   const deferredActId = useDeferredValue(currentAct.id);
   const isActControlsPending = deferredActId !== currentAct.id;
 
@@ -118,9 +117,7 @@ export function HudInspector({
   }, [hudCollapsed]);
 
   useEffect(() => {
-    if (controlsScrollRef.current) {
-      controlsScrollRef.current.scrollTop = 0;
-    }
+    if (asideRef.current) asideRef.current.scrollTop = 0;
   }, [deferredActId]);
 
   if (hudCollapsed) {
@@ -135,7 +132,7 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel obs-inspector-shell pointer-events-auto flex max-h-[min(62dvh,460px)] w-full min-h-0 min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border-[#e8cfa0]/18 p-3 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:min-h-0 md:flex-1 md:max-h-full md:w-[clamp(21rem,23.5vw,32rem)] md:p-3.5 xl:p-4"
+      className="obs-panel obs-inspector-shell obs-scroll pointer-events-auto mt-auto h-[clamp(7rem,calc(33dvh-132px),27dvh)] max-h-[min(62dvh,460px)] w-full min-h-0 min-w-0 max-w-full overflow-y-auto overscroll-contain rounded-2xl border-[#e8cfa0]/18 px-3 py-1.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:h-[31.9dvh] md:w-[clamp(21rem,23.5vw,32rem)] md:p-3.5 xl:p-4"
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2.5">
@@ -224,10 +221,9 @@ export function HudInspector({
 
       {/* Pure Simulation Controls Area */}
       <div
-        ref={controlsScrollRef}
         id="hud-panel-controls"
         data-hud-section="controls"
-        className="obs-controls obs-scroll mt-2 min-h-[132px] flex-1 overflow-y-auto pb-3 overscroll-contain border-t border-[#e8cfa0]/12 pt-2 pr-2 md:mt-3 md:pt-3 md:pr-1"
+        className="obs-controls mt-2 pb-3 border-t border-[#e8cfa0]/12 pt-2 pr-2 md:mt-3 md:pt-3 md:pr-1"
       >
         <div className="mb-2.5 hidden items-center justify-between gap-2 font-mono-tabular text-[0.65625rem] font-medium tracking-[0.16em] uppercase text-[#a89e8c] md:flex">
           <span>{ui.controlsSectionTitle}</span>

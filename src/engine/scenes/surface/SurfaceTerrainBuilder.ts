@@ -507,6 +507,12 @@ export class SurfaceTerrainBuilder {
     const capGeo = new THREE.CylinderGeometry(0.03, 0.52, 0.44, 4, 1);
     pushPart(ironParts, capGeo, 0, pyrTotalH - 0.06, 0, 0, Math.PI / 4, 0);
     capGeo.dispose();
+    const pyramid = new THREE.Box3();
+    for (const part of [...sandParts, ...stoneParts, ...ironParts]) {
+      part.computeBoundingBox();
+      pyramid.union(part.boundingBox!);
+    }
+    monumentGroup.localToWorld(pyramid.getCenter(host.heroAnchor));
 
     // Indented ceremonial sanctuary portal & stepped desert causeway facing the observer plaza (+Z)
     const portalPylonGeo = new THREE.CylinderGeometry(0.56, 0.82, 3.15, 4, 1);
