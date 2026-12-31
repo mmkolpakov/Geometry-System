@@ -44,6 +44,10 @@ test.describe("accessible 3D canvas", () => {
     const live = tree.locator('[aria-live="polite"]');
     await expect(live).toHaveText("");
 
+    const results = await new AxeBuilder({ page }).include("[data-testid='accessible-scene-tree']").analyze();
+    const serious = results.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
+    expect(serious, serious.map((v) => v.id).join(", ")).toEqual([]);
+
     const jupiter = tree.locator('[data-scene-label-id="solar-jupiter"]');
     await expect(jupiter).toBeAttached();
     const beforeFlyTo = await page.evaluate(readCamera);
@@ -59,10 +63,6 @@ test.describe("accessible 3D canvas", () => {
       )
       .toBeTruthy();
     await settleCamera(page);
-
-    const results = await new AxeBuilder({ page }).include("[data-testid='accessible-scene-tree']").analyze();
-    const serious = results.violations.filter((v) => v.impact === "critical" || v.impact === "serious");
-    expect(serious, serious.map((v) => v.id).join(", ")).toEqual([]);
 
     const canvas = page.getByTestId("observatory-canvas");
     await canvas.focus();
