@@ -31,7 +31,7 @@ export function AccessibleSceneTree({ labels, onActivate }: AccessibleSceneTreeP
     <section
       data-testid="accessible-scene-tree"
       aria-label={ui.accessibleSceneTitle}
-      className="sr-only fixed left-3 top-20 z-20 w-56 pointer-events-none rounded-xl border border-white/10 bg-[#0b0a08]/85 p-2 text-xs text-ink-primary shadow-xl backdrop-blur-md focus-within:not-sr-only focus-within:fixed focus-within:left-3 focus-within:top-20 focus-within:z-30 focus-within:w-56 focus-within:p-2 focus-within:pointer-events-auto focus-within:h-auto focus-within:m-0 focus-within:overflow-visible focus-within:whitespace-normal focus-within:clip-auto focus-within:[clip-path:none]"
+      className="sr-only fixed left-3 top-20 z-20 w-56 pointer-events-none rounded-xl border border-white/10 bg-[#0b0a08]/85 p-2 text-xs text-ink-primary shadow-xl backdrop-blur-md focus-within:not-sr-only focus-within:fixed focus-within:left-3 focus-within:top-20 focus-within:z-30 focus-within:w-56 focus-within:p-2 focus-within:pointer-events-auto focus-within:h-auto focus-within:m-0 focus-within:overflow-visible focus-within:whitespace-normal focus-within:[clip-path:none]"
     >
       <h2 className="px-2 py-1 font-semibold text-amber">{ui.accessibleSceneTitle}</h2>
       <p className="px-2 pb-1 text-[10px] text-ink-muted">{ui.accessibleSceneHint}</p>

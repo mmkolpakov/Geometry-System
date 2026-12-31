@@ -44,13 +44,13 @@ test.describe("accessible 3D canvas", () => {
     const live = tree.locator('[aria-live="polite"]');
     await expect(live).toHaveText("");
 
+    const jupiter = tree.getByRole("button", { name: /Юпитер|Jupiter|木星/ }).first();
+    await expect(jupiter).toBeAttached();
     const beforeFlyTo = await page.evaluate(readCamera);
-    for (let index = 0; index < await objects.count(); index += 1) {
-      await objects.nth(index).focus();
-      await objects.nth(index).press("Enter");
-      if ((await live.textContent())?.trim()) break;
-    }
-    await expect(live).toContainText(/.+/);
+    await jupiter.focus();
+    await jupiter.press("Enter");
+    await expect(live).toContainText(/Юпитер|Jupiter|木星/);
+    await expect(live).not.toContainText(/Земля|Earth|地球/);
     await expect
       .poll(() =>
         page.evaluate(readCamera).then(

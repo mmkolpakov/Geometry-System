@@ -798,7 +798,10 @@ export class ObservatoryEngine {
     let pickedId: string | null = null;
     const picked = this.cameraRig.tryScreenPick(label.x, label.y, this.post.viewportW, this.post.viewportH, this.raycaster, () => {
       const ok = active.onPick?.(this.raycaster, state, this.ctx) ?? false;
-      if (ok) pickedId = resolvePickedLabelId(state.act, label.id, state);
+      if (ok) {
+        const freshState = useObservatoryStore.getState();
+        pickedId = resolvePickedLabelId(freshState.act, label.id, freshState);
+      }
       return ok;
     });
     return picked ? pickedId : null;
