@@ -1,245 +1,113 @@
-/**
- * Shared Three.js camera-optics scaling driver & magnitude-tinted planetary star-beacon layer
- * for both canonical Solar System (`SolarPlanetBuilder`) and exoplanet presets (`PresetStarSystemRenderer`).
+/** Fixed-radius solar rendering and screen-space beacons.
  *
- * Zero per-frame heap allocations, single batched `THREE.Points` draw call per star system,
- * and strict adherence to `src/domain/opticalScale.ts` first-principles optics.
+ * Geometry is deliberately rigid in both scale modes. Camera motion, selection and
+ * fly-to state affect perspective only. The beacon pass may use camera distance to
+ * decide when a sub-pixel body needs an icon, but it never changes body geometry.
  */
-
 import * as THREE from "three";
 import { SOLAR_SYSTEM_PRESET } from "../../../data/starSystems";
 import { ASTRO } from "../../../domain/constants";
-import {
-  computeOpticalBodyScale,
-  computeOpticalMoonScale,
-  computeCloseupBlend,
-  resolveOpticalFocusHostId,
-  type OpticalBodyKind,
-} from "../../../domain/opticalScale";
+import { angularDiameterToPixels } from "../../../domain/opticalScale";
 import { SYSTEM_BODIES } from "../../../domain/systems";
 import type { SolarFramePreset } from "../../../state/observatoryStore";
 import { PLANET_BEACON_FRAGMENT, PLANET_BEACON_VERTEX } from "../../shaders/sky";
 import type { EngineContext } from "../../types";
-import { getPlanetVisualRadius, PLANET_VISUALS, type MoonVisualSpec } from "./solarConfig";
+import { PLANET_VISUALS, type MoonVisualSpec } from "./solarConfig";
 
-export interface AuVec3 {
-  x: number;
-  y: number;
-  z: number;
-}
+export interface AuVec3 { x: number; y: number; z: number }
 
-/** Zero-GC helper recording a body's instantaneous heliocentric AU coordinates into a reusable Map. */
-export function recordBodyAu(
-  map: Map<string, AuVec3>,
-  id: string,
-  x: number,
-  y: number,
-  z: number,
-): void {
+export function recordBodyAu(map: Map<string, AuVec3>, id: string, x: number, y: number, z: number): void {
   const slot = map.get(id);
-  if (slot) {
-    slot.x = x;
-    slot.y = y;
-    slot.z = z;
-  } else {
-    map.set(id, { x, y, z });
-  }
+  if (slot) { slot.x = x; slot.y = y; slot.z = z; }
+  else map.set(id, { x, y, z });
 }
 
-const SOLAR_PLANET_ALBEDOS: Readonly<Record<string, number>> = {
-  mercury: 0.14,
-  venus: 0.76,
-  earth: 0.37,
-  mars: 0.17,
-  jupiter: 0.54,
-  saturn: 0.47,
-  uranus: 0.49,
-  neptune: 0.44,
-  pluto: 0.52,
+const BEACON_COLORS: Readonly<Record<string, string>> = {
+  mercury: "#d8cfc4", venus: "#fff9eb", earth: "#8ecaff", mars: "#ff9b6a",
+  jupiter: "#ffedd2", saturn: "#ffe5ad", uranus: "#a8f0f2", neptune: "#7ca5ff", pluto: "#d8c2a8",
 };
+const MINOR_RADIUS_KM: Readonly<Record<string, number>> = { ceres: 469.7, vesta: 262.7, pallas: 256 };
+const PLUTO_RADIUS_KM = 1188.3;
+export const PLUTO_OVERVIEW_RADIUS = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "pluto")?.visual.overviewRadius ?? 0.032;
+export const PLUTO_PHYSICAL_RADIUS = PLUTO_RADIUS_KM / ASTRO.AU_KM * SOLAR_SYSTEM_PRESET.scaleLaw.physicalAuScale;
 
-const SOLAR_BEACON_HEX: Readonly<Record<string, string>> = {
-  mercury: "#d8cfc4",
-  venus: "#fff9eb",
-  earth: "#8ecaff",
-  mars: "#ff9b6a",
-  jupiter: "#ffedd2",
-  saturn: "#ffe5ad",
-  uranus: "#a8f0f2",
-  neptune: "#7ca5ff",
-  pluto: "#d8c2a8",
-};
-
-/** Real IAU/JPL mean volumetric radii (km) for the 15 canonical Solar System moons. */
-const SOLAR_MOON_RADIUS_KM: Readonly<Record<string, number>> = {
-  moon: 1737.4,
-  phobos: 11.27,
-  deimos: 6.2,
-  io: 1821.6,
-  europa: 1560.8,
-  ganymede: 2634.1,
-  callisto: 2410.3,
-  enceladus: 252.1,
-  rhea: 763.8,
-  titan: 2574.7,
-  iapetus: 734.5,
-  titania: 788.4,
-  oberon: 761.4,
-  triton: 1353.4,
-  charon: 606.0,
-};
-
-const MINOR_BODY_RADIUS_KM: Readonly<Record<string, number>> = {
-  ceres: 469.7,
-  vesta: 262.7,
-  pallas: 256.0,
-};
-
-const PLUTO_PRESET_VISUAL = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "pluto")?.visual;
-export const PLUTO_OVERVIEW_RADIUS = PLUTO_PRESET_VISUAL?.overviewRadius ?? 0.032;
-export const PLUTO_PHYSICAL_RADIUS = PLUTO_PRESET_VISUAL?.physicalRadius ?? 0.0028;
-
-const tmpWorldPos = new THREE.Vector3();
+const tmp = new THREE.Vector3();
 const tmpColor = new THREE.Color();
-const tmpSunDir = new THREE.Vector3();
-const tmpMoonPos = new THREE.Vector3();
-const tmpMoonRel = new THREE.Vector3();
-const tmpParentPos = new THREE.Vector3();
-function applyEarthEclipseUniforms(
-  mat: THREE.ShaderMaterial,
-  sunPos: THREE.Vector3,
-  sunR: number,
-  moonPos: THREE.Vector3,
-  effMoonR: number,
-): void {
-  mat.uniforms.uSunWorldPos.value.copy(sunPos);
-  mat.uniforms.uSunRadius.value = sunR;
-  mat.uniforms.uMoonWorldPos.value.copy(moonPos);
-  mat.uniforms.uMoonRadius.value = effMoonR;
+const tmpSun = new THREE.Vector3();
+const tmpMoon = new THREE.Vector3();
+const tmpParent = new THREE.Vector3();
+
+function syncEclipse(mat: THREE.ShaderMaterial, sun: THREE.Vector3, sunR: number, moon: THREE.Vector3, moonR: number): void {
+  mat.uniforms.uSunWorldPos.value.copy(sun); mat.uniforms.uSunRadius.value = sunR;
+  mat.uniforms.uMoonWorldPos.value.copy(moon); mat.uniforms.uMoonRadius.value = moonR;
 }
 
-/** Syncs optically-scaled lunar eclipse & Earth-Moon shadow uniforms across all 15 major moons. */
 export function syncSolarMoonEclipseUniforms(
   moonMeshes: ReadonlyMap<string, { mesh: THREE.Mesh; spec: MoonVisualSpec }>,
   moonMats: ReadonlyMap<string, THREE.ShaderMaterial>,
-  planetRoots: ReadonlyMap<string, THREE.Group>,
-  planetSurfaces: ReadonlyMap<string, THREE.Mesh>,
-  plutoRoot: THREE.Group,
-  plutoSurface: THREE.Mesh | null,
-  earthSurfaceMat: THREE.ShaderMaterial | null,
-  earthCloudsMat: THREE.ShaderMaterial | null,
-  sunPos: THREE.Vector3,
-  sunR: number,
-  physNow: boolean,
+  planetRoots: ReadonlyMap<string, THREE.Group>, planetSurfaces: ReadonlyMap<string, THREE.Mesh>,
+  plutoRoot: THREE.Group, plutoSurface: THREE.Mesh | null,
+  earthSurfaceMat: THREE.ShaderMaterial | null, earthCloudsMat: THREE.ShaderMaterial | null,
+  sunPos: THREE.Vector3, sunR: number, _physical: boolean,
 ): void {
-  for (const [mId, { mesh, spec }] of moonMeshes.entries()) {
-    const mMat = moonMats.get(mId);
-    if (!mMat) continue;
-    const parentObj = spec.parentId === "pluto" ? plutoRoot : planetRoots.get(spec.parentId);
-    if (!parentObj) continue;
-    parentObj.updateWorldMatrix(true, false);
-    mesh.updateWorldMatrix(true, false);
-    parentObj.getWorldPosition(tmpParentPos);
-    const parentOptScale = parentObj.scale.x;
-    const pSurf = spec.parentId === "pluto" ? plutoSurface : planetSurfaces.get(spec.parentId);
-    const pRadius = (pSurf ? pSurf.scale.x : 0.14) * parentOptScale;
-    mMat.uniforms.uSunWorldPos.value.copy(sunPos);
-    mMat.uniforms.uSunRadius.value = sunR;
-    mMat.uniforms.uOccluderPos.value.copy(tmpParentPos);
-    mMat.uniforms.uOccluderRadius.value =
-      mId === "moon" && !physNow
-        ? Math.min(pRadius, spec.orbitRadius * 0.032 * parentOptScale)
-        : pRadius;
-    if (mId === "moon" && earthSurfaceMat) {
-      mesh.getWorldPosition(tmpMoonPos);
-      const effMoonR = mesh.visible ? mesh.scale.x * parentOptScale : 0;
-      applyEarthEclipseUniforms(earthSurfaceMat, sunPos, sunR, tmpMoonPos, effMoonR);
-      if (earthCloudsMat) {
-        applyEarthEclipseUniforms(earthCloudsMat, sunPos, sunR, tmpMoonPos, effMoonR);
-      }
+  for (const [id, entry] of moonMeshes) {
+    const mat = moonMats.get(id); if (!mat) continue;
+    const parent = entry.spec.parentId === "pluto" ? plutoRoot : planetRoots.get(entry.spec.parentId);
+    if (!parent) continue;
+    parent.updateWorldMatrix(true, false); entry.mesh.updateWorldMatrix(true, false);
+    parent.getWorldPosition(tmpParent);
+    const surface = entry.spec.parentId === "pluto" ? plutoSurface : planetSurfaces.get(entry.spec.parentId);
+    const parentRadius = surface ? surface.scale.x : 0;
+    mat.uniforms.uSunWorldPos.value.copy(sunPos); mat.uniforms.uSunRadius.value = sunR;
+    mat.uniforms.uOccluderPos.value.copy(tmpParent); mat.uniforms.uOccluderRadius.value = parentRadius;
+    if (id === "moon" && earthSurfaceMat) {
+      entry.mesh.getWorldPosition(tmpMoon); const moonR = entry.mesh.visible ? entry.mesh.scale.x : 0;
+      syncEclipse(earthSurfaceMat, sunPos, sunR, tmpMoon, moonR);
+      if (earthCloudsMat) syncEclipse(earthCloudsMat, sunPos, sunR, tmpMoon, moonR);
     }
   }
 }
 
-/** Finds the closest sunlit Galilean moon casting a transit shadow on Jupiter (returns optically-scaled radius or 0). */
 export function findSunlitGalileanTransitShadow(
   moonMeshes: ReadonlyMap<string, { mesh: THREE.Mesh; spec: MoonVisualSpec }>,
-  jupPos: THREE.Vector3,
-  jupOptScale: number,
-  sunPos: THREE.Vector3,
-  outShadowPos: THREE.Vector3,
+  jupPos: THREE.Vector3, _jupRadius: number, sunPos: THREE.Vector3, out: THREE.Vector3,
 ): number {
-  let bestCos = -1;
-  let bestR = 0;
-  tmpSunDir.copy(sunPos).sub(jupPos).normalize();
-  for (const gId of ["io", "europa", "ganymede", "callisto"] as const) {
-    const entry = moonMeshes.get(gId);
-    if (!entry || !entry.mesh.visible) continue;
-    entry.mesh.updateWorldMatrix(true, false);
-    entry.mesh.getWorldPosition(tmpMoonPos);
-    tmpMoonRel.copy(tmpMoonPos).sub(jupPos);
-    const d = tmpMoonRel.length();
-    if (d < 1e-5) continue;
-    const c = tmpMoonRel.dot(tmpSunDir) / d;
-    if (c > bestCos) {
-      bestCos = c;
-      bestR = entry.mesh.scale.x * jupOptScale;
-      outShadowPos.copy(tmpMoonPos);
-    }
+  tmpSun.copy(sunPos).sub(jupPos).normalize(); let best = -1; let radius = 0;
+  for (const id of ["io", "europa", "ganymede", "callisto"]) {
+    const entry = moonMeshes.get(id); if (!entry || !entry.mesh.visible) continue;
+    entry.mesh.getWorldPosition(tmpMoon); const rel = tmpMoon.sub(jupPos); const d = rel.length();
+    if (d <= 1e-9) continue; const c = rel.dot(tmpSun) / d;
+    if (c > best) { best = c; radius = entry.mesh.scale.x; entry.mesh.getWorldPosition(out); }
   }
-  return bestCos > 0.5 ? bestR : 0;
+  return best > 0.5 ? radius : 0;
 }
 
-function distanceAu(a: AuVec3 | undefined, b: AuVec3 | undefined, fallbackAu: number): number {
-  if (!a || !b) return Math.max(1e-4, fallbackAu);
-  const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-  return Number.isFinite(d) && d > 1e-6 ? d : Math.max(1e-4, fallbackAu);
-}
-
-function helioAu(p: AuVec3 | undefined, fallbackAu: number): number {
-  if (!p) return Math.max(1e-3, fallbackAu);
-  const r = Math.hypot(p.x, p.y, p.z);
-  return Number.isFinite(r) && r > 1e-6 ? r : Math.max(1e-3, fallbackAu);
-}
-
-/** Single-draw-call Moffat-Airy PSF star-beacon batch for distant sub-pixel planets/companions. */
 export class PlanetBeaconLayer {
   readonly points: THREE.Points;
-  private readonly posAttr: THREE.BufferAttribute;
-  private readonly colAttr: THREE.BufferAttribute;
-  private readonly sizeAttr: THREE.BufferAttribute;
-  private readonly alphaAttr: THREE.BufferAttribute;
-  private readonly biasAttr: THREE.BufferAttribute;
+  private readonly pos: THREE.BufferAttribute;
+  private readonly col: THREE.BufferAttribute;
+  private readonly size: THREE.BufferAttribute;
+  private readonly alpha: THREE.BufferAttribute;
+  private readonly bias: THREE.BufferAttribute;
   private readonly mat: THREE.ShaderMaterial;
   private readonly capacity: number;
-  private anyVisible = false;
-  private wasVisible = false;
-
+  private any = false;
+  private was = false;
   constructor(parent: THREE.Group, capacity: number) {
     this.capacity = Math.max(1, capacity);
     const geo = new THREE.BufferGeometry();
-    this.posAttr = new THREE.BufferAttribute(new Float32Array(this.capacity * 3), 3);
-    this.colAttr = new THREE.BufferAttribute(new Float32Array(this.capacity * 3), 3);
-    this.sizeAttr = new THREE.BufferAttribute(new Float32Array(this.capacity), 1);
-    this.alphaAttr = new THREE.BufferAttribute(new Float32Array(this.capacity), 1);
-    this.biasAttr = new THREE.BufferAttribute(new Float32Array(this.capacity), 1);
-    geo.setAttribute("position", this.posAttr);
-    geo.setAttribute("aColor", this.colAttr);
-    geo.setAttribute("aSize", this.sizeAttr);
-    geo.setAttribute("aAlpha", this.alphaAttr);
-    geo.setAttribute("aDepthBias", this.biasAttr);
-
+    this.pos = new THREE.BufferAttribute(new Float32Array(this.capacity * 3), 3);
+    this.col = new THREE.BufferAttribute(new Float32Array(this.capacity * 3), 3);
+    this.size = new THREE.BufferAttribute(new Float32Array(this.capacity), 1);
+    this.alpha = new THREE.BufferAttribute(new Float32Array(this.capacity), 1);
+    this.bias = new THREE.BufferAttribute(new Float32Array(this.capacity), 1);
+    geo.setAttribute("position", this.pos);
+    geo.setAttribute("aColor", this.col);
+    geo.setAttribute("aSize", this.size);
+    geo.setAttribute("aAlpha", this.alpha); geo.setAttribute("aDepthBias", this.bias);
     this.mat = new THREE.ShaderMaterial({
-      vertexShader: PLANET_BEACON_VERTEX,
-      fragmentShader: PLANET_BEACON_FRAGMENT,
-      uniforms: {
-        uPixelRatio: { value: 1 },
-      },
-      transparent: true,
-      depthWrite: false,
-      depthTest: true,
-      blending: THREE.AdditiveBlending,
-    });
+      vertexShader: PLANET_BEACON_VERTEX, fragmentShader: PLANET_BEACON_FRAGMENT,
+      uniforms: { uPixelRatio: { value: 1 } }, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending });
     this.points = new THREE.Points(geo, this.mat);
     this.points.name = "optical-planet-beacons";
     this.points.frustumCulled = false;
@@ -247,55 +115,26 @@ export class PlanetBeaconLayer {
     this.points.visible = false;
     parent.add(this.points);
   }
-
-  beginFrame(): void {
-    this.anyVisible = false;
-    const alphas = this.alphaAttr.array as Float32Array;
-    for (let i = 0; i < this.capacity; i++) alphas[i] = 0;
+  beginFrame(): void { this.any = false; (this.alpha.array as Float32Array).fill(0); }
+  setEntry(i: number, x: number, y: number, z: number, r: number, g: number, b: number, px: number, opacity: number, depth: number): void {
+    if (i < 0 || i >= this.capacity) return;
+    const p = i * 3;
+    const pos = this.pos.array as Float32Array;
+    const col = this.col.array as Float32Array;
+    pos[p] = x; pos[p + 1] = y; pos[p + 2] = z;
+    col[p] = r; col[p + 1] = g; col[p + 2] = b;
+    (this.size.array as Float32Array)[i] = px;
+    (this.alpha.array as Float32Array)[i] = opacity;
+    (this.bias.array as Float32Array)[i] = depth;
+    this.any ||= opacity > 0.005;
   }
-
-  setEntry(
-    idx: number,
-    x: number,
-    y: number,
-    z: number,
-    r: number,
-    g: number,
-    b: number,
-    sizePx: number,
-    alpha: number,
-    depthBias: number,
-  ): void {
-    if (idx < 0 || idx >= this.capacity) return;
-    const p = this.posAttr.array as Float32Array;
-    const c = this.colAttr.array as Float32Array;
-    const s = this.sizeAttr.array as Float32Array;
-    const a = this.alphaAttr.array as Float32Array;
-    const db = this.biasAttr.array as Float32Array;
-    const o = idx * 3;
-    p[o] = x;
-    p[o + 1] = y;
-    p[o + 2] = z;
-    c[o] = r;
-    c[o + 1] = g;
-    c[o + 2] = b;
-    s[idx] = sizePx;
-    a[idx] = alpha;
-    db[idx] = depthBias;
-    if (alpha > 0.005) this.anyVisible = true;
-  }
-
   commit(pixelRatio: number): void {
     this.mat.uniforms.uPixelRatio.value = Math.max(1, pixelRatio || 1);
-    if (this.anyVisible || this.wasVisible) {
-      this.posAttr.needsUpdate = true;
-      this.colAttr.needsUpdate = true;
-      this.sizeAttr.needsUpdate = true;
-      this.alphaAttr.needsUpdate = true;
-      this.biasAttr.needsUpdate = true;
+    if (this.any || this.was) {
+      for (const attr of [this.pos, this.col, this.size, this.alpha, this.bias]) attr.needsUpdate = true;
     }
-    this.points.visible = this.anyVisible;
-    this.wasVisible = this.anyVisible;
+    this.points.visible = this.any;
+    this.was = this.any;
   }
 }
 
@@ -307,501 +146,78 @@ export interface SolarOpticalTarget {
   readonly plutoSurface: THREE.Mesh | null;
   readonly ceresMesh: THREE.Mesh | null;
   readonly minorBodyMeshes: Map<string, THREE.Mesh>;
-  readonly bodyPositionsAu: Map<string, AuVec3>;
-  readonly planetBeacons: PlanetBeaconLayer | null;
-  readonly ctx: EngineContext;
-  syncSaturnRingOpticalUniforms(scaleFactor: number, propR: number): void;
-  syncMoonOrbitBatchPublic(): void;
-  markOpticalScalesDirty?(): void;
+  readonly bodyPositionsAu: Map<string, AuVec3>; readonly planetBeacons: PlanetBeaconLayer | null; readonly ctx: EngineContext;
+  syncSaturnRingOpticalUniforms(scaleFactor: number, propR: number): void; syncMoonOrbitBatchPublic(): void; markOpticalScalesDirty?(): void;
+}
+export interface PresetOpticalStar { id: string; root: THREE.Group; coronaSprite: THREE.Object3D; overviewRadius: number; physicalRadius: number; radiusKm: number }
+export interface PresetOpticalPlanet { id: string; color: string; root: THREE.Group; companionCoronaSprite: THREE.Object3D | null; isStellarCompanion: boolean; overviewRadius: number; physicalRadius: number; radiusKm: number; semimajorAu: number }
+export interface PresetOpticalMoon { id: string; parentId: string; mesh: THREE.Mesh; overviewRadius: number; physicalRadius: number; physicalAu: number }
+export interface PresetOpticalTarget { readonly stars: ReadonlyMap<string, PresetOpticalStar>; readonly planets: ReadonlyMap<string, PresetOpticalPlanet>; readonly moons: readonly PresetOpticalMoon[]; readonly bodyPositionsAu: ReadonlyMap<string, AuVec3>; readonly planetBeacons: PlanetBeaconLayer | null; readonly ctx: EngineContext }
+
+function beacon(bodyId: string, radiusKm: number, distanceAu: number, camDist: number, baseRadius: number, bodyHelioAu: number, fov: number, height: number): { size: number; opacity: number } {
+  void bodyId;
+  const px = angularDiameterToPixels(2 * Math.atan(baseRadius / Math.max(1e-6, camDist)), fov, height);
+  const sub = 1 - Math.max(0, Math.min(1, (px - 1.6) / 4.2));
+  if (sub <= 0.004) return { size: 0, opacity: 0 };
+  const earthR = Math.max(0.01, radiusKm / 6371.0084); const flux = earthR * earthR / (Math.max(0.001, distanceAu) ** 2 * Math.max(0.005, bodyHelioAu) ** 2);
+  const score = Math.max(0, Math.min(1, (Math.log10(Math.max(1e-12, flux)) + 5.5) / 6));
+  return { size: 3.2 + 4.4 * score, opacity: sub * (0.42 + 0.56 * score) };
 }
 
-const SOLAR_HOST_IDS = new Set<string>([
-  ...SYSTEM_BODIES.solar.map((b) => b.id),
-  "pluto",
-]);
-const SOLAR_MOON_PARENT_BY_ID: ReadonlyMap<string, string> = new Map([
-  ["moon", "earth"], ["phobos", "mars"], ["deimos", "mars"],
-  ["io", "jupiter"], ["europa", "jupiter"], ["ganymede", "jupiter"], ["callisto", "jupiter"],
-  ["enceladus", "saturn"], ["rhea", "saturn"], ["titan", "saturn"], ["iapetus", "saturn"],
-  ["titania", "uranus"], ["oberon", "uranus"], ["triton", "neptune"], ["charon", "pluto"],
-]);
-
-/**
- * Applies first-principles camera-optics scaling across the canonical Solar System:
- * - Focused planet keeps 1.0 hero radius; distant planets collapse to true angular diameters + bright star-beacons.
- * - Sun caps toward 0.533 deg at 1 AU with compensating additive corona glare.
- * - Other planets' moons hide cleanly during planet close-up; focused planet's own moons stay readable without photobombing.
- */
-export function applySolarOpticalScaling(
-  builder: SolarOpticalTarget,
-  cameraPos: THREE.Vector3,
-  selectedBodyId: string,
-  _solarFramePreset: SolarFramePreset | null,
-  physical: boolean,
-  fovDeg = 44,
-  viewportHeightPx = 1080,
-  cameraViewDir?: THREE.Vector3 | null,
-  viewportWidthPx?: number,
-  isTransitioning = false,
-  transitionTargetId: string | null = null,
-): void {
-  void cameraViewDir;
-  void viewportWidthPx;
-
-  const getBaseRadius = (bodyId: string): number => {
-    if (bodyId === "pluto") return physical ? PLUTO_PHYSICAL_RADIUS : PLUTO_OVERVIEW_RADIUS;
-    const surf = builder.planetSurfaces.get(bodyId);
-    const baseR = (surf?.userData.baseRadius as number) || PLANET_VISUALS[bodyId]?.radius || 0.14;
-    const body = SYSTEM_BODIES.solar.find((b) => b.id === bodyId);
-    return getPlanetVisualRadius(bodyId, body?.radiusKm, baseR, physical);
+function applyFixedSolar(builder: SolarOpticalTarget, camera: THREE.Vector3, physical: boolean, fov: number, height: number): void {
+  const beacons = builder.planetBeacons; beacons?.beginFrame(); let index = 0;
+  const add = (id: string, root: THREE.Group, radiusKm: number, fallbackAu: number): void => {
+    root.scale.setScalar(1);
+    const surface = builder.planetSurfaces.get(id);
+    const base = physical
+      ? (surface?.scale.x ?? 0)
+      : (surface?.userData.baseRadius as number ?? PLANET_VISUALS[id]?.radius ?? 0.14);
+    if (id === "saturn") builder.syncSaturnRingOpticalUniforms(1, base);
+    if (!beacons || id === "sun") return;
+    root.getWorldPosition(tmp);
+    const b = beacon(id, radiusKm, fallbackAu, camera.distanceTo(tmp), base, fallbackAu, fov, height);
+    tmpColor.set(BEACON_COLORS[id] ?? "#e8eef8");
+    beacons.setEntry(index++, root.position.x, root.position.y, root.position.z, tmpColor.r, tmpColor.g, tmpColor.b, b.size, b.opacity, base * 1.35);
   };
-
-  const getBodyRoot = (bodyId: string): THREE.Group | undefined =>
-    bodyId === "pluto" ? builder.plutoRoot : builder.planetRoots.get(bodyId);
-  const getHostDetectionRadius = (bodyId: string): number => {
-    const radius = getBaseRadius(bodyId);
-    return !physical && bodyId === "earth" ? Math.max(radius, 0.125) : radius;
-  };
-
-  void selectedBodyId;
-  let focusedHostId: string | null = null;
-  let closeupBlend = 0;
-  let closestHostDistance = Number.POSITIVE_INFINITY;
-  const transitionHostId = isTransitioning
-    ? resolveOpticalFocusHostId(transitionTargetId ?? "", SOLAR_HOST_IDS, SOLAR_MOON_PARENT_BY_ID)
-    : null;
-  for (const id of SOLAR_HOST_IDS) {
-    const root = getBodyRoot(id);
-    if (!root) continue;
-    tmpWorldPos.copy(root.position);
-    const blend = computeCloseupBlend(
-      cameraPos.distanceTo(tmpWorldPos),
-      getHostDetectionRadius(id),
-      id === "sun",
-      false,
-    );
-    const distance = cameraPos.distanceTo(tmpWorldPos);
-    if (blend > 0 && distance < closestHostDistance) {
-      closestHostDistance = distance;
-      closeupBlend = blend;
-      focusedHostId = id;
-    }
-  }
-  if (transitionHostId) {
-    const root = getBodyRoot(transitionHostId);
-    if (root) {
-      tmpWorldPos.copy(root.position);
-      focusedHostId = transitionHostId;
-      closeupBlend = computeCloseupBlend(
-        cameraPos.distanceTo(tmpWorldPos),
-        getHostDetectionRadius(transitionHostId),
-        transitionHostId === "sun",
-        false,
-      );
-    }
-  }
-  const hostAu = focusedHostId ? builder.bodyPositionsAu.get(focusedHostId) : undefined;
-  const beacons = builder.planetBeacons;
-  beacons?.beginFrame();
-  let beaconIdx = 0;
-  let parentScaleDirty = false;
-
-  const processBody = (
-    id: string,
-    kind: OpticalBodyKind,
-    root: THREE.Group,
-    radiusKm: number,
-    fallbackAu: number,
-  ): void => {
-    const baseR = getBaseRadius(id);
-    tmpWorldPos.copy(root.position);
-    const camDist = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
-    const bodyAu = builder.bodyPositionsAu.get(id);
-    const suppressBlend = focusedHostId && id !== focusedHostId ? closeupBlend : 0;
-    const otherHostId = focusedHostId;
-    const otherAu = hostAu;
-    const realDistAu =
-      suppressBlend <= 1e-5
-        ? helioAu(bodyAu, fallbackAu)
-        : otherAu
-          ? distanceAu(bodyAu, otherAu, fallbackAu)
-          : helioAu(bodyAu, fallbackAu);
-
-    const res = computeOpticalBodyScale({
-      bodyId: id,
-      bodyKind: kind,
-      focusedHostId: suppressBlend <= 1e-5 && id === focusedHostId ? id : otherHostId,
-      closeupBlend: suppressBlend,
-      baseRadius: baseR,
-      camToBodyDist: camDist,
-      radiusKm,
-      realDistanceAu: realDistAu,
-      physicalScale: physical,
-      fovDeg,
-      viewportHeightPx,
-      albedo: SOLAR_PLANET_ALBEDOS[id] ?? 0.35,
-      bodyHelioAu: helioAu(bodyAu, fallbackAu),
-    });
-
-    if (Math.abs(root.scale.x - res.scaleFactor) > 1e-5) {
-      root.scale.setScalar(res.scaleFactor);
-      parentScaleDirty = true;
-    }
-
-    if (id === "sun") {
-      const glare = res.coronaGlareScale;
-      const streakGlare = Math.sqrt(glare);
-      for (const ch of root.children) {
-        if (ch instanceof THREE.Sprite) {
-          if (ch.userData.isAnamorphicFlare) {
-            ch.scale.set(baseR * 10.5 * streakGlare, baseR * 0.34 * streakGlare, 1);
-          } else {
-            ch.scale.setScalar(baseR * 3.1 * glare);
-          }
-        }
-      }
-    } else if (id === "saturn") {
-      builder.syncSaturnRingOpticalUniforms(res.scaleFactor, baseR);
-    }
-
-    if (beacons && kind !== "star") {
-      tmpColor.set(SOLAR_BEACON_HEX[id] ?? "#e8eef8");
-      beacons.setEntry(
-        beaconIdx++,
-        root.position.x,
-        root.position.y,
-        root.position.z,
-        tmpColor.r,
-        tmpColor.g,
-        tmpColor.b,
-        res.beaconSizePx,
-        res.beaconOpacity,
-        res.effectiveRadius * 1.35,
-      );
-    }
-  };
-
   for (const body of SYSTEM_BODIES.solar) {
     const root = builder.planetRoots.get(body.id);
-    if (!root) continue;
-    processBody(
-      body.id,
-      body.kind === "star" ? "star" : "planet",
-      root,
-      body.radiusKm ?? 6371,
-      body.semimajorAu ?? 1.0,
-    );
+    if (root) add(body.id, root, body.radiusKm ?? 6371, body.semimajorAu ?? 1);
   }
-  processBody("pluto", "dwarf", builder.plutoRoot, 1188.3, 39.48);
-
-  // Minor bodies (Ceres, Vesta, Pallas) obey the same optical angular law in planet close-ups
-  if (builder.ceresMesh) {
-    const ceresBase = physical ? 0.0028 : 0.052;
-    const ceresAu = builder.bodyPositionsAu.get("ceres");
-    builder.ceresMesh.getWorldPosition(tmpWorldPos);
-    const res = computeOpticalBodyScale({
-      bodyId: "ceres",
-      bodyKind: "dwarf",
-      focusedHostId: selectedBodyId === "ceres" ? "ceres" : focusedHostId,
-      closeupBlend,
-      baseRadius: ceresBase,
-      camToBodyDist: cameraPos.distanceTo(tmpWorldPos),
-      radiusKm: MINOR_BODY_RADIUS_KM.ceres,
-      realDistanceAu: hostAu ? distanceAu(ceresAu, hostAu, 1.77) : helioAu(ceresAu, 2.77),
-      physicalScale: physical,
-      fovDeg,
-      viewportHeightPx,
-      albedo: 0.09,
-      bodyHelioAu: helioAu(ceresAu, 2.77),
-    });
-    builder.ceresMesh.scale.setScalar(res.effectiveRadius);
+  add("pluto", builder.plutoRoot, PLUTO_RADIUS_KM, 39.48);
+  if (builder.ceresMesh) builder.ceresMesh.scale.setScalar(physical ? MINOR_RADIUS_KM.ceres / ASTRO.AU_KM * SOLAR_SYSTEM_PRESET.scaleLaw.physicalAuScale : 0.052);
+  for (const [id, mesh] of builder.minorBodyMeshes) {
+    mesh.scale.setScalar(physical ? (MINOR_RADIUS_KM[id] ?? 260) / ASTRO.AU_KM * SOLAR_SYSTEM_PRESET.scaleLaw.physicalAuScale : 0.035);
   }
-  for (const [minorId, mesh] of builder.minorBodyMeshes.entries()) {
-    const minorBase = physical ? 0.0022 : 0.035;
-    const mAu = builder.bodyPositionsAu.get(minorId);
-    mesh.getWorldPosition(tmpWorldPos);
-    const res = computeOpticalBodyScale({
-      bodyId: minorId,
-      bodyKind: "dwarf",
-      focusedHostId: selectedBodyId === minorId ? minorId : focusedHostId,
-      closeupBlend,
-      baseRadius: minorBase,
-      camToBodyDist: cameraPos.distanceTo(tmpWorldPos),
-      radiusKm: MINOR_BODY_RADIUS_KM[minorId] ?? 260,
-      realDistanceAu: hostAu ? distanceAu(mAu, hostAu, 1.5) : helioAu(mAu, 2.5),
-      physicalScale: physical,
-      fovDeg,
-      viewportHeightPx,
-      albedo: 0.25,
-      bodyHelioAu: helioAu(mAu, 2.5),
-    });
-    mesh.scale.setScalar(res.effectiveRadius);
-  }
-
-  // Moons: hide other planets' moons in close-up; keep focused planet's own moons readable without photobombing
-  let moonScaleDirty = false;
-  for (const [mId, { mesh, spec }] of builder.moonMeshes.entries()) {
-    const baseMoonR = physical ? spec.physicalRadius : spec.radius;
-    mesh.getWorldPosition(tmpWorldPos);
-    const moonRes = computeOpticalMoonScale({
-      moonId: mId,
-      parentId: spec.parentId,
-      selectedBodyId,
-      focusedHostId,
-      closeupBlend,
-      baseMoonRadius: baseMoonR,
-      camToMoonDist: cameraPos.distanceTo(tmpWorldPos),
-      moonRadiusKm: SOLAR_MOON_RADIUS_KM[mId] ?? 1000,
-      moonOrbitKm: Math.max(1000, spec.physicalAu * ASTRO.AU_KM),
-    });
-    if (mesh.visible !== moonRes.visible) {
-      mesh.visible = moonRes.visible;
-      moonScaleDirty = true;
-    }
-    if (moonRes.visible) {
-      const nextMoonScale = baseMoonR * moonRes.scaleFactor;
-      if (Math.abs(mesh.scale.x - nextMoonScale) > 1e-5) {
-        mesh.scale.setScalar(nextMoonScale);
-        moonScaleDirty = true;
-      }
-    }
-  }
-
-  if (parentScaleDirty) {
-    builder.syncMoonOrbitBatchPublic();
-  }
-  if (parentScaleDirty || moonScaleDirty) {
-    builder.markOpticalScalesDirty?.();
-  }
-
-  const dpr =
-    typeof builder.ctx.renderer?.getPixelRatio === "function"
-      ? builder.ctx.renderer.getPixelRatio()
-      : 1;
-  beacons?.commit(dpr);
+  for (const { mesh } of builder.moonMeshes.values()) mesh.visible = true;
+  beacons?.commit(typeof builder.ctx.renderer?.getPixelRatio === "function" ? builder.ctx.renderer.getPixelRatio() : 1);
 }
 
-export interface PresetOpticalStar {
-  id: string;
-  root: THREE.Group;
-  coronaSprite: THREE.Object3D;
-  overviewRadius: number;
-  physicalRadius: number;
-  radiusKm: number;
+export function applySolarOpticalScaling(builder: SolarOpticalTarget, cameraPos: THREE.Vector3, _selected: string, _preset: SolarFramePreset | null, physical: boolean, fov = 44, height = 1080, ..._ignored: unknown[]): void {
+  applyFixedSolar(builder, cameraPos, physical, fov, height);
 }
 
-export interface PresetOpticalPlanet {
-  id: string;
-  color: string;
-  root: THREE.Group;
-  companionCoronaSprite: THREE.Object3D | null;
-  isStellarCompanion: boolean;
-  overviewRadius: number;
-  physicalRadius: number;
-  radiusKm: number;
-  semimajorAu: number;
-}
-
-export interface PresetOpticalMoon {
-  id: string;
-  parentId: string;
-  mesh: THREE.Mesh;
-  overviewRadius: number;
-  physicalRadius: number;
-  physicalAu: number;
-}
-
-export interface PresetOpticalTarget {
-  readonly stars: ReadonlyMap<string, PresetOpticalStar>;
-  readonly planets: ReadonlyMap<string, PresetOpticalPlanet>;
-  readonly moons: readonly PresetOpticalMoon[];
-  readonly bodyPositionsAu: ReadonlyMap<string, AuVec3>;
-  readonly planetBeacons: PlanetBeaconLayer | null;
-  readonly ctx: EngineContext;
-}
-
-/**
- * Applies the exact same first-principles camera-optics scaling law to ANY declarative star system
- * (TRAPPIST-1, Alpha Centauri AB, or user-imported `StarSystemPresetV1` bundles).
- */
-export function applyPresetOpticalScaling(
-  target: PresetOpticalTarget,
-  cameraPos: THREE.Vector3,
-  selectedBodyId: string,
-  _solarFramePreset: SolarFramePreset | null,
-  physical: boolean,
-  fovDeg = 44,
-  viewportHeightPx = 1080,
-  cameraViewDir?: THREE.Vector3 | null,
-  viewportWidthPx?: number,
-  isTransitioning = false,
-  transitionTargetId: string | null = null,
-): void {
-  void cameraViewDir;
-  void viewportWidthPx;
-
-  const getHostBaseRadius = (id: string): number => {
-    const st = target.stars.get(id);
-    if (st) return physical ? st.physicalRadius : st.overviewRadius;
-    const pl = target.planets.get(id);
-    if (pl) return physical ? pl.physicalRadius : pl.overviewRadius;
-    return 0.1;
-  };
-  const getHostRoot = (id: string): THREE.Group | undefined =>
-    target.stars.get(id)?.root ?? target.planets.get(id)?.root;
-  const getHostDetectionRadius = (id: string): number => {
-    const radius = getHostBaseRadius(id);
-    return !physical && id === "earth" ? Math.max(radius, 0.125) : radius;
-  };
-
-  void selectedBodyId;
-  let focusedHostId: string | null = null;
-  let closeupBlend = 0;
-  let closestHostDistance = Number.POSITIVE_INFINITY;
-  for (const id of target.stars.keys()) {
-    const root = getHostRoot(id);
-    if (!root) continue;
-    tmpWorldPos.copy(root.position);
-    const blend = computeCloseupBlend(cameraPos.distanceTo(tmpWorldPos), getHostDetectionRadius(id), true, false);
-    const distance = cameraPos.distanceTo(tmpWorldPos);
-    if (blend > 0 && distance < closestHostDistance) {
-      closestHostDistance = distance;
-      closeupBlend = blend;
-      focusedHostId = id;
-    }
-  }
-  for (const id of target.planets.keys()) {
-    const root = getHostRoot(id);
-    if (!root) continue;
-    root.getWorldPosition(tmpWorldPos);
-    const blend = computeCloseupBlend(cameraPos.distanceTo(tmpWorldPos), getHostDetectionRadius(id), false, false);
-    const distance = cameraPos.distanceTo(tmpWorldPos);
-    if (blend > 0 && distance < closestHostDistance) {
-      closestHostDistance = distance;
-      closeupBlend = blend;
-      focusedHostId = id;
-    }
-  }
-  if (isTransitioning && transitionTargetId) {
-    const root = getHostRoot(transitionTargetId);
-    if (root) {
-      tmpWorldPos.copy(root.position);
-      focusedHostId = transitionTargetId;
-      closeupBlend = computeCloseupBlend(
-        cameraPos.distanceTo(tmpWorldPos),
-        getHostDetectionRadius(transitionTargetId),
-        target.stars.has(transitionTargetId),
-        false,
-      );
-    }
-  }
-  const hostAu = focusedHostId ? target.bodyPositionsAu.get(focusedHostId) : undefined;
+export function applyPresetOpticalScaling(target: PresetOpticalTarget, cameraPos: THREE.Vector3, _selected: string, _preset: SolarFramePreset | null, physical: boolean, fov = 44, height = 1080, ..._ignored: unknown[]): void {
   const beacons = target.planetBeacons;
   beacons?.beginFrame();
-  let beaconIdx = 0;
-
-  for (const st of target.stars.values()) {
-    const baseR = physical ? st.physicalRadius : st.overviewRadius;
-    st.root.getWorldPosition(tmpWorldPos);
-    const camDist = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
-    const stAu = target.bodyPositionsAu.get(st.id);
-    const suppressBlend = focusedHostId && st.id !== focusedHostId ? closeupBlend : 0;
-    const otherHostId = focusedHostId;
-    const otherAu = hostAu;
-    const realDistAu = otherAu ? distanceAu(stAu, otherAu, 1.0) : 1.0;
-
-    const res = computeOpticalBodyScale({
-      bodyId: st.id,
-      bodyKind: "star",
-      focusedHostId: suppressBlend <= 1e-5 && st.id === focusedHostId ? st.id : otherHostId,
-      closeupBlend: suppressBlend,
-      baseRadius: baseR,
-      camToBodyDist: camDist,
-      radiusKm: st.radiusKm,
-      realDistanceAu: realDistAu,
-      physicalScale: physical,
-      fovDeg,
-      viewportHeightPx,
-    });
-    st.root.scale.setScalar(res.scaleFactor);
-    st.coronaSprite.scale.setScalar(baseR * 2.65 * res.coronaGlareScale);
+  let index = 0;
+  for (const star of target.stars.values()) {
+    const r = physical ? star.physicalRadius : star.overviewRadius;
+    star.root.scale.setScalar(1);
+    star.coronaSprite.scale.setScalar(r * 2.65);
   }
-
   for (const pl of target.planets.values()) {
-    const baseR = physical ? pl.physicalRadius : pl.overviewRadius;
-    pl.root.getWorldPosition(tmpWorldPos);
-    const camDist = Math.max(1e-5, cameraPos.distanceTo(tmpWorldPos));
-    const plAu = target.bodyPositionsAu.get(pl.id);
-    const suppressBlend = focusedHostId && pl.id !== focusedHostId ? closeupBlend : 0;
-    const otherHostId = focusedHostId;
-    const otherAu = hostAu;
-    const realDistAu =
-      suppressBlend <= 1e-5
-        ? helioAu(plAu, pl.semimajorAu)
-        : otherAu
-          ? distanceAu(plAu, otherAu, pl.semimajorAu)
-          : helioAu(plAu, pl.semimajorAu);
-
-    const res = computeOpticalBodyScale({
-      bodyId: pl.id,
-      bodyKind: pl.isStellarCompanion ? "stellar-companion" : "planet",
-      focusedHostId: suppressBlend <= 1e-5 && pl.id === focusedHostId ? pl.id : otherHostId,
-      closeupBlend: suppressBlend,
-      baseRadius: baseR,
-      camToBodyDist: camDist,
-      radiusKm: pl.radiusKm,
-      realDistanceAu: realDistAu,
-      physicalScale: physical,
-      fovDeg,
-      viewportHeightPx,
-      albedo: pl.isStellarCompanion ? 1.0 : 0.38,
-      bodyHelioAu: helioAu(plAu, pl.semimajorAu),
-    });
-
-    pl.root.scale.setScalar(res.scaleFactor);
-    if (pl.companionCoronaSprite) {
-      pl.companionCoronaSprite.scale.setScalar(baseR * 2.35 * res.coronaGlareScale);
-    }
+    const r = physical ? pl.physicalRadius : pl.overviewRadius;
+    pl.root.scale.setScalar(1);
+    pl.companionCoronaSprite?.scale.setScalar(r * 2.35);
     if (beacons) {
+      pl.root.getWorldPosition(tmp);
+      const pos = target.bodyPositionsAu.get(pl.id);
+      const distanceAu = pos ? Math.hypot(pos.x, pos.y, pos.z) : pl.semimajorAu;
+      const b = beacon(pl.id, pl.radiusKm, distanceAu, cameraPos.distanceTo(tmp), r, pl.semimajorAu, fov, height);
       tmpColor.set(pl.color || "#e8eef8");
-      beacons.setEntry(
-        beaconIdx++,
-        pl.root.position.x,
-        pl.root.position.y,
-        pl.root.position.z,
-        tmpColor.r,
-        tmpColor.g,
-        tmpColor.b,
-        res.beaconSizePx,
-        res.beaconOpacity,
-        res.effectiveRadius * 1.35,
-      );
+      beacons.setEntry(index++, tmp.x, tmp.y, tmp.z, tmpColor.r, tmpColor.g, tmpColor.b, b.size, b.opacity, r * 1.35);
     }
   }
-
-  for (const m of target.moons) {
-    const baseMoonR = physical ? m.physicalRadius : m.overviewRadius;
-    m.mesh.getWorldPosition(tmpWorldPos);
-    const moonRes = computeOpticalMoonScale({
-      moonId: m.id,
-      parentId: m.parentId,
-      selectedBodyId,
-      focusedHostId,
-      closeupBlend,
-      baseMoonRadius: baseMoonR,
-      camToMoonDist: cameraPos.distanceTo(tmpWorldPos),
-      moonRadiusKm: 1500,
-      moonOrbitKm: Math.max(1000, m.physicalAu * ASTRO.AU_KM),
-    });
-    m.mesh.visible = moonRes.visible;
-    if (moonRes.visible) {
-      m.mesh.scale.setScalar(baseMoonR * moonRes.scaleFactor);
-    }
-  }
-
-  const dpr =
-    typeof target.ctx.renderer?.getPixelRatio === "function"
-      ? target.ctx.renderer.getPixelRatio()
-      : 1;
-  beacons?.commit(dpr);
+  for (const moon of target.moons) { moon.mesh.visible = true; moon.mesh.scale.setScalar(physical ? moon.physicalRadius : moon.overviewRadius); }
+  beacons?.commit(typeof target.ctx.renderer?.getPixelRatio === "function" ? target.ctx.renderer.getPixelRatio() : 1);
 }

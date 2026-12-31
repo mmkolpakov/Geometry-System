@@ -1034,43 +1034,55 @@ export class ObservatoryEngine {
       this.stereoXR?.applyGyro(dt);
       this.post.updateDynamicViewOffset(dt, state);
     }
-    this.camera.getWorldPosition(this.tmpCamWorld);
-    this.milkyWayDome.position.copy(this.tmpCamWorld);
-    if (this.ambientStars) this.ambientStars.position.copy(this.tmpCamWorld);
-    // Act 07 WarpMetricOverlay locks the curvature vessel bow strictly along world +X (matching uRelDir = (1, 0, 0))
-    const relBeta =
-      state.act === "geometry-cosmos"
-        ? warpOpticalBeta(state.warpMode, state.warpBeta)
-        : 0.0;
-    const mwMat = this.milkyWayDome.material as THREE.ShaderMaterial;
-    if (mwMat.uniforms.uRelBeta.value !== relBeta) {
-      mwMat.uniforms.uRelBeta.value = relBeta;
-    }
-    if (this.ambientStars) {
-      const stMat = this.ambientStars.material as THREE.ShaderMaterial;
-      if (stMat.uniforms.uRelBeta.value !== relBeta) {
-        stMat.uniforms.uRelBeta.value = relBeta;
+    const solarRenderController = state.act === "red-coast"
+      ? this.sceneLoader.controllers.get("red-coast")
+      : null;
+    const solarRender = solarRenderController as {
+      prepareTrueScaleRender?: (camera: THREE.PerspectiveCamera, target: THREE.Vector3) => number;
+      finishTrueScaleRender?: (camera: THREE.PerspectiveCamera, target: THREE.Vector3) => void;
+    } | null;
+    const trueScalePrepared = solarRender?.prepareTrueScaleRender?.(this.camera, this.cameraRig.controls.target) ?? 1;
+    try {
+      this.camera.getWorldPosition(this.tmpCamWorld);
+      this.milkyWayDome.position.copy(this.tmpCamWorld);
+      if (this.ambientStars) this.ambientStars.position.copy(this.tmpCamWorld);
+      // Act 07 WarpMetricOverlay locks the curvature vessel bow strictly along world +X (matching uRelDir = (1, 0, 0))
+      const relBeta =
+        state.act === "geometry-cosmos"
+          ? warpOpticalBeta(state.warpMode, state.warpBeta)
+          : 0.0;
+      const mwMat = this.milkyWayDome.material as THREE.ShaderMaterial;
+      if (mwMat.uniforms.uRelBeta.value !== relBeta) {
+        mwMat.uniforms.uRelBeta.value = relBeta;
       }
-    }
-
-    if (xrPresenting) {
-      this.post.render(state, true);
-    } else {
-      // Gate P6: apply reversible cinema breathing & pointer micro-parallax before label projection & render,
-      // restoring exact base pose in finally so OrbitControls never accumulates drift.
-      try {
-        this.cameraRig.pushCinemaMicroPose(camDt, state);
-
-        if (state.stereoMode !== "sbs") {
-          this.projection.sync(labels, this.camera, this.ctx);
+      if (this.ambientStars) {
+        const stMat = this.ambientStars.material as THREE.ShaderMaterial;
+        if (stMat.uniforms.uRelBeta.value !== relBeta) {
+          stMat.uniforms.uRelBeta.value = relBeta;
         }
+      }
 
-        this.post.render(state, false);
-      } finally {
-        this.cameraRig.popCinemaMicroPose();
+      if (xrPresenting) {
+        this.post.render(state, true);
+      } else {
+        // Gate P6: apply reversible cinema breathing & pointer micro-parallax before label projection & render,
+        // restoring exact base pose in finally so OrbitControls never accumulates drift.
+        try {
+          this.cameraRig.pushCinemaMicroPose(camDt, state);
+          if (state.stereoMode !== "sbs") {
+            this.projection.sync(labels, this.camera, this.ctx);
+          }
+
+          this.post.render(state, false);
+        } finally {
+          this.cameraRig.popCinemaMicroPose();
+        }
+      }
+    } finally {
+      if (trueScalePrepared !== 1) {
+        solarRender?.finishTrueScaleRender?.(this.camera, this.cameraRig.controls.target);
       }
     }
-
     if (active) this.sceneLoader.onActiveFrameRendered(state.act);
 
     if (labels.length > 0 || !this.lastLabelsEmpty) {

@@ -246,11 +246,14 @@ export class SolarCameraAndFocusController {
     this.lastCameraLimitCanonical = isCanonical;
     // Keep overview minDistance=0.035 for LEO craft (flyDist 0.058–0.062), while raising it above the selected planet's crust.
     const planetRadius = isCanonical ? PLANET_VISUALS[selectedSolarBody]?.radius : undefined;
+    const physicalSurfaceRadius = isCanonical
+      ? this.host.planets.planetSurfaces.get(selectedSolarBody)?.scale.x
+      : undefined;
     const overviewMinDist = planetRadius ? Math.max(0.035, planetRadius * 1.25) : 0.035;
     ctx.setCameraLimits(
-      physical ? 0.004 : overviewMinDist,
+      physical ? Math.max(1e-8, (physicalSurfaceRadius ?? 1e-5) * 1.04) : overviewMinDist,
       physical ? 750 : 95,
-      physical ? 0.002 : 0.003,
+      physical ? Math.max(1e-8, (physicalSurfaceRadius ?? 1e-5) * 0.12) : 0.003,
     );
   }
 

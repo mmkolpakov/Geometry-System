@@ -2,7 +2,6 @@
  * Solar System planets, atmospheres, Saturn/Uranus rings, 15 major moons + Keplerian orbit lines,
  * Ceres, Asteroid & Kuiper instanced belts, and phase-faded heliocentric orbits.
  */
-
 import * as THREE from "three";
 import { getEarthCityLightsGainForYear, solarYearsToCalendarYear } from "../../../domain/epochLifecycle";
 import { ASTRO } from "../../../domain/constants";
@@ -34,7 +33,6 @@ import {
 } from "../../shaders/planetSurface";
 import { createBatchedProminenceLoops } from "../../prominenceBatch";
 import { getPlanetSpinRates, SOLAR_SYSTEM_PRESET } from "../../../data/starSystems";
-
 const COMET_ORBIT_STEPS = 256;
 const PLANET_SPIN_RATES: Readonly<Record<string, number>> = getPlanetSpinRates(
   SOLAR_SYSTEM_PRESET,
@@ -469,9 +467,9 @@ export class SolarPlanetBuilder {
         flyDist: (physical) => {
           const r = getPlanetVisualRadius(body.id, body.radiusKm, cfg.radius, physical);
           if (body.id === "sun") return physical ? r * 3.1 : r * 2.85;
-          if (body.id === "jupiter") return physical ? Math.max(0.024, r * 3.2) : r * 3.15;
+          if (body.id === "jupiter") return physical ? r * 3.2 : r * 3.15;
           if (body.id === "saturn") return physical ? r * 4.8 : r * 4.5;
-          return physical ? Math.max(0.022, r * 3.8) : Math.max(0.28, cfg.radius * 4.2);
+          return physical ? r * 3.8 : Math.max(0.28, cfg.radius * 4.2);
         },
         bias: "default",
       });
@@ -505,7 +503,7 @@ export class SolarPlanetBuilder {
     this.planetSurfaces.set("pluto", this.plutoSurface);
     this.targets.set("pluto", {
       object: this.plutoRoot,
-      flyDist: (physical) => (physical ? 0.022 : 0.28),
+      flyDist: (physical) => (physical ? PLUTO_PHYSICAL_RADIUS * 3.8 : 0.28),
       bias: "pluto",
     });
 
@@ -597,7 +595,8 @@ export class SolarPlanetBuilder {
     }
     for (const { mesh, spec } of this.moonMeshes.values()) {
       mesh.visible = true;
-      mesh.scale.setScalar(physical ? spec.physicalRadius : spec.radius);
+      const physicalMoonRadius = spec.physicalRadius;
+      mesh.scale.setScalar(physical ? physicalMoonRadius : spec.radius);
       const orbitR = physical ? spec.physicalOrbitRadius : spec.orbitRadius;
       const mEpoch =
         spec.id === "moon"

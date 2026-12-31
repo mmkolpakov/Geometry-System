@@ -11,7 +11,6 @@ import {
   getSolarTargetHalfSpan,
   SolarSystemScene,
 } from "./scenes/SolarSystemScene";
-import { computeCloseupBlend } from "../domain/opticalScale";
 import {
   applyDrawerViewOffset,
   computeDrawerViewOffsetX,
@@ -358,11 +357,10 @@ describe("v36.28 Mobile Dual-Body Earth-Moon Framing & Deep-Space Gaia Cinema Sk
     expect(dx * rightX + dz * rightZ).toBeCloseTo(0.015 * (earthR / 0.125), 4);
     expect(captured!.target.y).toBeLessThan(-0.02);
     expect(earthHalfWidthPx).toBeLessThan(155);
-    // P2 #13: keep mobile hero pullback comfortably inside computeCloseupBlend's 14R edge
+    // Keep the mobile hero pullback safely outside the collision floor.
     const camWorld = captured!.target.clone().add(captured!.offset);
     const camToEarth = camWorld.distanceTo(earthPos);
     expect(camToEarth / earthR).toBeLessThan(13.5);
-    expect(computeCloseupBlend(camToEarth, earthR, false, false)).toBeGreaterThan(0);
   });
 
   it("compensates horizontal FOV across all Act 01 fly-tos & presets at 390x844 while keeping 1440x900 unchanged", () => {

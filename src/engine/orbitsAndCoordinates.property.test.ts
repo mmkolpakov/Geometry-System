@@ -536,7 +536,7 @@ describe("PBT: Solar coordinate transforms, invertibility, Kirkwood gaps & histo
     );
   });
 
-  it("getPlanetVisualRadius is finite, positive, exact in overview, and monotonic/floored in physical mode", () => {
+   it("getPlanetVisualRadius is finite, positive, exact in overview, and monotonic in physical mode", () => {
     fc.assert(
       fc.property(
         posDouble(100, 1e6),
@@ -550,7 +550,7 @@ describe("PBT: Solar coordinate transforms, invertibility, Kirkwood gaps & histo
           const pLo = getPlanetVisualRadius("custom-exo", rLo, overviewR, true);
           const pHi = getPlanetVisualRadius("custom-exo", rHi, overviewR, true);
           expect(Number.isFinite(pLo) && Number.isFinite(pHi)).toBe(true);
-          expect(pLo).toBeGreaterThanOrEqual(0.0028);
+           expect(pLo).toBeGreaterThan(0);
           expect(pHi).toBeGreaterThanOrEqual(pLo - 1e-12);
         },
       ),

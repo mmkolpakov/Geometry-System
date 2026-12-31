@@ -2,7 +2,6 @@ import * as THREE from "three";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { computeSafeNearFar, shiftToCameraOrigin } from "../domain/floatingOrigin";
-import { computeCloseupBlend } from "../domain/opticalScale";
 import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
 import { computeSolarFlyDirection, ObservatoryCameraRig } from "./cameraRig";
 import { applyDrawerViewOffset, computeDrawerViewOffsetX } from "./enginePost";
@@ -784,7 +783,6 @@ describe("PBT: portrait framing & drawer view offset invariants", () => {
             expect(Number.isFinite(heroDist)).toBe(true);
             expect(heroDist).toBeGreaterThan(0);
             expect(heroDist).toBeLessThanOrEqual(earthR * 13.0 + 1e-9);
-            expect(computeCloseupBlend(heroDist, earthR, false, false)).toBeGreaterThanOrEqual(0);
           }
         },
       ),
