@@ -86,7 +86,7 @@ export function buildMoons(builder: SolarBuilderInternals): void {
       builder.moonMeshes.set(ms.id, { mesh: moonMesh, spec: ms });
       builder.targets.set(ms.id, {
         object: moonMesh,
-        flyDist: (physical: boolean) => (physical ? 0.022 : 0.34),
+        flyDist: (physical: boolean) => (physical ? Math.max(ms.physicalRadius * 3.8, 1e-8) : 0.34),
         bias: "default",
       });
 

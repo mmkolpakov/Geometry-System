@@ -34,7 +34,7 @@ type Viewport = { readonly viewportW: number; readonly viewportH: number };
 
 /** Reproject scene labels after the camera's reversible cinema pose is applied. */
 export class LabelProjection {
-  private readonly anchors: { x: number; y: number; world: THREE.Vector3 }[] = [];
+  private readonly anchors: { x: number; y: number; world: THREE.Vector3; baseWorld: THREE.Vector3 }[] = [];
   private count = 0;
   private readonly scratch = new THREE.Vector3();
   private readonly point: ProjectedPoint = { x: 0, y: 0, visible: false };
@@ -54,10 +54,11 @@ export class LabelProjection {
 
   project(pos: THREE.Vector3, camera: THREE.PerspectiveCamera, view: Viewport): ProjectedPoint {
     this.write(pos, camera, view, this.point);
-    const slot = this.anchors[this.count++] ??= { x: 0, y: 0, world: new THREE.Vector3() };
+    const slot = this.anchors[this.count++] ??= { x: 0, y: 0, world: new THREE.Vector3(), baseWorld: new THREE.Vector3() };
     slot.x = this.point.x;
     slot.y = this.point.y;
     slot.world.copy(pos);
+    slot.baseWorld.copy(pos);
     return this.point;
   }
 
@@ -74,6 +75,14 @@ export class LabelProjection {
         cursor = (index + 1) % this.count;
         break;
       }
+    }
+  }
+
+  transformWorldAnchors(transform: (point: THREE.Vector3) => void): void {
+    for (let i = 0; i < this.count; i++) {
+      const anchor = this.anchors[i];
+      anchor.world.copy(anchor.baseWorld);
+      transform(anchor.world);
     }
   }
 }

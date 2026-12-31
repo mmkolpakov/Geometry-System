@@ -23,6 +23,7 @@ const TRUTH_COPY: Record<
     badge: string;
     bloomOff: string;
     scaleLog: string;
+    scalePhysical: string;
     resetImport: string;
     close: string;
   }
@@ -30,21 +31,24 @@ const TRUTH_COPY: Record<
   ru: {
     badge: "НАУКА",
     bloomOff: "Bloom 0 (без кино-засветки)",
-    scaleLog: "Лог. сжатие расстояний · радиусы увеличены",
+    scaleLog: "Схема (Orrery) · сжатые орбиты и увеличенные тела",
+  scalePhysical: "Истинная геометрия 1:1 · орбиты, радиусы и углы реальны · маркеры видимости",
     resetImport: "Сброс к канону",
     close: "Выключить режим «Наука»",
   },
   en: {
     badge: "SCIENCE",
     bloomOff: "Bloom 0 (photometric)",
-    scaleLog: "Log distance compression · exaggerated radii",
+    scaleLog: "Orrery · compressed orbits & enlarged bodies",
+  scalePhysical: "True 1:1 geometry · real orbits, radii & angles · visibility markers",
     resetImport: "Reset canonical",
     close: "Disable Science mode",
   },
   "zh-CN": {
     badge: "科学模式",
     bloomOff: "辉光关闭 (光度真实)",
-    scaleLog: "对数压缩距离 · 放大球体半径",
+    scaleLog: "示意图（Orrery）· 压缩轨道与放大天体",
+  scalePhysical: "真实 1:1 几何 · 轨道、半径与视角均按真实比例 · 可见性标记",
     resetImport: "恢复标准数据",
     close: "关闭科学模式",
   },
@@ -107,6 +111,7 @@ export function formatPhysicsTruthTelemetry(input: PhysicsTruthTelemetryInput): 
     locale,
     act,
     solarYears,
+    solarPhysicalScale = false,
     presetName,
     starTempK,
     majorPlanetCount,
@@ -142,7 +147,8 @@ export function formatPhysicsTruthTelemetry(input: PhysicsTruthTelemetryInput): 
 
   if (act === "red-coast") {
     if (isCanonicalSolar) {
-      return `${copy.scaleLog} · J2000+${solarYears.toFixed(2)} yr · Rⱼ/R⊕=11.21`;
+      const scaleLabel = solarPhysicalScale ? copy.scalePhysical : copy.scaleLog;
+       return `${scaleLabel} · J2000+${solarYears.toFixed(2)} yr · Rⱼ/R⊕=11.21`;
     }
     return `${presetName} · T=${Math.round(starTempK)} K · ${majorPlanetCount} pl. · AgX`;
   } else if (act === "three-suns" || act === "surface-sky") {
@@ -213,6 +219,7 @@ export function PhysicsTruthBar() {
     act,
     truthOverlay,
     solarYears,
+    solarPhysicalScale,
     activeStarSystemId,
     customStarSystem,
     integrator,
@@ -249,6 +256,7 @@ export function PhysicsTruthBar() {
       act: s.act,
       truthOverlay: s.truthOverlay,
       solarYears: s.solarYears,
+      solarPhysicalScale: s.solarPhysicalScale,
       activeStarSystemId: s.activeStarSystemId,
       customStarSystem: s.customStarSystem,
       integrator: s.integrator,
@@ -300,6 +308,7 @@ export function PhysicsTruthBar() {
     locale,
     act,
     solarYears,
+    solarPhysicalScale,
     presetName: preset.name[locale],
     starTempK: star?.tempK ?? 5772,
     majorPlanetCount: majorN,

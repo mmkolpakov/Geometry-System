@@ -7,6 +7,7 @@
  */
 
 import * as THREE from "three";
+import { ASTRO } from "../../../domain/constants";
 import { UI_STRINGS } from "../../../content/uiStrings";
 import { kelvinToLinearRgb } from "../../../domain/blackbody";
 import {
@@ -36,6 +37,7 @@ import {
 } from "./SolarOpticalScaling";
 import {
   buildPresetVisualMap,
+  MOON_RADII_KM,
   solarScalePoint,
   type PlanetVisualConfig,
   type TargetEntry,
@@ -74,6 +76,7 @@ interface BuiltMoonEntry {
   preset: MoonBodyPreset;
   keplerSpec: MoonKeplerSpec | null;
   mesh: THREE.Mesh;
+  physicalRadius: number;
 }
 
 export class PresetStarSystemRenderer {
@@ -145,7 +148,7 @@ export class PresetStarSystemRenderer {
     for (const s of this.preset.stars) {
       const vis = visualMap[s.id];
       const ovR = vis?.radius ?? s.visual.overviewRadius;
-      const phR = s.visual.physicalRadius;
+      const phR = s.radiusKm / ASTRO.AU_KM * this.preset.scaleLaw.physicalAuScale;
 
       const root = new THREE.Group();
       root.userData = { bodyId: s.id, baseRadius: ovR, radiusKm: s.radiusKm };
@@ -204,7 +207,7 @@ export class PresetStarSystemRenderer {
       if (p.category !== "major") continue;
       const vis = visualMap[p.id];
       const ovR = vis?.radius ?? p.visual.overviewRadius;
-      const phR = p.visual.physicalRadius;
+      const phR = p.radiusKm / ASTRO.AU_KM * this.preset.scaleLaw.physicalAuScale;
       const isStellarCompanion = p.radiusKm >= STELLAR_COMPANION_MIN_RADIUS_KM;
 
       const root = new THREE.Group();
@@ -338,13 +341,14 @@ export class PresetStarSystemRenderer {
           }
         : null;
 
-      this.moons.push({ preset: m, keplerSpec, mesh });
+      const physicalRadius = (MOON_RADII_KM[m.id] ?? 1000) / ASTRO.AU_KM * this.preset.scaleLaw.physicalAuScale;
+      this.moons.push({ preset: m, keplerSpec, mesh, physicalRadius });
       this.opticalMoons.push({
         id: m.id,
         parentId: m.parentId,
         mesh,
         overviewRadius: m.visual.radius,
-        physicalRadius: m.visual.physicalRadius,
+        physicalRadius,
         physicalAu: m.visual.physicalAu,
       });
       this.targets.set(m.id, {
@@ -442,7 +446,7 @@ export class PresetStarSystemRenderer {
     }
     for (const m of this.moons) {
       m.mesh.visible = true;
-      m.mesh.scale.setScalar(physical ? m.preset.visual.physicalRadius : m.preset.visual.radius);
+       m.mesh.scale.setScalar(physical ? m.physicalRadius : m.preset.visual.radius);
     }
     this.rebuildOrbits(physical);
   }
@@ -506,6 +510,8 @@ export class PresetStarSystemRenderer {
     viewportHeightPx = 1080,
     cameraViewDir?: THREE.Vector3 | null,
     viewportWidthPx?: number,
+    isTransitioning = false,
+    transitionTargetId: string | null = null,
   ): void {
     applyPresetOpticalScaling(
       {
@@ -513,6 +519,7 @@ export class PresetStarSystemRenderer {
         planets: this.opticalPlanets,
         moons: this.opticalMoons,
         bodyPositionsAu: this.bodyPositionsAu,
+        physicalAuScale: this.preset.scaleLaw.physicalAuScale,
         planetBeacons: this.planetBeacons,
         ctx: this.ctx,
       },
@@ -524,6 +531,8 @@ export class PresetStarSystemRenderer {
       viewportHeightPx,
       cameraViewDir,
       viewportWidthPx,
+      isTransitioning,
+      transitionTargetId,
     );
   }
 

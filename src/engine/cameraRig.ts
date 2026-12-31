@@ -115,6 +115,14 @@ export class ObservatoryCameraRig {
 
   private pinchStartDist = 0;
 
+  isTransitioning(): boolean {
+    return this.transitioningCamera;
+  }
+
+  getTransitionTargetId(): string | null {
+    return this.flyToTrackedId;
+  }
+
   // Reversible cinema micro-parallax & breathing (zero OrbitControls drift)
   private userInteracting = false;
   private microPoseActive = false;

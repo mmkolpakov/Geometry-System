@@ -118,7 +118,7 @@ export function computePortraitCompensatedDistance(
   fovDeg = 38,
   fillRatio = 0.76,
 ): number {
-  const safeBase = Math.max(1e-4, Number.isFinite(baseDist) ? baseDist : 1);
+  const safeBase = Number.isFinite(baseDist) ? Math.max(Number.MIN_VALUE, baseDist) : 1;
   if (!Number.isFinite(viewportW) || !Number.isFinite(viewportH) || viewportW <= 0 || viewportH <= 0) {
     return safeBase;
   }
@@ -140,7 +140,7 @@ export function computePortraitCompensatedDistance(
 
 /**
  * Computes the portrait pullback distance for the default Earth hero view so Earth + atmosphere
- * clear the left viewport edge while staying comfortably below `computeCloseupBlend`'s 14R threshold.
+ * clear the left viewport edge while preserving the rigid camera framing.
  */
 export function computeEarthHeroPortraitDistance(
   baseCamDist: number,

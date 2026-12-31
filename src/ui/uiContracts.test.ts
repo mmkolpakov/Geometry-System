@@ -94,6 +94,14 @@ describe("UI contracts", () => {
     const strike = formatPhysicsTruthTelemetry({ ...BASE_TRUTH_INPUT, act: "photoid-time", photoidMode: "strike", photoidSpeedNines: 6 });
     expect(strike).toContain("SR Photoid");
     expect(strike).toContain("0.999999c");
+    const physical = formatPhysicsTruthTelemetry({ ...BASE_TRUTH_INPUT, solarPhysicalScale: true });
+    expect(physical).toContain("True 1:1 geometry · real orbits, radii & angles · visibility markers");
+    expect(physical).not.toContain("Log distance compression");
+    expect(physical).not.toMatch(/radii to scale|radii real/i);
+    const physicalRu = formatPhysicsTruthTelemetry({ ...BASE_TRUTH_INPUT, locale: "ru", solarPhysicalScale: true });
+    expect(physicalRu).not.toContain("радиусы реальны");
+    const physicalZh = formatPhysicsTruthTelemetry({ ...BASE_TRUTH_INPUT, locale: "zh-CN", solarPhysicalScale: true });
+    expect(physicalZh).not.toContain("半径按比例");
   });
 
   it("maps geometry probe labels and keeps Saga ring clearances safe", () => {
@@ -112,6 +120,7 @@ describe("UI contracts", () => {
 
   it("computes star-system spans, bunker framing, importer diagnostics, and era deep links", () => {
     expect(formatStarSystemSpanAu(SOLAR_SYSTEM_PRESET, false, "en", "AU")).toBe("0.4–170 AU");
+    expect(formatStarSystemSpanAu(SOLAR_SYSTEM_PRESET, true, "en", "AU")).toBe("0.4–30 AU");
     expect(formatStarSystemSpanAu(TRAPPIST_1_PRESET, false, "en", "AU")).toBe("0.01–0.06 AU");
     expect(formatStarSystemSpanAu(ALPHA_CEN_AB_PRESET, false, "en", "AU")).toContain("AU");
     const jupiterPos = new THREE.Vector3(5.2, 0, 0);
