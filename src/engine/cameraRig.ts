@@ -9,13 +9,17 @@ import { computeSafeNearFar } from "../domain/floatingOrigin";
 import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
 import type { CameraPreset, ISceneController } from "./types";
 
+const SOLAR_LABEL_TARGETS = new Set(["earth", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"]);
+
 export function resolvePickedLabelId(act: ObservatoryState["act"], labelId: string, state: ObservatoryState): string {
   return act === "red-coast" ? `solar-${state.selectedSolarBody}` : labelId;
 }
 
 export function activateSolarLabel(labelId: string, state: ObservatoryState, flyTo: (state: ObservatoryState) => void): string | null {
   if (state.act !== "red-coast" || !labelId.startsWith("solar-")) return null;
-  state.patch({ selectedSolarBody: labelId.slice(6), solarFramePreset: null });
+  const targetId = labelId.slice(6);
+  if (!SOLAR_LABEL_TARGETS.has(targetId)) return null;
+  state.patch({ selectedSolarBody: targetId, solarFramePreset: null });
   flyTo(useObservatoryStore.getState());
   return labelId;
 }
