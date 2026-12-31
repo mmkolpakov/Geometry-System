@@ -17,10 +17,10 @@ Ephemeris Observatory — Audio & Neural Voice Provenance (v36.98.0)
    Rebuild reproducibly offline: `npm run build:voices` (`python3 scripts/build-tomoko-voices.py --force`).
 
 2. Concert-Hall & Studio-Sampled Soundtrack Tracks (public/audio/tracks/*.ogg — 9 tracks):
-   All nine ~2-minute soundtrack cues are strictly instrumental (0.00%–0.13% vocal energy verified
+   All nine ~2-minute soundtrack cues are strictly instrumental (0.000%–0.171% vocal energy verified
    via BS-RoFormer vocal-stem separation & CED-Small AudioSet 527-class audit), mastered with
-   seamless equal-power circular loop crossfades, true-peak limiting (<= -1.5 dBFS), and two-pass
-   linear EBU R128 loudness normalization (-15.1 to -14.3 LUFS, 48 kHz stereo VBR Opus; P11–P14 9/9 PASS):
+   seamless equal-power circular loop crossfades, true-peak limiting (<= -1.6 dBFS), and two-pass
+   linear EBU R128 loudness normalization (-14.6 to -13.9 LUFS, 48 kHz stereo VBR Opus; P11–P14 9/9 PASS):
 
    A. Real Human Concert-Hall Public Domain / CC-BY Recordings (2 tracks):
       - `solaris-80s.ogg`: J.S. Bach — Chorale Prelude "Ich ruf zu dir, Herr Jesu Christ", BWV 639,
@@ -40,10 +40,11 @@ Ephemeris Observatory — Audio & Neural Voice Provenance (v36.98.0)
       - `vangelis-cosmos.ogg`: Original C-minor polyphonic dual-channel CS-80 analog brass/pad
         synthesizer score (62 BPM, PolyBLEP sawtooth + sub-oscillator, resonant lowpass brass swells,
         ribbon-glide lead, concert-hall convolution IR).
-      - `droplet-menace.ogg`: Original C-minor glacial deep-space orchestral & 32-foot organ score
-        (64 BPM) rendered from CC0 Versilian VSCO-2-CE multi-samples (Solo Contrabass, Cello Section,
-        Viola Section, French Horns, Tenor Trombones, Tuba, Timpani, Bass Drum; CC0 1.0,
-        https://github.com/sgossner/VSCO-2-CE) and CC0 VCSL 32-foot Loud Pipe Organ Pedals.
+      - `droplet-menace.ogg`: Original C-minor glacial deep-space glissando, orchestral, 32-foot organ &
+        CS-80 dread score (64 BPM) rendered from CC0 Versilian VSCO-2-CE multi-samples (Solo Contrabass
+        unison descending glissandos, low-register Cello Section, French Horns, Tenor Trombones, Tuba,
+        Timpani, Bass Drum; CC0 1.0, https://github.com/sgossner/VSCO-2-CE), CC0 VCSL 32-foot Loud Pipe
+        Organ Pedals, and supporting PolyBLEP CS-80 analog sub-braaam.
       - `bunker-requiem.ogg`: Original D-minor chamber string & 32-foot cathedral pipe-organ cosmic
         requiem (72 BPM, 3/4; 0% brass/drums) rendered from CC0 Versilian VSCO-2-CE multi-samples
         (Solo Cello, Contrabass, Viola Ensemble, Violin Ensemble; CC0 1.0,

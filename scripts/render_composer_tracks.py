@@ -422,7 +422,7 @@ def render_vangelis_cosmos() -> np.ndarray:
             pan = -0.52 + 1.04 * (ci / max(1, len(chord) - 1))
             pw = _cs80_voice(
                 cm, cm, bar_s * 0.98, attack_s=0.72, release_s=1.65,
-                f_low=240.0, f_peak=1450.0 * bright, f_peak_t=1.55,
+            f_low=360.0, f_peak=2200.0 * bright, f_peak_t=1.35,
                 vibrato_cents=4.0, detune_cents=8.0, sub_amp=0.22, gain=0.24,
             )
             _add_stereo(pad_bus, pw, t0, pan=pan)
@@ -432,8 +432,8 @@ def render_vangelis_cosmos() -> np.ndarray:
             for b_off, b_dur, ms, me, gl in lead_notes:
                 lw = _cs80_voice(
                     ms, me, b_dur * beat_s, glide_s=gl, attack_s=0.30, release_s=1.45,
-                    f_low=380.0, f_peak=2450.0 * (1.15 if 12 <= bar < 24 else 0.92), f_peak_t=0.65,
-                    vibrato_hz=4.8, vibrato_cents=6.0, detune_cents=7.5, sub_amp=0.20, gain=0.30,
+                f_low=520.0, f_peak=3200.0 * (1.15 if 12 <= bar < 24 else 0.92), f_peak_t=0.52,
+                    vibrato_hz=4.8, vibrato_cents=6.0, detune_cents=7.5, sub_amp=0.16, gain=0.42,
                 )
                 _add_stereo(lead_bus, lw, t0 + b_off * beat_s, pan=0.06)
 
@@ -447,29 +447,34 @@ def render_vangelis_cosmos() -> np.ndarray:
             )
             _add_stereo(pulse_bus, pw, t0 + beat * beat_s, pan=-0.22 if beat % 2 == 0 else 0.22)
 
-    pad_n = normalize_stem(pad_bus, -15.0)
-    bass_n = normalize_stem(bass_bus, -14.5)
-    lead_n = normalize_stem(lead_bus, -15.5)
-    pulse_n = normalize_stem(pulse_bus, -18.5)
+    pad_n = normalize_stem(pad_bus, -13.5)
+    bass_n = normalize_stem(bass_bus, -16.0)
+    lead_n = normalize_stem(lead_bus, -13.5)
+    pulse_n = normalize_stem(pulse_bus, -20.0)
 
     t_ax = np.arange(n_samp, dtype=np.float32) / SR
     pad_db = np.interp(t_ax, [0, 14, 42, 74, 102, 118, 126], [-5.5, -1.5, +1.5, +3.8, +1.0, -3.5, -5.5])
     lead_db = np.interp(t_ax, [0, 14, 24, 52, 82, 106, 118, 126], [-40.0, -14.0, +0.0, +2.8, +3.2, -5.0, -28.0, -40.0])
 
+    sos_vsub = signal.butter(2, 85.0, btype="lowpass", fs=SR, output="sos")
+    bass_sub = signal.sosfilt(sos_vsub, bass_n, axis=0).astype(np.float32)
+    bright_pad = np.tanh(pad_n * 1.65).astype(np.float32)
+    bright_lead = np.tanh(lead_n * 1.85).astype(np.float32)
     dry = (
-        pad_n * (10.0 ** (pad_db / 20.0))[:, None] * 0.74
-        + bass_n * (10.0 ** (pad_db / 20.0))[:, None] * 0.68
-        + lead_n * (10.0 ** (lead_db / 20.0))[:, None] * 0.72
-        + pulse_n * (10.0 ** (pad_db / 20.0))[:, None] * 0.44
+        bright_pad * (10.0 ** (pad_db / 20.0))[:, None] * 0.86
+        + bass_n * (10.0 ** (pad_db / 20.0))[:, None] * 0.56
+        + bass_sub * (10.0 ** (pad_db / 20.0))[:, None] * 0.62
+        + bright_lead * (10.0 ** (lead_db / 20.0))[:, None] * 0.86
+        + pulse_n * (10.0 ** (pad_db / 20.0))[:, None] * 0.30
     )
-    ir = make_hall_ir(rt60_s=4.4, seed=1982, low_fc=1900.0, high_fc=4200.0)
+    ir = make_hall_ir(rt60_s=3.2, seed=1982, low_fc=2600.0, high_fc=7000.0)
     wet = convolve_stereo(dry, ir)
-    mix = dry * 0.64 + wet * 0.56
+    mix = dry * 0.80 + wet * 0.30
     return mix.astype(np.float32)
 
 
 # =============================================================================
-# 2. DROPLET MENACE (Glacial C-Minor Orchestral & 32-ft Organ Dread Score)
+# 2. DROPLET MENACE (Sicario Glissando Contrabasses, 32-ft Organ & Low Brass)
 # =============================================================================
 
 def _make_sub_drone_note(midi: float, dur_s: float, attack_s: float = 0.25, release_s: float = 0.85, gain: float = 0.22) -> np.ndarray:
@@ -488,15 +493,53 @@ def _make_sub_drone_note(midi: float, dur_s: float, attack_s: float = 0.25, rele
     return np.stack([w, w], axis=1).astype(np.float32)
 
 
+def _glissando_sample(
+    bank: dict[int, np.ndarray],
+    midi_start: float,
+    midi_end: float,
+    dur_s: float,
+    hold_frac: float = 0.40,
+) -> np.ndarray:
+    """Render a sustained bowed sample with a smoothstep pitch glide from midi_start to midi_end."""
+    nearest = min(bank.keys(), key=lambda k: abs(k - midi_start))
+    wav = bank[nearest]
+    n_out = int(round(dur_s * SR))
+    if len(wav) < int(n_out * 1.3):
+        s_a = int(len(wav) * 0.30)
+        s_b = int(len(wav) * 0.72)
+        seg = wav[s_a:s_b].copy()
+        xf = min(int(0.08 * SR), len(seg) // 4)
+        out_l = [wav[:s_b].copy()]
+        cur = s_b
+        while cur < int(n_out * 1.4):
+            piece = seg.copy()
+            if xf > 1:
+                t = np.linspace(0.0, 1.0, xf, dtype=np.float32)[:, None]
+                out_l[-1][-xf:] = out_l[-1][-xf:] * (1.0 - t) + piece[:xf] * t
+                out_l.append(piece[xf:])
+                cur += len(piece) - xf
+            else:
+                out_l.append(piece)
+                cur += len(piece)
+        wav = np.vstack(out_l)
+    t_norm = np.linspace(0.0, 1.0, n_out, dtype=np.float64)
+    u = np.clip((t_norm - hold_frac) / max(1e-4, 1.0 - hold_frac), 0.0, 1.0)
+    midi_curve = midi_start + (midi_end - midi_start) * (u * u * (3.0 - 2.0 * u))
+    pos = np.cumsum(2.0 ** ((midi_curve - nearest) / 12.0))
+    pos = np.clip(pos, 0.0, len(wav) - 1.001)
+    lo = pos.astype(np.int32)
+    frac = (pos - lo)[:, None].astype(np.float32)
+    return (wav[lo] * (1.0 - frac) + wav[lo + 1] * frac).astype(np.float32)
+
+
 def render_droplet_menace() -> np.ndarray:
-    """Glacial deep-space C-minor orchestral, 32-ft organ & sci-fi dread sub-bass score (64 BPM)."""
+    """Glacial deep-space C-minor unison glissando contrabasses, 32-ft organ, low brass & CS-80 dread score (64 BPM)."""
     vsco = LAB_DIR / "vsco_cc0"
     vcsl = LAB_DIR / "vcsl_cc0"
 
     # Verified VSCO-2-CE octave convention: C3=60 -> +12 shift to scientific C4=60
     contrabass = load_vcsl_bank(vsco / "contrabass_sus", octave_shift=12)
     cello = load_vcsl_bank(vsco / "cello_sus", octave_shift=12)
-    viola = load_vcsl_bank(vsco / "viola_sus", octave_shift=12)
     horn = load_vcsl_bank(vsco / "horn_sus", octave_shift=12)
     trombone = load_vcsl_bank(vsco / "trombone_sus", octave_shift=12)
     tuba = load_vcsl_bank(vsco / "tuba_sus", octave_shift=12)
@@ -511,129 +554,121 @@ def render_droplet_menace() -> np.ndarray:
     n_bars = 33              # 123.75s
     n_samp = int((n_bars * bar_s + 2.5) * SR)
 
-    sub_bus = np.zeros((n_samp, 2), dtype=np.float32)
-    str_low = np.zeros((n_samp, 2), dtype=np.float32)
-    str_mid = np.zeros((n_samp, 2), dtype=np.float32)
+    org_bus = np.zeros((n_samp, 2), dtype=np.float32)
+    gliss_bus = np.zeros((n_samp, 2), dtype=np.float32)
     brass_bus = np.zeros((n_samp, 2), dtype=np.float32)
+    horn_bus = np.zeros((n_samp, 2), dtype=np.float32)
     dread_bus = np.zeros((n_samp, 2), dtype=np.float32)
     perc_bus = np.zeros((n_samp, 2), dtype=np.float32)
 
-    # Distinct 4-act harmonic chapters inside pure C natural minor for genuine harmonic & spectral evolution:
+    # 4-act C natural minor chapters with microtonal descending contrabass glissando anchors
     PROG_Q1 = [
-        ("C1", "C2", ["C3", "Eb3", "G3"], ["C2", "G2", "C3"]),
-        ("C1", "C2", ["C3", "Eb3", "G3"], ["C2", "G2", "Eb3"]),
-        ("G1", "G1", ["G2", "Bb2", "D3"], ["G1", "D2", "Bb2"]),
-        ("C1", "C2", ["C3", "Eb3", "G3"], ["C2", "G2", "C3"]),
+        ("C1", "C2", ["C2", "G2"], -3.0),
+        ("C1", "C2", ["C2", "G2"], -2.0),
+        ("G1", "G1", ["G1", "D2"], -2.0),
+        ("C1", "C2", ["C2", "G2"], -1.0),
     ]
     PROG_Q2 = [
-        ("Ab1", "Ab1", ["Ab2", "C3", "Eb3"], ["Ab1", "Eb2", "C3"]),
-        ("F1",  "F1",  ["F2", "Ab2", "C3"],  ["F1", "C2", "Ab2"]),
-        ("C1",  "C2",  ["C3", "Eb3", "G3"],  ["C2", "G2", "Eb3"]),
-        ("G1",  "G1",  ["G2", "Bb2", "D3"],  ["G1", "D2", "Bb2"]),
+        ("Ab1", "Ab1", ["Ab1", "Eb2"], -2.0),
+        ("F1",  "F1",  ["F1",  "C2"],  -1.0),
+        ("C1",  "C2",  ["C2",  "G2"],  -3.0),
+        ("G1",  "G1",  ["G1",  "D2"],  -2.0),
     ]
     PROG_Q3 = [
-        ("F1",  "F2",  ["F3", "Ab3", "C4"],  ["F2", "C3", "Ab3"]),
-        ("Eb1", "Eb2", ["Eb3", "G3", "Bb3"], ["Eb2", "Bb2", "G3"]),
-        ("Ab1", "Ab1", ["Ab3", "C4", "Eb4"], ["Ab2", "Eb3", "C4"]),
-        ("G1",  "G2",  ["G3", "Bb3", "D4"],  ["G2", "D3", "Bb3"]),
+        ("F1",  "F1",  ["F1",  "C2"],  -2.0),
+        ("Eb1", "Eb1", ["Eb1", "Bb1"], -2.0),
+        ("Ab1", "Ab1", ["Ab1", "Eb2"], -3.0),
+        ("G1",  "G1",  ["G1",  "D2"],  -2.0),
     ]
     PROG_Q4 = [
-        ("Eb1", "Eb2", ["Eb3", "G3", "Bb3"], ["Eb2", "Bb2", "G3"]),
-        ("Ab1", "Ab1", ["Ab2", "C3", "Eb3"], ["Ab1", "Eb2", "C3"]),
-        ("G1",  "G1",  ["G2", "Bb2", "D3"],  ["G1", "D2", "Bb2"]),
-        ("C1",  "C2",  ["C3", "Eb3", "G3"],  ["C2", "G2", "C3"]),
+        ("Ab1", "Ab1", ["Ab1", "Eb2"], -2.0),
+        ("G1",  "G1",  ["G1",  "D2"],  -1.0),
+        ("C1",  "C2",  ["C2",  "G2"],  -2.0),
+        ("C1",  "C2",  ["C2",  "G2"],   0.0),
     ]
 
     for bar in range(n_bars):
         t0 = bar * bar_s
         if bar < 8:
             prog = PROG_Q1
+            fc_peak = 340.0
         elif bar < 16:
             prog = PROG_Q2
+            fc_peak = 520.0
         elif bar < 26:
             prog = PROG_Q3
+            fc_peak = 700.0
         else:
             prog = PROG_Q4
-        p_note, ost_root, str_tri, br_tri = prog[bar % 4]
+            fc_peak = 340.0
+        p_note, root_str, dyad, semi_glide = prog[bar % 4]
         pm = note_to_midi(p_note)
-        om = note_to_midi(ost_root)
+        rm = note_to_midi(root_str)
 
-        # 1. Tectonic 32-ft Sub-Bass (Organ Loud Pedal + Tuba + Sub-harmonic drone)
-        place_note(sub_bus, get_sample(org_lp, pm, cache, 10), t0, bar_s * 0.98, 0.52, attack_s=0.18, release_s=0.65, pan=0.0)
-        place_note(sub_bus, get_sample(tuba, pm + 12, cache, 7), t0, bar_s * 0.96, 0.42, attack_s=0.22, release_s=0.65, pan=0.0)
-        _add_stereo(sub_bus, _make_sub_drone_note(pm, bar_s * 0.96, gain=0.34 if 14 <= bar < 26 else 0.24), t0, pan=0.0)
+        # 1. 32-ft Cathedral Organ Pedal Wall
+        place_note(org_bus, get_sample(org_lp, pm, cache, 10), t0, bar_s * 0.98, 0.54, attack_s=0.18, release_s=0.65, pan=0.0)
 
-        # 2. Dark Sicario-style Bowed Contrabass & Cello Pulse (steady quarter-note tectonic pulse on root)
-        for beat in range(4):
-            acc = 1.28 if beat == 0 else (1.05 if beat == 2 else 0.78)
-            place_note(str_low, get_sample(contrabass, om, cache, 1), t0 + beat * beat_s, beat_s * 1.15, 0.46 * acc, attack_s=0.055, release_s=0.28, pan=-0.08)
-            if bar >= 8:
-                place_note(str_low, get_sample(cello, om + 12, cache, 2), t0 + beat * beat_s, beat_s * 1.10, 0.36 * acc, attack_s=0.055, release_s=0.25, pan=0.08)
+        # 2. Unison Contrabass + Low-Register Cello (C2-G2) Descending Microtonal Glissando
+        do_cb = ((bar % 2 == 0) and (bar < 16 or bar >= 26)) or (bar in (18, 20, 22, 24))
+        if do_cb:
+            phr_s = bar_s * 1.96
+            for det_c, pan in ((-0.07, -0.35), (0.0, 0.0), (+0.07, +0.35)):
+                g_cb = _glissando_sample(contrabass, rm + det_c, rm + semi_glide + det_c, phr_s + 0.85, hold_frac=0.40)
+                place_note(gliss_bus, g_cb, t0, phr_s, 0.45, attack_s=0.30, release_s=0.85, pan=pan, loop_extend=False)
+            if 10 <= bar < 16:
+                g_cel = _glissando_sample(cello, rm, rm + semi_glide, phr_s + 0.85, hold_frac=0.42)
+                place_note(gliss_bus, g_cel, t0, phr_s, 0.05, attack_s=0.38, release_s=0.85, pan=0.0, loop_extend=False)
 
-        # 3. Glacial Bowed Mid-Strings (Cello + Viola sustained triads; grows in Q2/Q3)
-        if bar >= 6:
-            for ci, cn in enumerate(str_tri):
+        # 3. Low Brass Swells (Tuba + Tenor Trombone + French Horn)
+        if 6 <= bar < 27:
+            place_note(brass_bus, get_sample(tuba, pm + 12, cache, 7), t0, bar_s * 0.96, 0.42, attack_s=0.25, release_s=0.70, pan=0.0)
+        if 13 <= bar < 26:
+            for ci, cn in enumerate(dyad):
                 cm = note_to_midi(cn)
-                pan = -0.35 + 0.70 * (ci / max(1, len(str_tri) - 1))
-                place_note(str_mid, get_sample(cello, cm, cache, 2), t0, bar_s * 0.96, 0.28, attack_s=0.38, release_s=0.75, pan=pan)
-                if 14 <= bar < 26:
-                    place_note(str_mid, get_sample(viola, cm + 12, cache, 3), t0, bar_s * 0.96, 0.22, attack_s=0.42, release_s=0.80, pan=-pan * 0.7)
+                pan = -0.32 + 0.64 * ci
+                place_note(brass_bus, get_sample(trombone, cm, cache, 6), t0, bar_s * 0.94, 0.25, attack_s=0.32, release_s=0.72, pan=pan)
+                place_note(horn_bus, get_sample(horn, cm + 12, cache, 5), t0, bar_s * 0.94, 0.26, attack_s=0.36, release_s=0.75, pan=-pan * 0.70)
 
-        # 4. Ominous Dune/Sicario Low Brass Swells + Dark Analog Dread Braaam (present from Bar 0!)
-        for ci, cn in enumerate(br_tri):
-            cm = note_to_midi(cn)
-            pan = -0.30 + 0.60 * (ci / max(1, len(br_tri) - 1))
-            place_note(brass_bus, get_sample(trombone, cm, cache, 6), t0, bar_s * 0.94, 0.32, attack_s=0.34, release_s=0.75, pan=pan)
+        # 4. Supporting CS-80 Analog Sub-Braaam
+        for m_br in (pm, pm + 12, pm + 19):
+            sw = _cs80_voice(
+                m_br, m_br, bar_s * 0.94, attack_s=0.42, release_s=1.10,
+                f_low=65.0, f_peak=fc_peak, f_peak_t=1.25,
+                vibrato_cents=0.2, detune_cents=5.0, sub_amp=0.82, gain=0.28,
+            )
+            _add_stereo(dread_bus, sw, t0, pan=0.0)
+
+        # 5. Tectonic Percussion on Strong Beats (Bass Drum + Timpani)
+        if (bar % 2 == 0) or (8 <= bar < 26):
+            place_note(perc_bus, bdrum[-1], t0, 1.8, 0.76, attack_s=0.002, release_s=0.55, pan=0.0, loop_extend=False)
             if bar >= 8:
-                place_note(brass_bus, get_sample(horn, cm + 12, cache, 5), t0, bar_s * 0.94, 0.28, attack_s=0.38, release_s=0.75, pan=-pan * 0.6)
+                place_note(perc_bus, timpani_hits[0], t0, 1.8, 0.50, attack_s=0.002, release_s=0.55, pan=-0.12, loop_extend=False)
+        if 8 <= bar < 26:
+            place_note(perc_bus, bdrum[min(2, len(bdrum) - 1)], t0 + 2.0 * beat_s, 1.4, 0.36, attack_s=0.002, release_s=0.45, pan=0.0, loop_extend=False)
 
-        # Tight-detuned dark analog sci-fi dread braaam (CS-80 lowpass sweep on root + fifth)
-        fc_peak = 880.0 if 14 <= bar < 26 else (460.0 if 8 <= bar < 14 else 240.0)
-        sw = _cs80_voice(
-            pm + 12, pm + 12, bar_s * 0.94, attack_s=0.48, release_s=1.15,
-            f_low=85.0, f_peak=fc_peak, f_peak_t=1.55,
-            vibrato_cents=1.0, detune_cents=3.0, sub_amp=0.70, gain=0.36,
-        )
-        _add_stereo(dread_bus, sw, t0, pan=0.0)
-
-        # 5. Deep Tectonic Doom Heartbeat Percussion (slow heavy low-passed bass drum + timpani on beat 1 & 3)
-        place_note(perc_bus, bdrum[-1], t0, 1.8, 0.56, attack_s=0.004, release_s=0.6, pan=0.0, loop_extend=False)
-        if bar >= 8:
-            place_note(perc_bus, timpani_hits[0], t0, 1.8, 0.40, attack_s=0.004, release_s=0.6, pan=-0.10, loop_extend=False)
-        if 14 <= bar < 26:
-            place_note(perc_bus, bdrum[min(3, len(bdrum) - 1)], t0 + 2.0 * beat_s, 1.5, 0.42, attack_s=0.004, release_s=0.5, pan=0.0, loop_extend=False)
-            place_note(perc_bus, timpani_hits[min(2, len(timpani_hits) - 1)], t0 + 2.0 * beat_s, 1.4, 0.34, attack_s=0.004, release_s=0.5, pan=0.12, loop_extend=False)
-
-    # Clean frequency separation: keep sub_bus strictly sub-low (< 200 Hz) so midrange triads stay crisp
-    sos_sub = signal.butter(2, 200.0, btype="lowpass", fs=SR, output="sos")
-    sub_clean = signal.sosfilt(sos_sub, sub_bus, axis=0).astype(np.float32)
-    sos_dark = signal.butter(2, 1600.0, btype="lowpass", fs=SR, output="sos")
-    str_low_dark = signal.sosfilt(sos_dark, str_low, axis=0).astype(np.float32)
-    sos_p = signal.butter(2, 420.0, btype="lowpass", fs=SR, output="sos")
-    perc_dark = signal.sosfilt(sos_p, perc_bus, axis=0).astype(np.float32)
-
-    sub_n = normalize_stem(sub_clean, -13.5)
-    low_n = normalize_stem(str_low_dark, -15.5)
-    mid_n = normalize_stem(str_mid, -16.5)
-    br_n = normalize_stem(brass_bus, -15.5)
-    dr_n = normalize_stem(dread_bus, -14.0)
-    pc_n = normalize_stem(perc_dark, -17.0)
+    org_n = normalize_stem(org_bus, -14.8)
+    gl_n = normalize_stem(gliss_bus, -13.2)
+    br_n = normalize_stem(brass_bus, -14.8)
+    hr_n = normalize_stem(horn_bus, -15.0)
+    dr_n = np.tanh(normalize_stem(dread_bus, -14.5) * 1.15).astype(np.float32)
+    pc_n = normalize_stem(perc_bus, -15.2)
 
     t_ax = np.arange(n_samp, dtype=np.float32) / SR
-    sub_db = np.interp(t_ax, [0, 18, 42, 72, 98, 114, 126], [-2.5, -0.5, +1.5, +3.8, +1.5, -2.0, -2.5])
-    str_db = np.interp(t_ax, [0, 22, 44, 72, 98, 114, 126], [-3.5, -1.0, +1.2, +3.5, +1.2, -2.5, -3.5])
-    br_db = np.interp(t_ax, [0, 24, 48, 72, 96, 112, 126], [-5.5, -2.5, +0.8, +3.8, +1.0, -4.5, -5.5])
-    pc_db = np.interp(t_ax, [0, 24, 48, 72, 96, 112, 126], [-6.5, -3.0, +0.5, +2.5, -0.5, -5.5, -6.5])
+    sub_db = np.interp(t_ax, [0, 16, 42, 72, 98, 114, 126], [-3.5, -1.2, +1.2, +3.8, +1.2, -2.8, -3.5])
+    gl_db = np.interp(t_ax, [0, 18, 44, 72, 98, 114, 126], [-1.8, -0.8, +1.2, +3.2, +1.2, -1.5, -1.8])
+    orc_db = np.interp(t_ax, [0, 22, 44, 72, 98, 114, 126], [-10.0, -4.5, +1.0, +1.2, +1.0, -7.0, -10.0])
+    dr_db = np.interp(t_ax, [0, 20, 44, 72, 98, 114, 126], [-3.0, -1.0, +1.2, +4.4, +1.2, -2.5, -3.0])
+    pc_db = np.interp(t_ax, [0, 20, 48, 72, 96, 114, 126], [-6.5, -3.0, +0.5, +3.5, -0.5, -5.5, -6.5])
 
     dry = (
-        sub_n * (10.0 ** (sub_db / 20.0))[:, None] * 0.78
-        + low_n * (10.0 ** (str_db / 20.0))[:, None] * 0.72
-        + mid_n * (10.0 ** (str_db / 20.0))[:, None] * 0.50
-        + br_n * (10.0 ** (br_db / 20.0))[:, None] * 0.68
-        + dr_n * (10.0 ** (br_db / 20.0))[:, None] * 0.80
-        + pc_n * (10.0 ** (pc_db / 20.0))[:, None] * 0.56
+        org_n * (10.0 ** (sub_db / 20.0))[:, None] * 0.58
+        + gl_n * (10.0 ** (gl_db / 20.0))[:, None] * 0.86
+        + br_n * (10.0 ** (orc_db / 20.0))[:, None] * 0.42
+        + hr_n * (10.0 ** (orc_db / 20.0))[:, None] * 0.40
+        + dr_n * (10.0 ** (dr_db / 20.0))[:, None] * 0.60
+        + pc_n * (10.0 ** (pc_db / 20.0))[:, None] * 0.54
     )
-    ir = make_hall_ir(rt60_s=3.0, seed=2008, low_fc=1300.0, high_fc=2800.0)
+    ir = make_hall_ir(rt60_s=3.4, seed=2008, low_fc=2400.0, high_fc=6000.0)
     wet = convolve_stereo(dry, ir)
     mix = dry * 0.72 + wet * 0.38
     return mix.astype(np.float32)
