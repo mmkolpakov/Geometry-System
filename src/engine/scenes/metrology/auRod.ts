@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { EngineContext } from "../../types";
 import { solarScaleRadius } from "../solar/solarConfig";
 
 const AU_LIGHT_SECONDS = 499.00478;
@@ -111,10 +112,17 @@ export function updateAuRod(
   root.updateMatrixWorld(true);
 }
 
+export interface AuRodScreenBounds {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+}
+
 export function measureAuRodScreenBounds(
   root: THREE.Object3D,
   project: (point: THREE.Vector3) => { x: number; y: number },
-): { minX: number; maxX: number; minY: number; maxY: number } {
+): AuRodScreenBounds {
   const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   const vertex = new THREE.Vector3();
   root.updateMatrixWorld(true);
@@ -132,4 +140,41 @@ export function measureAuRodScreenBounds(
   });
   root.userData.screenBounds = bounds;
   return bounds;
+}
+
+export function syncAuRod(
+  root: THREE.Object3D,
+  options: {
+    visible: boolean;
+    physical: boolean;
+    testMode: boolean;
+    ctx: EngineContext;
+    fallbackFov?: number | undefined;
+    cameraPosition: THREE.Vector3;
+    cameraDirection: THREE.Vector3;
+  },
+): AuRodScreenBounds | undefined {
+  const { visible, physical, testMode, ctx, cameraPosition, cameraDirection } = options;
+  root.visible = visible;
+  if (!visible) return undefined;
+  updateAuRod(
+    root,
+    physical,
+    ctx.getCameraPosition(cameraPosition),
+    ctx.getCameraDirection?.(cameraDirection) ?? cameraDirection.set(0, 0, -1),
+    ctx.viewportW,
+    ctx.viewportH,
+    ctx.getCameraFov?.() ?? options.fallbackFov ?? 44,
+  );
+  return testMode ? measureAuRodScreenBounds(root, (point) => ctx.projectToScreen(point)) : undefined;
+}
+
+export function readAuRodDiagnostics(root: THREE.Object3D): Record<string, number> {
+  const bounds = root.userData.screenBounds as AuRodScreenBounds | undefined;
+  return {
+    auRodMinX: Number((bounds?.minX ?? 0).toFixed(2)),
+    auRodMaxX: Number((bounds?.maxX ?? 0).toFixed(2)),
+    auRodMinY: Number((bounds?.minY ?? 0).toFixed(2)),
+    auRodMaxY: Number((bounds?.maxY ?? 0).toFixed(2)),
+  };
 }
