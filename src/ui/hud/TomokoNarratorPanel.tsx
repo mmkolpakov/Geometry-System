@@ -414,8 +414,7 @@ export function TomokoNarratorPanel() {
             data-testid="hud-expand-button"
             onClick={toggleHudCollapsed}
             aria-expanded={!hudCollapsed}
-            aria-controls="observatory-inspector"
-            aria-label={consoleLabel}
+            aria-label={`${consoleLabel} (C)`}
             title={`${consoleLabel} (C)`}
             className="obs-touch-target inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-accent/35 bg-accent/8 px-2.5 py-1 text-caption text-accent-strong transition hover:border-accent/70 hover:text-white"
           >

@@ -214,7 +214,6 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
 
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa"])
-      .disableRules(["color-contrast"]) // atmospheric glass overlay over live WebGL canvas verified separately
       .analyze();
     const critical = axe.violations.filter(
       (v) => v.impact === "critical" || v.impact === "serious",

@@ -110,7 +110,7 @@ async function assertTransportWorks(page: Page) {
   await play.click();
   await expect(play).not.toHaveAttribute("aria-label", initialPressed ?? "");
 
-  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).disableRules(["color-contrast"]).analyze();
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(axe.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
 }
 

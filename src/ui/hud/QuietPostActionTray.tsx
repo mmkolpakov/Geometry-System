@@ -243,8 +243,8 @@ export function QuietPostActionTray({
             data-console-nudge-static={consoleNudge.staticHint ? "true" : undefined}
             onClick={() => useObservatoryStore.getState().toggleHudCollapsed()}
             aria-expanded={!hudCollapsed}
-            aria-controls="observatory-inspector"
-            aria-label={consoleLabel}
+            aria-controls={!hudCollapsed ? "observatory-inspector" : undefined}
+            aria-label={`${consoleLabel} (C)`}
             title={`${consoleLabel} (C)`}
             className="obs-console-nudge inline-flex min-h-[44px] sm:min-h-[36px] min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-sharp border border-accent/34 bg-accent/10 px-2 py-1.5 text-left font-mono-tabular text-micro font-medium leading-snug text-accent-strong transition hover:border-accent-strong/75 hover:bg-accent/18 hover:text-ink-strong sm:px-2.5 sm:py-2 sm:text-caption"
           >

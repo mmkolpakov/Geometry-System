@@ -41,6 +41,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
   const labLabel =
     ui.archAudit.lab;
   const mobileBrand = locale === "zh-CN" ? "星历" : ui.brand;
+  const chapterProgress = `${String(currentAct.index).padStart(2, "0")}/${String(OBSERVATORY_ACT_META.length).padStart(2, "0")}`;
 
   return (
     <header
@@ -88,7 +89,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           data-testid="tomoko-toggle-button"
           onClick={toggleTomoko}
           aria-expanded={tomokoOpen}
-          aria-controls="tomoko-narrator-panel"
+          aria-controls={tomokoOpen ? "tomoko-narrator-panel" : undefined}
           title={`${tomokoUi.name} (T)`}
           aria-label={tomokoUi.name}
           className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1.5 px-0.5 py-1 text-label transition sm:gap-2 sm:px-1 sm:text-body ${
@@ -117,7 +118,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
           data-testid="saga-map-button"
           onClick={toggleSagaMap}
           title={`${ui.sagaMap} (M)`}
-          aria-label={ui.sagaMap}
+          aria-label={`${tocLabel} — ${chapterProgress}, ${ui.sagaMap}`}
           aria-expanded={activeModal === "saga-map"}
           aria-haspopup="dialog"
           className={`obs-touch-target inline-flex min-h-[44px] min-w-[44px] justify-center rounded-full border sm:min-h-0 sm:min-w-0 sm:rounded-none sm:border-0 sm:border-b-[1.5px] shrink-0 items-center gap-1 px-2 py-1 text-caption transition sm:px-1 sm:text-body ${
@@ -128,7 +129,7 @@ export function HudTopBar({ onEnterXR, onExitXR, onToggleGyro }: StereoXRPopover
         >
           <span className="hidden sm:inline">{tocLabel}</span>
           <span className="inline-flex items-center sm:hidden font-mono-tabular text-caption font-medium text-amber-bright">
-            {String(currentAct.index).padStart(2, "0")}/{String(OBSERVATORY_ACT_META.length).padStart(2, "0")}
+            {chapterProgress}
             <span aria-hidden="true" className="ml-0.5 text-micro text-ink-body">▾</span>
           </span>
         </button>

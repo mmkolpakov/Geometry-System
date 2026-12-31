@@ -249,10 +249,10 @@ export function QuietStoryOverlay({
               data-console-nudge-static={consoleNudge.staticHint ? "true" : undefined}
               onClick={() => useObservatoryStore.getState().toggleHudCollapsed()}
               aria-expanded={!hudCollapsed}
-              aria-controls="observatory-inspector"
-              aria-label={consoleLabel}
+              aria-controls={!hudCollapsed ? "observatory-inspector" : undefined}
+              aria-label={`${consoleLabel} (C)`}
               title={`${consoleLabel} (C)`}
-              className="obs-touch-target obs-console-nudge inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-accent/34 bg-accent/10 px-2.5 py-1 text-caption font-medium text-accent-strong transition hover:border-accent-strong/75 hover:bg-accent/18 hover:text-ink-strong"
+              className="obs-touch-target obs-console-nudge inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-accent/34 bg-accent/10 px-2 py-1 text-caption font-medium text-accent-strong transition hover:border-accent-strong/75 hover:bg-accent/18 hover:text-ink-strong"
             >
               <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
               <span aria-hidden="true" className="sm:hidden">⌃</span>

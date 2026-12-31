@@ -39,3 +39,6 @@ reports/
 .stryker-tmp/
 
 .cache/
+
+.lighthouseci/
+accessibility-checker-report/

@@ -1,0 +1,23 @@
+{
+  "ci": {
+    "collect": {
+      "startServerCommand": "npm run preview -- --host 127.0.0.1 --port 4173",
+      "url": ["http://127.0.0.1:4173/"],
+      "numberOfRuns": 1,
+      "settings": {
+        "chromeFlags": "--use-gl=angle --use-angle=swiftshader --enable-webgl --ignore-gpu-blocklist --disable-audio-output --no-sandbox --headless=new"
+      }
+    },
+    "assert": {
+      "assertions": {
+        "color-contrast": "error",
+        "target-size": "error",
+        "categories:accessibility": ["warn", { "minScore": 1 }]
+      }
+    },
+    "upload": {
+      "target": "filesystem",
+      "outputDir": ".lighthouseci"
+    }
+  }
+}

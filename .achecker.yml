@@ -1,0 +1,11 @@
+ruleArchive: latest
+policies:
+  - WCAG_2_2
+  - IBM_Accessibility
+failLevels:
+  - violation
+reportLevels:
+  - violation
+  - potentialviolation
+outputFormat: json
+outputFolder: accessibility-checker-report
