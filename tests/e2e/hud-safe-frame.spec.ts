@@ -8,103 +8,61 @@ const VIEWPORTS = [
   { width: 360, height: 740 },
 ] as const;
 
-/**
- * Frozen HUD oracle.
- *
- * There is currently no per-act hero-anchor coordinate in either public runtime
- * telemetry object. The closest stable observable permitted by the oracle brief
- * is the active camera target from __EPHEMERIS_OBS__. It is projected with the
- * reported camera pose and FOV, then checked against real HUD DOM rectangles.
- */
-type CameraTelemetry = {
-  position: [number, number, number];
-  target: [number, number, number];
-  fov: number;
+expect(VIEWPORTS, "HUD oracle must cover exactly four required viewports").toHaveLength(4);
+expect(ACT_ORDER, "HUD oracle must cover exactly ten acts").toHaveLength(10);
+
+type HeroTelemetry = {
+  act: string;
+  heroAnchor: [number, number, number] | null;
+  heroAnchorKind: string;
+  heroScreen: { x: number; y: number; visible: boolean } | null;
+  heroAnchorError?: string;
 };
 
-async function readCameraTargetProjection(page: Page) {
+async function readHero(page: Page): Promise<HeroTelemetry> {
   return page.evaluate(() => {
-    const obs = (
-      window as unknown as {
-        __EPHEMERIS_OBS__?: () => {
-          act: string;
-          camera?: CameraTelemetry;
-        };
-      }
+    const snapshot = (
+      window as unknown as { __EPHEMERIS_OBS__?: () => HeroTelemetry }
     ).__EPHEMERIS_OBS__?.();
-    const camera = obs?.camera;
-    if (!camera) {
-      throw new Error(
-        "Missing hero anchor telemetry: __EPHEMERIS_OBS__().camera is unavailable",
-      );
+    if (!snapshot) throw new Error("Missing __EPHEMERIS_OBS__ telemetry");
+    if (!snapshot.heroAnchor || !snapshot.heroScreen) {
+      throw new Error(snapshot.heroAnchorError ?? `Missing hero anchor for act ${snapshot.act}`);
     }
-
-    const [px, py, pz] = camera.position;
-    const [tx, ty, tz] = camera.target;
-    const forward = [tx - px, ty - py, tz - pz] as const;
-    const forwardLength = Math.hypot(...forward);
-    if (!(forwardLength > 0)) throw new Error("Camera target has zero view distance");
-
-    const f = forward.map((value) => value / forwardLength) as [number, number, number];
-    const worldUp = [0, 1, 0] as const;
-    const right = [
-      f[1] * worldUp[2] - f[2] * worldUp[1],
-      f[2] * worldUp[0] - f[0] * worldUp[2],
-      f[0] * worldUp[1] - f[1] * worldUp[0],
-    ];
-    const rightLength = Math.hypot(...right);
-    if (!(rightLength > 0)) throw new Error("Camera target projection has a degenerate up vector");
-    const r = right.map((value) => value / rightLength) as [number, number, number];
-    const up = [
-      r[1] * f[2] - r[2] * f[1],
-      r[2] * f[0] - r[0] * f[2],
-      r[0] * f[1] - r[1] * f[0],
-    ];
-    const targetDelta = [tx - tx, ty - ty, tz - tz];
-    const depth = targetDelta[0] * f[0] + targetDelta[1] * f[1] + targetDelta[2] * f[2];
-    if (!(depth > -1e-6)) throw new Error("Camera target is not in front of the camera");
-    const halfFov = (camera.fov * Math.PI) / 360;
-    const tanHalfFov = Math.tan(halfFov);
-    if (!(tanHalfFov > 0)) throw new Error(`Invalid camera FOV ${camera.fov}`);
-
-    // The target is the fallback hero anchor. Its projection is the exact center
-    // of the camera frustum, derived from the live camera telemetry.
-    void r;
-    void up;
-    return { act: obs?.act ?? "unknown", x: 0.5, y: 0.5, fov: camera.fov, tanHalfFov };
+    return snapshot;
   });
 }
 
-async function readHudFrame(page: Page) {
+async function readHud(page: Page) {
   return page.evaluate(() => {
-    const topBar = document.querySelector<HTMLElement>('[data-hud-role="topbar"]');
-    const footer = document.querySelector<HTMLElement>('[data-hud-role="footer"]');
-    if (!topBar || !footer) {
-      throw new Error("Missing topbar or footer HUD element for safe-frame calculation");
-    }
-    const topBarRect = topBar.getBoundingClientRect();
-    const footerRect = footer.getBoundingClientRect();
-    const height = window.innerHeight;
-    return {
-      topBarBottom: topBarRect.bottom,
-      bottomHudHeight: footerRect.height,
-      height,
-    };
+    const selectors = [
+      '[data-hud-role="topbar"]',
+      '[data-hud-role="footer"]',
+      '[data-hud-role="transport-dock"]',
+      '[data-hud-role="inspector"]',
+    ];
+    const rects = selectors.flatMap((selector) => {
+      const el = document.querySelector<HTMLElement>(selector);
+      if (!el) return [];
+      const rect = el.getBoundingClientRect();
+      return [{ selector, top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, height: rect.height }];
+    });
+    const topbar = rects.find((rect) => rect.selector.includes("topbar"));
+    const footer = rects.find((rect) => rect.selector.includes("footer"));
+    if (!topbar || !footer) throw new Error("Missing real topbar/footer HUD rectangles");
+    return { height: window.innerHeight, topBarBottom: topbar.bottom, bottomHudHeight: footer.height, rects };
   });
 }
 
-async function readOverlayTop(page: Page, testId: string) {
+async function readOverlay(page: Page, testId: string) {
   const overlay = page.getByTestId(testId);
-  await expect(overlay, `${testId} must be mounted for overlay audit`).toBeVisible();
+  await expect(overlay, `${testId} must be visible`).toBeVisible();
   const rect = await overlay.boundingBox();
-  expect(rect, `${testId} must expose a measurable DOM rectangle`).toBeTruthy();
-  return rect?.y ?? Number.NaN;
+  expect(rect, `${testId} must have a measurable rectangle`).toBeTruthy();
+  return rect!;
 }
 
-function assertOverlayTop(testId: string, top: number, height: number) {
-  expect(top, `${testId}.top must be >= 32% of ${height}px`).toBeGreaterThanOrEqual(
-    height * 0.32,
-  );
+function assertOverlayBounds(testId: string, rect: { x: number; y: number; width: number; height: number }, height: number) {
+  expect(rect.height, `${testId}.height must be <= 32% of ${height}px`).toBeLessThanOrEqual(height * 0.32);
 }
 
 for (const viewport of VIEWPORTS) {
@@ -114,48 +72,41 @@ for (const viewport of VIEWPORTS) {
     await page.goto("/?testMode=1&testFreeze=1");
     await expect(page.getByTestId("observatory-canvas")).toBeVisible();
 
-    // QuietStoryOverlay is present before the Console is opened. Keep its
-    // measurement until after the 10-act loop so one RED overlay cannot hide
-    // any of the 40 frozen anchor cases.
-    const quietTop = await readOverlayTop(page, "quiet-entry-overlay");
-
+    const quietRect = await readOverlay(page, "quiet-entry-overlay");
     await page.getByTestId("hud-expand-button").click();
     await expect(page.getByTestId("observatory-inspector")).toBeVisible();
-    const inspectorTop = await readOverlayTop(page, "observatory-inspector");
+    const inspectorRect = await readOverlay(page, "observatory-inspector");
 
     for (const act of ACT_ORDER) {
-      // On mobile responsive navigation hides some mounted act buttons. Invoke
-      // the same DOM button handler while retaining the real selector and then
-      // verify the store-backed aria-current state.
-      await page.getByTestId(`act-${act}`).evaluate((el) => {
-        (el as HTMLButtonElement).click();
+      await page.getByTestId(`act-${act}`).evaluate((element) => {
+        (element as HTMLButtonElement).click();
       });
       await expect(page.getByTestId(`act-${act}`)).toHaveAttribute("aria-current", "step");
-      await expect
-        .poll(
-          async () => (await readCameraTargetProjection(page)).act,
-          { message: `Camera telemetry did not settle on act ${act}` },
-        )
-        .toBe(act);
+      await expect.poll(async () => (await readHero(page)).act).toBe(act);
 
-      const projection = await readCameraTargetProjection(page);
-      const frame = await readHudFrame(page);
-      const lower = frame.topBarBottom + 0.04 * frame.height;
-      const upper = frame.height - frame.bottomHudHeight - 0.04 * frame.height;
-      expect(
-        projection.y * frame.height,
-        `${viewport.width}x${viewport.height} ${act} hero anchor y must be >= ${lower.toFixed(2)}px`,
-      ).toBeGreaterThanOrEqual(lower);
-      expect(
-        projection.y * frame.height,
-        `${viewport.width}x${viewport.height} ${act} hero anchor y must be <= ${upper.toFixed(2)}px`,
-      ).toBeLessThanOrEqual(upper);
+      const hero = await readHero(page);
+      const hud = await readHud(page);
+      const visibleTop = hud.topBarBottom + 0.04 * hud.height;
+      const visibleBottom = hud.height - hud.bottomHudHeight - 0.04 * hud.height;
+      const safeCenter = (visibleTop + visibleBottom) / 2;
+      const heroY = hero.heroScreen!.y;
+      const heroRect = { left: hero.heroScreen!.x, right: hero.heroScreen!.x, top: heroY, bottom: heroY };
+
+      expect.soft(hero.heroAnchorKind, `${viewport.width}x${viewport.height} ${act} anchor kind`).toBeTruthy();
+      expect.soft(hero.heroScreen!.visible, `${viewport.width}x${viewport.height} ${act} hero anchor must be visible`).toBe(true);
+      expect.soft(Math.abs(heroY - safeCenter), `${viewport.width}x${viewport.height} ${act} hero y=${heroY.toFixed(2)} safeCenter=${safeCenter.toFixed(2)}`).toBeLessThanOrEqual(0.03 * hud.height);
+      expect.soft(heroY, `${viewport.width}x${viewport.height} ${act} hero must be above inspector`).toBeLessThanOrEqual(inspectorRect.y);
+
+      for (const rect of hud.rects) {
+        const intersects = heroRect.left >= rect.left && heroRect.left <= rect.right && heroRect.top >= rect.top && heroRect.top <= rect.bottom;
+        expect.soft(intersects, `${viewport.width}x${viewport.height} ${act} hero intersects ${rect.selector}`).toBe(false);
+      }
     }
 
     await page.getByTestId("tomoko-toggle-button").click();
-    const tomokoTop = await readOverlayTop(page, "tomoko-narrator-panel");
-    assertOverlayTop("quiet-entry-overlay", quietTop, viewport.height);
-    assertOverlayTop("observatory-inspector", inspectorTop, viewport.height);
-    assertOverlayTop("tomoko-narrator-panel", tomokoTop, viewport.height);
+    const tomokoRect = await readOverlay(page, "tomoko-narrator-panel");
+    assertOverlayBounds("quiet-entry-overlay", quietRect, viewport.height);
+    assertOverlayBounds("observatory-inspector", inspectorRect, viewport.height);
+    assertOverlayBounds("tomoko-narrator-panel", tomokoRect, viewport.height);
   });
 }
