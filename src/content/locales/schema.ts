@@ -93,6 +93,11 @@ export interface UIStringsSchema {
   tabTheory: string;
   settingsButton: string;
   settingsTitle: string;
+  accessibleSceneTitle: string;
+  accessibleSceneHint: string;
+  selectedObjectAnnouncement: string;
+  characterShortcutsLabel: string;
+  characterShortcutsHint: string;
   zoomIn: string;
   zoomOut: string;
   helpButton: string;

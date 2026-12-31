@@ -88,6 +88,7 @@ export function SagaMapOverlay() {
   const locale = useObservatoryStore((s) => s.locale);
   const currentAct = useObservatoryStore((s) => s.act);
   const testMode = useObservatoryStore((s) => s.testMode);
+  const characterShortcutsEnabled = useObservatoryStore((s) => s.characterShortcutsEnabled);
   const cosmicMemory = useObservatoryStore((s) => s.cosmicMemory);
   const resetCosmicMemory = useObservatoryStore((s) => s.resetCosmicMemory);
   const closeModal = useObservatoryStore((s) => s.closeModal);
@@ -176,7 +177,7 @@ export function SagaMapOverlay() {
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "/" && document.activeElement !== searchRef.current) {
+      if (characterShortcutsEnabled && e.key === "/" && document.activeElement !== searchRef.current) {
         e.preventDefault();
         setMobileTab("list");
         requestAnimationFrame(() => searchRef.current?.focus());
@@ -184,7 +185,7 @@ export function SagaMapOverlay() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen]);
+  }, [characterShortcutsEnabled, isOpen]);
 
   const filteredActs = useMemo(() => filterSagaActs(query, locale), [query, locale]);
   const focusedAct =

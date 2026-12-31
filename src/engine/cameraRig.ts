@@ -9,6 +9,35 @@ import { computeSafeNearFar } from "../domain/floatingOrigin";
 import { useObservatoryStore, type ObservatoryState } from "../state/observatoryStore";
 import type { CameraPreset, ISceneController } from "./types";
 
+const SOLAR_LABEL_TARGETS = new Set(["earth", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"]);
+
+export function resolvePickedLabelId(act: ObservatoryState["act"], labelId: string, state: ObservatoryState): string {
+  return act === "red-coast" ? `solar-${state.selectedSolarBody}` : labelId;
+}
+
+export function activateSolarLabel(labelId: string, state: ObservatoryState, flyTo: (state: ObservatoryState) => void): string | null {
+  if (state.act !== "red-coast" || !labelId.startsWith("solar-")) return null;
+  const targetId = labelId.slice(6);
+  if (!SOLAR_LABEL_TARGETS.has(targetId)) return null;
+  state.patch({ selectedSolarBody: targetId, solarFramePreset: null });
+  flyTo(useObservatoryStore.getState());
+  return labelId;
+}
+
+export function keyboardCameraDelta(code: string): { theta: number; phi: number; zoom: number } | null {
+  switch (code) {
+    case "ArrowLeft": return { theta: -0.12, phi: 0, zoom: 0 };
+    case "ArrowRight": return { theta: 0.12, phi: 0, zoom: 0 };
+    case "ArrowUp": return { theta: 0, phi: -0.09, zoom: 0 };
+    case "ArrowDown": return { theta: 0, phi: 0.09, zoom: 0 };
+    case "Equal":
+    case "NumpadAdd": return { theta: 0, phi: 0, zoom: 1 };
+    case "Minus":
+    case "NumpadSubtract": return { theta: 0, phi: 0, zoom: -1 };
+    default: return null;
+  }
+}
+
 /**
  * Computes the normalized camera offset direction for a Solar System target.
  * - `"bunker"`: positions the camera outward & to the side of anti-solar shadow cities looking
@@ -61,6 +90,7 @@ export class ObservatoryCameraRig {
   private readonly tmpDelta = new THREE.Vector3();
   private readonly tmpVec = new THREE.Vector3();
   private readonly tmpVec2 = new THREE.Vector3();
+  private readonly tmpNdc = new THREE.Vector2();
   private readonly tmpSide = new THREE.Vector3();
   private readonly tmpUp = new THREE.Vector3(0, 1, 0);
   private readonly tmpFlyDir = new THREE.Vector3();
@@ -651,6 +681,26 @@ export class ObservatoryCameraRig {
     this.camera.position.copy(this.controls.target).add(this.tmpVec);
     this.camera.lookAt(this.controls.target);
     this.clearDampingInertia();
+  }
+
+  handleKeyboardKey(code: string): boolean {
+    const delta = keyboardCameraDelta(code);
+    if (!delta) return false;
+    delta.zoom ? this.zoomBy(delta.zoom) : this.nudgeOrbit(delta.theta, delta.phi);
+    return true;
+  }
+
+  setRayFromScreenPoint(x: number, y: number, width: number, height: number, raycaster: THREE.Raycaster): void {
+    this.tmpNdc.set((x / width) * 2 - 1, -(y / height) * 2 + 1);
+    raycaster.setFromCamera(this.tmpNdc, this.camera);
+  }
+
+  tryScreenPick(x: number, y: number, width: number, height: number, raycaster: THREE.Raycaster, pick: () => boolean): boolean {
+    for (const [dx, dy] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]] as const) {
+      this.setRayFromScreenPoint(x + dx, y + dy, width, height, raycaster);
+      if (pick()) return true;
+    }
+    return false;
   }
 
   /** Immediately completes any pending camera fly-to / FOV transition (used by deterministic QA). */

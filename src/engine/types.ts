@@ -15,6 +15,9 @@ export interface ScreenLabel {
   visible: boolean;
   accent?: boolean;
   priority?: number;
+  /** Screen-space activation point used by the accessible scene tree. */
+  activateX?: number;
+  activateY?: number;
 }
 
 export interface ProjectedPoint {

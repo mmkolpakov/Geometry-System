@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { OBSERVATORY_ACT_META } from "./content/actMeta";
 import { UI_STRINGS } from "./content/uiStrings";
 import { cosmicAudio, type PulseSoundKind } from "./engine/cosmicAudio";
@@ -23,12 +23,14 @@ import {
   shouldHideScreenLabels,
 } from "./ui/labelOverlay";
 import { ObservatoryHUD } from "./ui/ObservatoryHUD";
+import { AccessibleSceneTree } from "./ui/hud/AccessibleSceneTree";
 
 export default function App() {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const labelLayerRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<ObservatoryEngine | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const [sceneLabels, setSceneLabels] = useState<ScreenLabel[]>([]);
   const [cutCurtainPhase, setCutCurtainPhase] = useState<"idle" | "flash" | "fade">("idle");
   const prevActRef = useRef(useObservatoryStore.getState().act);
 
@@ -278,6 +280,10 @@ export default function App() {
     window.addEventListener("resize", refreshBounds);
 
     const renderLabels = (labels: ScreenLabel[]) => {
+      setSceneLabels((previous) => {
+        if (previous.length === labels.length && previous.every((item, index) => item.id === labels[index]?.id && item.text === labels[index]?.text && item.visible === labels[index]?.visible)) return previous;
+        return labels.map((label) => ({ ...label }));
+      });
       renderScreenLabels(
         labelLayerRef.current,
         labels,
@@ -357,7 +363,7 @@ export default function App() {
       const st = useObservatoryStore.getState();
       if (st.activeModal !== "none") {
         if (e.key === "Escape") st.closeModal();
-        else if (e.code === "KeyM" && st.activeModal === "saga-map") st.closeModal();
+        else if (st.characterShortcutsEnabled && e.code === "KeyM" && st.activeModal === "saga-map") st.closeModal();
         return;
       }
       if (
@@ -380,14 +386,14 @@ export default function App() {
 
       if (e.key === "ArrowRight") st.stepAct(1);
       else if (e.key === "ArrowLeft") st.stepAct(-1);
-      else if (e.key === "1") st.setDepth("L1");
-      else if (e.key === "2") st.setDepth("L2");
-      else if (e.key === "3") st.setDepth("L3");
-      else if (e.code === "KeyH" || e.code === "KeyP") st.togglePresentationMode();
-      else if (e.code === "KeyF") void toggleBrowserFullscreen();
-      else if (e.code === "KeyT" && !st.presentationMode && !e.repeat) st.toggleTomoko();
-      else if (e.code === "KeyC" && !st.presentationMode && !e.repeat) st.toggleHudCollapsed();
-      else if (e.code === "KeyM" && !st.presentationMode) st.toggleSagaMap();
+      else if (st.characterShortcutsEnabled && e.key === "1") st.setDepth("L1");
+      else if (st.characterShortcutsEnabled && e.key === "2") st.setDepth("L2");
+      else if (st.characterShortcutsEnabled && e.key === "3") st.setDepth("L3");
+      else if (st.characterShortcutsEnabled && (e.code === "KeyH" || e.code === "KeyP")) st.togglePresentationMode();
+      else if (st.characterShortcutsEnabled && e.code === "KeyF") void toggleBrowserFullscreen();
+      else if (st.characterShortcutsEnabled && e.code === "KeyT" && !st.presentationMode && !e.repeat) st.toggleTomoko();
+      else if (st.characterShortcutsEnabled && e.code === "KeyC" && !st.presentationMode && !e.repeat) st.toggleHudCollapsed();
+      else if (st.characterShortcutsEnabled && e.code === "KeyM" && !st.presentationMode) st.toggleSagaMap();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -418,15 +424,29 @@ export default function App() {
   const ui = UI_STRINGS[locale];
   const activeActSpec = OBSERVATORY_ACT_META.find((a) => a.id === act) ?? OBSERVATORY_ACT_META[0];
   const canvasAriaLabel = `${activeActSpec.title[locale]} — ${activeActSpec.cosmosMotif[locale]}`;
+  const handleCanvasKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape" || event.key === "Tab") return;
+    if (event.key.startsWith("Arrow") || event.code === "Equal" || event.code === "Minus" || event.code === "NumpadAdd" || event.code === "NumpadSubtract") {
+      event.stopPropagation();
+      if (engineRef.current?.handleKeyboardKey(event.code)) event.preventDefault();
+    }
+  };
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-canvas">
       <div
         ref={hostRef}
         data-testid="observatory-canvas"
-        role="img"
+        role="application"
         aria-label={canvasAriaLabel}
+        tabIndex={0}
+        onKeyDown={handleCanvasKeyDown}
         className="absolute inset-0 h-full w-full"
+      />
+
+      <AccessibleSceneTree
+        labels={sceneLabels}
+        onActivate={(id) => engineRef.current?.activateLabel(id) ?? null}
       />
 
       <div

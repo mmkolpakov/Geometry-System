@@ -115,6 +115,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   testTime: urlInit.testTime ?? null,
   testFreeze: urlInit.testFreeze ?? false,
   presentationCaptions: false,
+  characterShortcutsEnabled: true,
   truthOverlay: urlInit.truthOverlay ?? false,
   labTab: urlInit.labTab ?? "import",
   activeModal: urlInit.activeModal ?? "none",
@@ -292,6 +293,8 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     set((s) => ({
       presentationCaptions: !s.presentationCaptions,
     })),
+  toggleCharacterShortcuts: () =>
+    set((s) => ({ characterShortcutsEnabled: !s.characterShortcutsEnabled })),
   toggleTruthOverlay: () =>
     set((s) => ({
       truthOverlay: !s.truthOverlay,

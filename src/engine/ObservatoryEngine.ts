@@ -18,7 +18,7 @@ import {
   type ObservatoryState,
 } from "../state/observatoryStore";
 import { EngineAssetRegistry } from "./assetRegistry";
-import { ObservatoryCameraRig } from "./cameraRig";
+import { activateSolarLabel, ObservatoryCameraRig, resolvePickedLabelId } from "./cameraRig";
 import { PALETTE } from "./palette";
 import { disposeObjectTree } from "./gpuDispose";
 import {
@@ -787,13 +787,27 @@ export class ObservatoryEngine {
       state.patch({ hudCollapsed: true, tomokoOpen: false });
     }
   };
-
   private onVisibilityChange = (): void => {
     if (!document.hidden) {
       this.prevFrameMs = performance.now();
     }
-  };
-
+  }; handleKeyboardKey(code: string): boolean { return this.cameraRig.handleKeyboardKey(code); }
+  activateLabel(id: string): string | null {
+    const label = this.frameLabels.find((item) => item.id === id), state = useObservatoryStore.getState(), active = this.sceneLoader.controllers.get(state.act);
+    if (!label?.visible || !active) return null;
+    const semanticId = activateSolarLabel(id, state, (freshState) => active.onFlyToSelected?.(freshState, this.ctx));
+    if (semanticId) return semanticId;
+    let pickedId: string | null = null;
+    const picked = this.cameraRig.tryScreenPick(label.x, label.y, this.post.viewportW, this.post.viewportH, this.raycaster, () => {
+      const ok = active.onPick?.(this.raycaster, state, this.ctx) ?? false;
+      if (ok) {
+        const freshState = useObservatoryStore.getState();
+        pickedId = resolvePickedLabelId(freshState.act, label.id, freshState);
+      }
+      return ok;
+    });
+    return picked ? pickedId : null;
+  }
   private onContextLost = (e: Event): void => {
     e.preventDefault();
     this.contextLost = true;

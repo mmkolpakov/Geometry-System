@@ -25,10 +25,12 @@ export function SettingsPopover() {
     spoilerTier,
     performanceMode,
     showFpsMeter,
+    characterShortcutsEnabled,
     setLocale,
     setSpoilerTier,
     setPerformanceMode,
     toggleFpsMeter,
+    toggleCharacterShortcuts,
     requestCameraReset,
     togglePresentationMode,
     openLab,
@@ -39,10 +41,12 @@ export function SettingsPopover() {
       spoilerTier: s.spoilerTier,
       performanceMode: s.performanceMode,
       showFpsMeter: s.showFpsMeter,
+      characterShortcutsEnabled: s.characterShortcutsEnabled,
       setLocale: s.setLocale,
       setSpoilerTier: s.setSpoilerTier,
       setPerformanceMode: s.setPerformanceMode,
       toggleFpsMeter: s.toggleFpsMeter,
+      toggleCharacterShortcuts: s.toggleCharacterShortcuts,
       requestCameraReset: s.requestCameraReset,
       togglePresentationMode: s.togglePresentationMode,
       openLab: s.openLab,
@@ -192,6 +196,25 @@ export function SettingsPopover() {
                     showFpsMeter ? "left-3.5" : "left-0.5"
                   }`}
                 />
+              </span>
+            </button>
+            <button
+              type="button"
+              data-testid="character-shortcuts-toggle"
+              aria-pressed={characterShortcutsEnabled}
+              onClick={toggleCharacterShortcuts}
+              className={`obs-touch-target flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition ${
+                characterShortcutsEnabled
+                  ? "border-[#e8cfa0]/50 bg-[#e8cfa0]/10 text-[#f6e7c6]"
+                  : "border-white/10 bg-white/5 text-ink-secondary hover:bg-white/12 hover:text-white"
+              }`}
+            >
+              <span className="text-left">
+                <span className="block">{ui.characterShortcutsLabel}</span>
+                <span className="mt-0.5 block text-[10px] text-ink-muted">{ui.characterShortcutsHint}</span>
+              </span>
+              <span aria-hidden="true" className={`relative h-4 w-7 shrink-0 rounded-full transition ${characterShortcutsEnabled ? "bg-[#e8cfa0]/75" : "bg-white/15"}`}>
+                <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all ${characterShortcutsEnabled ? "left-3.5" : "left-0.5"}`} />
               </span>
             </button>
           </div>
