@@ -76,6 +76,7 @@ interface BuiltMoonEntry {
   preset: MoonBodyPreset;
   keplerSpec: MoonKeplerSpec | null;
   mesh: THREE.Mesh;
+  physicalRadius: number;
 }
 
 export class PresetStarSystemRenderer {
@@ -340,13 +341,14 @@ export class PresetStarSystemRenderer {
           }
         : null;
 
-      this.moons.push({ preset: m, keplerSpec, mesh });
+      const physicalRadius = (MOON_RADII_KM[m.id] ?? 1000) / ASTRO.AU_KM * this.preset.scaleLaw.physicalAuScale;
+      this.moons.push({ preset: m, keplerSpec, mesh, physicalRadius });
       this.opticalMoons.push({
         id: m.id,
         parentId: m.parentId,
         mesh,
         overviewRadius: m.visual.radius,
-        physicalRadius: (MOON_RADII_KM[m.id] ?? 1000) / ASTRO.AU_KM * this.preset.scaleLaw.physicalAuScale,
+        physicalRadius,
         physicalAu: m.visual.physicalAu,
       });
       this.targets.set(m.id, {
@@ -444,7 +446,7 @@ export class PresetStarSystemRenderer {
     }
     for (const m of this.moons) {
       m.mesh.visible = true;
-      m.mesh.scale.setScalar(physical ? m.preset.visual.physicalRadius : m.preset.visual.radius);
+       m.mesh.scale.setScalar(physical ? m.physicalRadius : m.preset.visual.radius);
     }
     this.rebuildOrbits(physical);
   }
