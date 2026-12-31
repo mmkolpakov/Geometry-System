@@ -20,6 +20,7 @@ export interface DomClarityMetrics {
 export interface EphemerisObsSnapshot {
   version: string;
   timestamp: string;
+  renderFrame: number;
   act: string;
   depth: string;
   locale: string;
@@ -53,6 +54,10 @@ export interface EphemerisObsSnapshot {
     fov: number;
     near: number;
     far: number;
+    transitioning: boolean;
+    transitionTargetId: string | null;
+    viewOffsetY: number;
+    viewOffsetEnabled: boolean;
   };
   heroAnchor: [number, number, number] | null;
   heroAnchorKind: string;

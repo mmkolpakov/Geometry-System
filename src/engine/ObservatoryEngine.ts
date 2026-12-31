@@ -103,7 +103,7 @@ export class ObservatoryEngine {
   private contextLost = false;
   private prevFrameMs = performance.now();
   private elapsedSec = 0;
-  private deterministicStepPending = false;
+  private deterministicStepPending = false; private renderFrame = 0;
   private lastLabelsEmpty = false;
   private readonly glRendererName: string;
   private uninstallObsHook: (() => void) | null = null;
@@ -493,7 +493,7 @@ export class ObservatoryEngine {
     const heroTelemetry = buildHeroAnchorTelemetry(this.sceneLoader.controllers.get(state.act), state, this.camera, this.post.viewportW, this.post.viewportH);
     return {
       version: APP_VERSION,
-      timestamp: new Date().toISOString(),
+      timestamp: new Date().toISOString(), renderFrame: this.renderFrame,
       act: state.act,
       depth: state.depth,
       locale: state.locale,
@@ -531,7 +531,7 @@ export class ObservatoryEngine {
         ],
         fov: Number(this.camera.fov.toFixed(2)),
         near: Number(this.camera.near.toFixed(4)),
-        far: Number(this.camera.far.toFixed(1)),
+        far: Number(this.camera.far.toFixed(1)), transitioning: this.cameraRig.isTransitioning(), transitionTargetId: this.cameraRig.getTransitionTargetId(), viewOffsetY: this.camera.view?.enabled ? this.camera.view.offsetY : 0, viewOffsetEnabled: this.camera.view?.enabled ?? false,
       },
       ...heroTelemetry,
       assets: this.assets.getAssetTelemetry(),
@@ -830,7 +830,7 @@ export class ObservatoryEngine {
       this.prevFrameMs = nowMs;
       return;
     }
-    if (!xrPresenting) {
+    this.renderFrame += 1; if (!xrPresenting) {
       this.post.applyPendingResize();
     }
     const rawDt = Math.max(0, (nowMs - this.prevFrameMs) / 1000);

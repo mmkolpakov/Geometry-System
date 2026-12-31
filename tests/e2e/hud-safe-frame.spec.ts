@@ -32,25 +32,39 @@ async function readHero(page: Page): Promise<HeroTelemetry> {
   });
 }
 
-async function readHud(page: Page) {
-  return page.evaluate(() => {
-    const selectors = [
-      '[data-hud-role="topbar"]',
-      '[data-hud-role="footer"]',
-      '[data-hud-role="transport-dock"]',
-      '[data-hud-role="inspector"]',
-    ];
-    const rects = selectors.flatMap((selector) => {
-      const el = document.querySelector<HTMLElement>(selector);
-      if (!el) return [];
-      const rect = el.getBoundingClientRect();
-      return [{ selector, top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, height: rect.height }];
-    });
-    const topbar = rects.find((rect) => rect.selector.includes("topbar"));
-    const footer = rects.find((rect) => rect.selector.includes("footer"));
-    if (!topbar || !footer) throw new Error("Missing real topbar/footer HUD rectangles");
-    return { height: window.innerHeight, topBarBottom: topbar.bottom, bottomHudHeight: footer.height, rects };
-  });
+async function waitForStableFrame(page: Page, act: string, frameAtAct: number) {
+  return page.evaluate(async ({ expectedAct, initialFrame }) => {
+    const snapshot = () => ((window as Window & { __EPHEMERIS_OBS__?: () => any }).__EPHEMERIS_OBS__?.() as any) ?? null;
+    const hud = () => {
+      const selectors = ["topbar", "footer", "transport-dock", "inspector"];
+      const rects = selectors.flatMap((role) => {
+        const rect = document.querySelector<HTMLElement>(`[data-hud-role="${role}"]`)?.getBoundingClientRect();
+        return rect ? [{ selector: `[data-hud-role="${role}"]`, top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, height: rect.height }] : [];
+      });
+      const topbar = rects.find((rect) => rect.selector.includes("topbar"));
+      const footer = rects.find((rect) => rect.selector.includes("footer"));
+      return topbar && footer ? { height: innerHeight, topBarBottom: topbar.bottom, bottomHudHeight: footer.height, rects } : null;
+    };
+    const stable = (first: any, second: any, firstHud: any, secondHud: any) =>
+      second?.act === expectedAct && second.renderFrame > first.renderFrame && second.camera?.transitioning === false &&
+      Number.isFinite(first.heroScreen?.y) && Number.isFinite(second.heroScreen?.y) &&
+      Math.abs(first.heroScreen.y - second.heroScreen.y) < 0.01 &&
+      (expectedAct === "red-coast" || JSON.stringify(first.camera?.position) === JSON.stringify(second.camera?.position)) &&
+      (expectedAct === "red-coast" || JSON.stringify(first.camera?.target) === JSON.stringify(second.camera?.target)) &&
+      JSON.stringify(firstHud?.rects) === JSON.stringify(secondHud?.rects);
+    const deadline = performance.now() + 30_000;
+    while (performance.now() < deadline) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const first = snapshot();
+      const firstHud = hud();
+      if (!first || !firstHud || first.act !== expectedAct || first.renderFrame <= initialFrame || first.camera?.transitioning) continue;
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const second = snapshot();
+      const secondHud = hud();
+      if (stable(first, second, firstHud, secondHud)) return { snapshot: second, hud: secondHud };
+    }
+    throw new Error(`Timed out waiting for stable frames for ${expectedAct}`);
+  }, { expectedAct: act, initialFrame: frameAtAct });
 }
 
 async function readOverlay(page: Page, testId: string) {
@@ -81,34 +95,16 @@ for (const viewport of VIEWPORTS) {
       await page.getByTestId(`act-${act}`).evaluate((element) => {
         (element as HTMLButtonElement).click();
       });
+      const frameAtAct = await page.evaluate(() => {
+        const snapshot = (
+          window as unknown as { __EPHEMERIS_OBS__?: () => { renderFrame?: number } }
+        ).__EPHEMERIS_OBS__?.();
+        return snapshot?.renderFrame ?? -1;
+      });
       await expect(page.getByTestId(`act-${act}`)).toHaveAttribute("aria-current", "step");
-      await expect
-        .poll(async () => (await readHero(page)).act, {
-          timeout: 30_000,
-          intervals: [100, 250, 500],
-        })
-        .toBe(act);
-      await expect
-        .poll(
-          async () => {
-            const hero = await readHero(page);
-            const hud = await readHud(page);
-            const inspector = await page.getByTestId("observatory-inspector").boundingBox();
-            if (hero.act !== act || !hero.heroScreen?.visible || !inspector) return false;
-            const visibleTop = hud.topBarBottom + 0.04 * hud.height;
-            const visibleBottom = hud.height - hud.bottomHudHeight - 0.04 * hud.height;
-            const safeCenter = (visibleTop + visibleBottom) / 2;
-            return (
-              Math.abs(hero.heroScreen.y - safeCenter) <= 0.03 * hud.height &&
-              hero.heroScreen.y <= inspector.y
-            );
-          },
-          { timeout: 30_000, intervals: [100, 250, 500] },
-        )
-        .toBe(true);
-
-      const hero = await readHero(page);
-      const hud = await readHud(page);
+      const stableFrame = await waitForStableFrame(page, act, frameAtAct);
+      const hero = stableFrame.snapshot as Awaited<ReturnType<typeof readHero>>;
+      const hud = stableFrame.hud!;
       const visibleTop = hud.topBarBottom + 0.04 * hud.height;
       const visibleBottom = hud.height - hud.bottomHudHeight - 0.04 * hud.height;
       const safeCenter = (visibleTop + visibleBottom) / 2;
