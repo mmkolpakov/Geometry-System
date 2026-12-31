@@ -1029,7 +1029,6 @@ export class ObservatoryEngine {
       this.stereoXR?.updateXR(dt, state);
     } else {
       this.stereoXR?.applyGyro(dt);
-      if (active) this.post.updateDynamicViewOffset(state, active);
     }
     const solarRenderController = state.act === "red-coast"
       ? this.sceneLoader.controllers.get("red-coast")
@@ -1041,6 +1040,7 @@ export class ObservatoryEngine {
     } | null;
     const trueScalePrepared = solarRender?.prepareTrueScaleRender?.(this.camera, this.cameraRig.controls.target) ?? 1;
     if (trueScalePrepared !== null) solarRender?.rebaseTrueScaleLabels?.(this.projection);
+    if (active && !xrPresenting) this.post.updateDynamicViewOffset(state, active);
     try {
       this.camera.getWorldPosition(this.tmpCamWorld);
       this.milkyWayDome.position.copy(this.tmpCamWorld);

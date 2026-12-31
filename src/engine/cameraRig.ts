@@ -671,6 +671,9 @@ export class ObservatoryCameraRig {
 
   nudgeOrbit(dThetaRad: number, dPhiRad = 0): void {
     this.transitioningCamera = false;
+    this.flyToTrackedId = null;
+    this.hasLastTrackedPos = false;
+    this.trackedLookOffset.set(0, 0, 0);
     this.applyActiveConstraints();
     this.tmpVec.copy(this.camera.position).sub(this.controls.target);
     this.tmpSpherical.setFromVector3(this.tmpVec);
