@@ -37,6 +37,7 @@ import {
 } from "./SolarOpticalScaling";
 import {
   buildPresetVisualMap,
+  MOON_RADII_KM,
   solarScalePoint,
   type PlanetVisualConfig,
   type TargetEntry,
@@ -345,7 +346,7 @@ export class PresetStarSystemRenderer {
         parentId: m.parentId,
         mesh,
         overviewRadius: m.visual.radius,
-        physicalRadius: m.visual.physicalRadius,
+        physicalRadius: (MOON_RADII_KM[m.id] ?? 1000) / ASTRO.AU_KM * this.preset.scaleLaw.physicalAuScale,
         physicalAu: m.visual.physicalAu,
       });
       this.targets.set(m.id, {

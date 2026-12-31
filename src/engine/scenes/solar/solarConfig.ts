@@ -131,7 +131,7 @@ export interface MoonVisualSpec {
   hazeColor?: [number, number, number];
 }
 
-const MOON_RADII_KM: Readonly<Record<string, number>> = {
+export const MOON_RADII_KM: Readonly<Record<string, number>> = {
   moon: 1737.4, phobos: 11.27, deimos: 6.2, io: 1821.6, europa: 1560.8,
   ganymede: 2634.1, callisto: 2410.3, enceladus: 252.1, rhea: 763.8,
   titan: 2574.7, iapetus: 734.5, titania: 788.4, oberon: 761.4,

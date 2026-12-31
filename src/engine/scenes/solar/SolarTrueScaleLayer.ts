@@ -59,7 +59,7 @@ export class SolarTrueScaleLayer {
     this.renderScale = scale;
     camera.position.set(0, 0, 0);
     target.sub(this.savedCameraPosition).multiplyScalar(scale);
-    camera.near = Math.max(1e-4, camera.near * scale);
+    camera.near = Math.max(Number.MIN_VALUE, camera.near * scale);
     camera.far = Math.max(camera.near * 4, camera.far * scale);
     root.updateMatrixWorld(true);
     camera.lookAt(target);

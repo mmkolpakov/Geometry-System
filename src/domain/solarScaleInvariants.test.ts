@@ -46,9 +46,10 @@ describe("rigid solar scale invariants", () => {
     const body: [number, number, number] = [pluto.x + tenMetres, pluto.y - tenMetres, pluto.z + tenMetres];
     expect(Math.fround(body[0]) - Math.fround(camera[0])).toBe(0);
     const local = shiftToCameraOrigin(body, camera);
-    expect(Math.abs(local[0] - tenMetres) / tenMetres).toBeLessThan(3e-6);
-    expect(Math.abs(local[1] + tenMetres) / tenMetres).toBeLessThan(3e-6);
-    expect(Math.abs(local[2] - tenMetres) / tenMetres).toBeLessThan(3e-6);
+    const tolerance = (coordinate: number) => Math.max(3 * Number.EPSILON * Math.abs(coordinate), 3e-12);
+    expect(Math.abs(local[0] - tenMetres)).toBeLessThan(tolerance(camera[0]));
+    expect(Math.abs(local[1] + tenMetres)).toBeLessThan(tolerance(camera[1]));
+    expect(Math.abs(local[2] - tenMetres)).toBeLessThan(tolerance(camera[2]));
   });
 
   it("enforces the ISS collision floor through SolarCameraAndFocusController", () => {

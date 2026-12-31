@@ -170,6 +170,21 @@ describe("rigid Solar System optical architecture", () => {
     layer.end(root, camera, target);
   });
 
+  it("keeps scaled near below a Deimos clearance at the 1.04R floor", () => {
+    const radius = 6.2 / ASTRO.AU_KM * 0.42;
+    const root = new THREE.Group();
+    const deimos = new THREE.Group();
+    deimos.position.x = radius * 1.04;
+    deimos.add(new THREE.Mesh(new THREE.SphereGeometry(radius), new THREE.MeshBasicMaterial()));
+    root.add(deimos);
+    const camera = new THREE.PerspectiveCamera(40, 1, radius * 0.02, 100);
+    const layer = new SolarTrueScaleLayer();
+    const scale = layer.begin(root, camera, new THREE.Vector3());
+    expect(scale).toBe(100_000);
+    expect(camera.near).toBeLessThan((radius * 0.04) * scale!);
+    layer.end(root, camera, new THREE.Vector3());
+  });
+
   it("keeps Orrery visual radii separate from physical radii", () => {
     expect(PLANET_VISUALS.earth.radius).toBeGreaterThan(0.01);
     expect(6371.0084 / ASTRO.AU_KM * 0.42).toBeLessThan(PLANET_VISUALS.earth.radius);
