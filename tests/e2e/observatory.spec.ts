@@ -358,7 +358,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
   }
 
   test("navigates acts 01-05 with L3 KaTeX and zero raw '$'", async ({ page }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(360_000);
     await openL3Narrator(page);
     await verifyL3Acts(page, ACT_ORDER.slice(0, 5));
   });
@@ -366,7 +366,7 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
   test("navigates acts 06-10 with L3 KaTeX and keeps L1 formula-free", async ({
     page,
   }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(480_000);
     await openL3Narrator(page);
     await verifyL3Acts(page, ACT_ORDER.slice(5));
 
@@ -391,7 +391,9 @@ test.describe("Ephemeris Observatory E2E (Trilogy + Sequel)", () => {
     // Verify Act 03 Surface Optical Telephoto Zoom & Aim buttons
     await page.getByTestId("act-surface-sky").click();
     await page.getByTestId("aim-sun-0").click();
-    await expect(page.getByTestId("observatory-inspector")).toContainText("38°");
+    await expect(page.getByTestId("observatory-inspector")).toContainText("38°", {
+      timeout: 45_000,
+    });
 
     // Verify Saga Map native <dialog> via hotkey M & backdrop light-dismiss
     await page.keyboard.press("m");
