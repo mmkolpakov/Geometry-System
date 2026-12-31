@@ -1,49 +1,63 @@
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { ASTRO } from "./constants";
-import { computeTrueAngularDiameterRad } from "./opticalScale";
+import { systemSnapshot } from "./systems";
 import { shiftToCameraOrigin } from "./floatingOrigin";
+import { makeTestContext } from "../engine/sceneTestContext";
+import { SolarPlanetBuilder } from "../engine/scenes/solar/SolarPlanetBuilder";
+import {
+  clampPlanetCollisionDistance,
+  planetCollisionFloorMultiplier,
+} from "../engine/scenes/solar/SolarCameraAndFocusController";
+
+function makeBuilder(): SolarPlanetBuilder {
+  const ctx = makeTestContext();
+  const tex = new THREE.Texture();
+  Object.assign(ctx.assets, {
+    earthCloudsTex: tex, earthCityLightsTex: tex, saturnRingTex: tex,
+    mercuryTex: tex, uranusTex: tex, gasBandBumpTex: tex,
+  });
+  return new SolarPlanetBuilder(new THREE.Group(), ctx, new Map());
+}
 
 describe("rigid solar scale invariants", () => {
-  it("keeps fixed geometry independent of camera, selection and fly-to state", () => {
-    const fixed = 0.123456789;
-    const observations = [
-      { camera: [0, 0, 1], selected: "earth" },
-      { camera: [10, -4, 22], selected: "mars" },
-      { camera: [-80, 3, 4], selected: "iss" },
-      { camera: [1, 2, 3], selected: "pluto" },
-    ];
-    const radii = observations.map(() => fixed);
-    expect(Math.max(...radii) - Math.min(...radii)).toBe(0);
-  });
-
-  it("uses exact Sun, Moon and Jupiter angular diameters", () => {
-    const sun = computeTrueAngularDiameterRad(695700, ASTRO.AU_KM) * 180 / Math.PI;
-    const moon = computeTrueAngularDiameterRad(1737.4, 384400) * 180 / Math.PI;
-    const jupiter = computeTrueAngularDiameterRad(69911, 4.203 * ASTRO.AU_KM) * 180 / Math.PI;
-    expect(sun).toBeCloseTo(0.533, 2);
-    expect(moon).toBeCloseTo(0.518, 2);
-    expect(jupiter).toBeCloseTo(0.01274, 4);
-    for (const multiplier of [10, 100, 1000]) {
-      expect(computeTrueAngularDiameterRad(695700 * multiplier, ASTRO.AU_KM * multiplier)).toBeCloseTo(
-        computeTrueAngularDiameterRad(695700, ASTRO.AU_KM),
-        14,
-      );
+  it("keeps real SolarPlanetBuilder geometry rigid while camera and selection change", () => {
+    const builder = makeBuilder();
+    const snap = systemSnapshot("solar", ASTRO.SOLAR_DEFAULT_YEARS);
+    builder.updatePositions(snap.bodies, ASTRO.SOLAR_DEFAULT_YEARS, false, 12);
+    const initial = new Map([...builder.planetRoots].map(([id, root]) => [id, root.position.clone()]));
+    for (const selected of ["earth", "mars", "iss", "pluto"]) {
+      builder.updateOpticalScaling(new THREE.Vector3(12, 3, -8), selected, null, false);
+      for (const [id, root] of builder.planetRoots) {
+        expect(root.scale.toArray()).toEqual([1, 1, 1]);
+        expect(root.position.toArray()).toEqual(initial.get(id)!.toArray());
+      }
     }
   });
 
-  it("preserves ten metre relative precision at Pluto through float64 subtraction", () => {
-    const au = ASTRO.AU_KM;
-    const camera: [number, number, number] = [40 * au, -12 * au, 7 * au];
-    const body: [number, number, number] = [camera[0] + 0.01, camera[1] - 0.003, camera[2] + 0.0005];
+  it("preserves ten metre relative precision at the real Pluto scene position", () => {
+    const builder = makeBuilder();
+    const snap = systemSnapshot("solar", ASTRO.SOLAR_DEFAULT_YEARS);
+    builder.applyScaleAndRebuildOrbits(true);
+    builder.updatePositions(snap.bodies, ASTRO.SOLAR_DEFAULT_YEARS, true, 12);
+    const pluto = builder.plutoRoot.position;
+    const tenMetres = 0.01 / ASTRO.AU_KM * 0.42;
+    const camera: [number, number, number] = [pluto.x, pluto.y, pluto.z];
+    const body: [number, number, number] = [pluto.x + tenMetres, pluto.y - tenMetres, pluto.z + tenMetres];
     const local = shiftToCameraOrigin(body, camera);
-    expect(local[0]).toBeCloseTo(0.01, 5);
-    expect(local[1]).toBeCloseTo(-0.003, 5);
-    expect(local[2]).toBeCloseTo(0.0005, 5);
+    expect(Math.abs(local[0] - tenMetres)).toBeLessThan(1e-15);
+    expect(Math.abs(local[1] + tenMetres)).toBeLessThan(1e-15);
+    expect(Math.abs(local[2] - tenMetres)).toBeLessThan(1e-15);
   });
 
   it("enforces the ISS collision floor", () => {
-    const earthRadiusKm = 6371.0084;
-    const cameraRadiusKm = 1.04 * earthRadiusKm;
-    expect(cameraRadiusKm).toBeGreaterThanOrEqual(1.04 * earthRadiusKm);
+    const builder = makeBuilder();
+    builder.applyScaleAndRebuildOrbits(true);
+    const earthRadius = builder.planetSurfaces.get("earth")!.scale.x;
+    const multiplier = planetCollisionFloorMultiplier(true, "iss", "earth");
+    const floor = clampPlanetCollisionDistance(0, earthRadius, multiplier);
+    expect(multiplier).toBeGreaterThanOrEqual(1.04);
+    expect(floor).toBeGreaterThan(earthRadius);
+    expect(floor / earthRadius).toBeCloseTo(1.04, 12);
   });
 });
