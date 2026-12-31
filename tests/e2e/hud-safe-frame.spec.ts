@@ -82,7 +82,30 @@ for (const viewport of VIEWPORTS) {
         (element as HTMLButtonElement).click();
       });
       await expect(page.getByTestId(`act-${act}`)).toHaveAttribute("aria-current", "step");
-      await expect.poll(async () => (await readHero(page)).act).toBe(act);
+      await expect
+        .poll(async () => (await readHero(page)).act, {
+          timeout: 30_000,
+          intervals: [100, 250, 500],
+        })
+        .toBe(act);
+      await expect
+        .poll(
+          async () => {
+            const hero = await readHero(page);
+            const hud = await readHud(page);
+            const inspector = await page.getByTestId("observatory-inspector").boundingBox();
+            if (hero.act !== act || !hero.heroScreen?.visible || !inspector) return false;
+            const visibleTop = hud.topBarBottom + 0.04 * hud.height;
+            const visibleBottom = hud.height - hud.bottomHudHeight - 0.04 * hud.height;
+            const safeCenter = (visibleTop + visibleBottom) / 2;
+            return (
+              Math.abs(hero.heroScreen.y - safeCenter) <= 0.03 * hud.height &&
+              hero.heroScreen.y <= inspector.y
+            );
+          },
+          { timeout: 30_000, intervals: [100, 250, 500] },
+        )
+        .toBe(true);
 
       const hero = await readHero(page);
       const hud = await readHud(page);
