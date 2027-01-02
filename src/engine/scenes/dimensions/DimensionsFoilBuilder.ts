@@ -1,3 +1,9 @@
+import {
+  createFoilInfallCurtainMaterial,
+  createFoilCrystalMaterial,
+  createFoilEscapeWakeMaterial,
+} from "../../shaders/dimensionsShaders";
+import { createShaderMaterial } from "../../shaders/factories";
 /**
  * Act 08 — Unified y=0 Dual-Vector Foil 2D Collapse Builder,
  * Canonical Act-01 Solar System Projection Spec, Van Gogh Swirl / Infall Veil Shaders,
@@ -5,7 +11,6 @@
  */
 
 import * as THREE from "three";
-import { GLSL_HASH21_VNOISE } from "../../shaders/common";
 import {
   createRadialPsfPointsMaterial,
   createRegisteredShaderMaterial,
@@ -117,7 +122,6 @@ function buildCanonicalFlattenSolarSpec(
       phase: canonicalPhases[body.id] ?? 0,
     };
   });
-  // Pluto & Museum of Earth (39.48 AU canonical semi-major axis & overviewRadius from solar-j2000 SSOT)
   const plutoPreset = SOLAR_SYSTEM_PRESET.planets.find((p) => p.id === "pluto");
   const plutoOverviewR = plutoPreset?.visual.overviewRadius ?? 0.032;
   out.push({
@@ -146,7 +150,6 @@ export class DimensionsFoilBuilder {
     const { assets } = ctx;
     const host = this.host;
 
-    // Unified y=0 Dual-Vector Foil 2D Collapse group
     host.flatSunMesh = new THREE.Mesh(
       new THREE.SphereGeometry(FLATTEN_SUN_RADIUS, 36, 24),
       ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K),
@@ -154,7 +157,6 @@ export class DimensionsFoilBuilder {
     const flatSunLight = new THREE.PointLight("#fff2d6", 3.6, 24, 0.25);
     host.flatten2DGroup.add(host.flatSunMesh, flatSunLight);
 
-    // Subtle Main Asteroid Belt matching Act 01 (2.2..3.2 AU mapped through shared solarScaleRadius)
     const beltCount = ctx.isSoftwareRenderer ? 180 : 420;
     const beltPos = new Float32Array(beltCount * 3);
     for (let i = 0; i < beltCount; i++) {
@@ -181,7 +183,6 @@ export class DimensionsFoilBuilder {
     );
     host.flatten2DGroup.add(host.beltPts);
 
-    // Full canonical Solar System reused directly from Act 01 SSOT (zero duplicated planet tables, zero 2D overlaps)
     const spec = buildCanonicalFlattenSolarSpec(inclinationsDeg, canonicalPhases);
     for (let i = 0; i < spec.length; i++) {
       const s = spec[i];
@@ -190,7 +191,7 @@ export class DimensionsFoilBuilder {
         : s.useUranusTex
           ? assets.uranusTex
           : assets.mercuryTex;
-      const mat = new THREE.ShaderMaterial({
+      const mat = createShaderMaterial({
         vertexShader: UNFOLD_2D_VERTEX,
         fragmentShader: UNFOLD_2D_FRAGMENT,
         uniforms: {
@@ -264,7 +265,6 @@ export class DimensionsFoilBuilder {
       let museumHalo: THREE.Mesh | null = null;
       let vault: THREE.Group | null = null;
       if (s.isPluto) {
-        // Mount canonical Museum of Earth / Tomb of Humanity memorial vault on Pluto
         museumHalo = new THREE.Mesh(
           new THREE.RingGeometry(1.45, 1.72, 32),
           new THREE.MeshBasicMaterial({
@@ -357,7 +357,7 @@ export class DimensionsFoilBuilder {
       });
     }
 
-    host.flattenPlaneMat = new THREE.ShaderMaterial({
+    host.flattenPlaneMat = createShaderMaterial({
       vertexShader: DUAL_VECTOR_FOIL_VERTEX,
       fragmentShader: DUAL_VECTOR_FOIL_FRAGMENT,
       uniforms: {
@@ -378,65 +378,7 @@ export class DimensionsFoilBuilder {
     host.flattenPlane.renderOrder = 2;
     host.flatten2DGroup.add(host.flattenPlane);
 
-    // Vertical 3D -> 2D matter/plasma infall veil draining smoothly into the expanding Dual-Vector Foil horizon (seam-free domain-warped noise, zero diagonal sine checkerboard!)
-    host.infallCurtainMat = new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        varying vec3 vWorldPos;
-        varying vec3 vWorldNorm;
-        void main() {
-          vUv = uv;
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vWorldPos = wp.xyz;
-          vWorldNorm = normalize(mat3(modelMatrix) * normal);
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform float uTime;
-        uniform float uOpacity;
-        varying vec2 vUv;
-        varying vec3 vWorldPos;
-        varying vec3 vWorldNorm;
-
-        ${GLSL_HASH21_VNOISE}
-
-        float veilFbm(vec2 p) {
-          float v = 0.0;
-          float a = 0.5;
-          for (int i = 0; i < 4; i++) {
-            v += a * vnoise(p);
-            p = p * 2.07 + vec2(11.3, 7.1);
-            a *= 0.5;
-          }
-          return v;
-        }
-
-        void main() {
-          float y = clamp(vUv.y, 0.0, 1.0);
-          float ang = vUv.x * 6.2831853;
-          // Periodic cylindrical embedding (cos/sin) so there is zero seam and zero diagonal checkerboard interference
-          vec2 ringCoord = vec2(cos(ang), sin(ang)) * 2.6;
-          float warp = veilFbm(ringCoord * 1.4 + vec2(0.0, y * 1.8 + uTime * 0.45));
-          float wisps = veilFbm(ringCoord * 2.4 + vec2(warp * 1.6, y * 2.6 + uTime * 0.85));
-          float fineMist = smoothstep(0.32, 0.82, wisps);
-
-          // Grazing-angle Fresnel softens the cylinder silhouette instead of showing hard vertical walls
-          vec3 V = normalize(cameraPosition - vWorldPos);
-          float ndv = abs(dot(normalize(vWorldNorm), V));
-          float softEdge = smoothstep(0.04, 0.52, ndv);
-
-          // Bright white-gold dimensional collapse seam right at y = 0, softly dissolving upward into sapphire mist
-          float baseSeam = exp(-y * 8.5);
-          float midGlow = exp(-y * 3.1) * (0.35 + 0.65 * fineMist);
-          float topFade = 1.0 - smoothstep(0.35, 0.96, y);
-
-          vec3 col = mix(vec3(0.26, 0.68, 1.12), vec3(1.55, 1.24, 0.72), clamp(baseSeam * 0.88 + warp * 0.18, 0.0, 1.0));
-          float alpha = clamp((baseSeam * 0.52 + midGlow * 0.28) * topFade * (0.45 + 0.55 * softEdge) * uOpacity, 0.0, 0.68);
-          if (alpha < 0.004) discard;
-          gl_FragColor = vec4(col, alpha);
-        }
-      `,
+    host.infallCurtainMat = createFoilInfallCurtainMaterial({
       uniforms: {
         uTime: ctx.uGlobalTime,
         uOpacity: { value: 0 },
@@ -453,34 +395,9 @@ export class DimensionsFoilBuilder {
     host.infallCurtain.renderOrder = 3;
     host.flatten2DGroup.add(host.infallCurtain);
 
-    // Iridescent zero-thickness crystalline Dual-Vector Foil slip + swirling infall vortex halo
     host.foilCard = new THREE.Mesh(
       new THREE.PlaneGeometry(0.46, 0.28),
-      new THREE.ShaderMaterial({
-        vertexShader: DUAL_VECTOR_FOIL_VERTEX,
-        fragmentShader: /* glsl */ `
-        varying vec2 vUv;
-        uniform float uTime;
-        void main() {
-          vec2 p = vUv - 0.5;
-          vec2 d = (abs(p) - 0.28) * vec2(1.62, 1.0);
-          float edge = max(d.x, d.y);
-          float aa = max(fwidth(edge), 0.003);
-          float face = 1.0 - smoothstep(-aa, aa, edge);
-          float rim = 1.0 - smoothstep(0.0, 2.2 * aa, abs(edge));
-          float aura = exp(-max(0.0, edge) * 14.0) * (1.0 - face);
-          // Thin-film prismatic crystal iridescence + delicate zero-thickness lattice refraction
-          float phase = 11.0 * p.x + 7.5 * p.y - uTime * 2.1 + 1.8 * sin(length(p) * 22.0 - uTime * 2.6);
-          vec3 prism = 0.55 + 0.45 * cos(phase + vec3(0.0, 2.094, 4.188));
-          float lattice = 0.5 + 0.5 * sin(p.x * 58.0 + uTime * 1.2) * cos(p.y * 58.0 - uTime * 0.9);
-          vec3 crystalFace = mix(vec3(0.84, 0.94, 1.04), prism * vec3(1.18, 1.06, 1.25), 0.54)
-            + vec3(0.42, 0.88, 1.32) * lattice * 0.22;
-          vec3 edgeFlare = mix(vec3(0.55, 0.95, 1.45), vec3(1.45, 0.92, 0.52), prism.r);
-          vec3 color = crystalFace * face + edgeFlare * (rim * 1.45 + aura * 0.85);
-          float alpha = clamp(0.84 * face + 0.92 * rim + 0.56 * aura, 0.0, 0.96);
-          if (alpha < 0.01) discard;
-          gl_FragColor = vec4(color, alpha);
-        }`,
+      createFoilCrystalMaterial({
         uniforms: { uTime: ctx.uGlobalTime },
         side: THREE.DoubleSide,
         transparent: true,
@@ -503,7 +420,6 @@ export class DimensionsFoilBuilder {
     host.foilCard.renderOrder = 4;
     host.flatten2DGroup.add(host.foilCard);
 
-    // Singer's incoming ballistic trajectory arc arriving from outer deep space toward the Dual-Vector Foil
     const singerCurvePts: THREE.Vector3[] = [];
     const singerCtrl = new THREE.Vector3(8.7, 1.55, -1.35);
     const singerEnd = new THREE.Vector3(FOIL_ORIGIN_X, 0.18, 0);
@@ -533,9 +449,7 @@ export class DimensionsFoilBuilder {
     });
     host.singerTrailLine = new THREE.Line(singerGeo, host.singerTrailMat);
     host.flatten2DGroup.add(host.singerTrailLine);
-    // Frame the outgoing ship as well as the Sun; wave distances stay in system units.
 
-    // Hard-sci-fi Halo curvature-drive ship escaping at v = c
     const {
       ship: haloCraft,
       coilMaterials,
@@ -545,42 +459,9 @@ export class DimensionsFoilBuilder {
     host.haloCoils = coilMaterials;
     host.haloPlumeMat = plumeMaterial;
     host.haloEscapeShip.add(haloCraft);
-    // Relativistic Death-Line reduced-c curvature wake trailing aft (-X) behind Halo as it escapes the 2D Foil
     const escapeWakeGeo = new THREE.CylinderGeometry(0.155, 0.018, 1.12, 20, 1, true);
     escapeWakeGeo.rotateZ(Math.PI / 2);
-    const haloWakeMat = new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        void main() {
-          vUv = uv;
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          vNormal = normalize(normalMatrix * normal);
-          vViewDir = normalize(-mv.xyz);
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform float uTime;
-        varying vec2 vUv;
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        void main() {
-          float axial = vUv.y;
-          float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
-          float rim = pow(1.0 - ndv, 2.2);
-          float ripple = 0.65 + 0.35 * sin(axial * 28.0 - uTime * 9.0);
-          // Dark reduced-c curvature core framed by razor-thin cyan-violet Cherenkov boundary
-          vec3 coreDark = vec3(0.015, 0.025, 0.06);
-          vec3 cherenkov = mix(vec3(0.32, 0.84, 1.35), vec3(0.68, 0.42, 1.25), axial) * ripple;
-          vec3 col = mix(coreDark, cherenkov, clamp(rim * 1.45, 0.0, 1.0));
-          float fade = smoothstep(0.0, 0.14, axial) * (1.0 - smoothstep(0.55, 1.0, axial));
-          float alpha = clamp((0.26 * (1.0 - rim) + 0.58 * rim) * fade, 0.0, 0.72);
-          if (alpha < 0.01) discard;
-          gl_FragColor = vec4(col, alpha);
-        }
-      `,
+    const haloWakeMat = createFoilEscapeWakeMaterial({
       uniforms: { uTime: ctx.uGlobalTime },
       transparent: true,
       depthWrite: false,

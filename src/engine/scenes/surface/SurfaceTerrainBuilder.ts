@@ -1,3 +1,7 @@
+import {
+  createSurfaceDustShaftMaterial,
+  createSurfaceDustMoteMaterial,
+} from "../../shaders/surfaceShaders";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { hashIndex } from "../../../domain/random";
@@ -5,8 +9,6 @@ import { GLSL_SAFE_MATH, GLSL_NOISE_3D } from "../../shaders/common";
 import type { EngineContext } from "../../types";
 import type { SurfaceSkyScene } from "../SurfaceSkyScene";
 
-// Canonical Twin 5-Gate Ceremonial Colonnade (5 left x < 0 + 5 right x > 0 = 10 Foucault Pendulum Gates)
-// symmetrically lining the flattened sanctuary plaza (world z = -20.0, local gz = +5.5 from pyrZ = -25.5).
 const PENDULUM_APPROACH: readonly (readonly [number, number, number])[] = [
   [-11.6, 5.5, 1.0],
   [-15.0, 5.5, 1.0],
@@ -38,14 +40,12 @@ function terrainHeightAt(x: number, z: number): number {
   const ridgeCrease =
     (1 - Math.abs(Math.sin(x * 0.09 + Math.cos(z * 0.07) * 1.4))) * 2.1;
   const bowl = Math.max(0, dist - 14) * 0.055;
-  // Keep the ceremonial colonnade & pyramid horizon open while sculpting sweeping wind-carved foreground dunes
   const zInCorridor =
     THREE.MathUtils.smoothstep(z, -78.0, -30.0) *
     (1 - THREE.MathUtils.smoothstep(z, -4.0, 6.0));
   const xInCorridor = 1 - THREE.MathUtils.smoothstep(Math.abs(x), 26.0, 58.0);
   const corridorPlain = zInCorridor * xInCorridor;
 
-  // Sculptural wind-swept S-curved desert dunes across foreground (z in [-15, +12]), smoothly flat at colonnade z = -20
   const fgDuneMask =
     THREE.MathUtils.smoothstep(z, -16.8, -11.2) *
     (1 - THREE.MathUtils.smoothstep(z, 9.5, 13.5)) *
@@ -85,7 +85,6 @@ function terrainHeightAt(x: number, z: number): number {
       }
     }
   }
-  // Narrow flattened sanctuary plaza strictly around the pyramid & straight colonnade (z in [-31, -17.5])
   const plazaBlend =
     (1 - THREE.MathUtils.smoothstep(Math.abs(x), 27.5, 31.0)) *
     (1 - THREE.MathUtils.smoothstep(Math.abs(z + 24.0), 6.0, 9.5));
@@ -117,7 +116,6 @@ export class SurfaceTerrainBuilder {
     for (let i = 0; i < posAttr.count; i++) {
       const gx = posAttr.getX(i);
       const gz = posAttr.getZ(i);
-      // Injective elliptical square-to-disk mapping prevents 21.5% corner collapse at r = 120
       const uSq = THREE.MathUtils.clamp(gx / 120, -1, 1);
       const vSq = THREE.MathUtils.clamp(gz / 120, -1, 1);
       const rDisk = 136;
@@ -132,7 +130,6 @@ export class SurfaceTerrainBuilder {
         posAttr.setX(i, x);
         posAttr.setZ(i, z);
       }
-      // Organic non-repeating planar UV with slight rotational skew eliminates visible tiled desert stripes
       const uvU = (x * 0.92 + z * 0.39) / 18.0;
       const uvV = (-x * 0.39 + z * 0.92) / 18.0;
       uvAttr.setXY(i, uvU, uvV);
@@ -170,46 +167,7 @@ export class SurfaceTerrainBuilder {
   }
   static buildGroundEffects(host: SurfaceSkyScene, ctx: EngineContext): void {
     const { assets } = ctx;
-    // Backlit golden desert crepuscular dust shafts (Mie forward-scattered & view-grazing faded)
-    host.dustShaftMat = new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        varying vec3 vWorldPos;
-        varying vec3 vWorldNormal;
-        void main() {
-          vUv = uv;
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vWorldPos = wp.xyz;
-          vWorldNormal = normalize(mat3(modelMatrix) * normal);
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform float uTime;
-        uniform vec3 uColor;
-        uniform vec3 uSunDir;
-        uniform float uStrength;
-        varying vec2 vUv;
-        varying vec3 vWorldPos;
-        varying vec3 vWorldNormal;
-        void main() {
-          float yFade = smoothstep(0.0, 0.18, vUv.y) * (1.0 - smoothstep(0.62, 1.0, vUv.y));
-          float dy = (vUv.y - 0.26) * 2.2;
-          float hor = exp(-(dy * dy)) * yFade;
-          float xFade = smoothstep(0.0, 0.22, vUv.x) * (1.0 - smoothstep(0.78, 1.0, vUv.x));
-          vec3 V = normalize(cameraPosition - vWorldPos);
-          vec3 S = normalize(uSunDir);
-          float grazingFade = smoothstep(0.08, 0.45, abs(dot(normalize(vWorldNormal), V)));
-          float cosTheta = clamp(dot(-V, S), -1.0, 1.0);
-          float g = 0.72;
-          float miePhase = (1.0 - g * g) / pow(max(0.12, 1.0 + g * g - 2.0 * g * cosTheta), 1.5);
-          float sunBoost = clamp(0.55 + 0.30 * miePhase, 0.55, 1.85);
-          float ray = 0.68 + 0.32 * sin(vUv.x * 16.0 - vUv.y * 5.0 + uTime * 0.22);
-          float wisp = 0.74 + 0.26 * sin(vUv.x * 7.5 + uTime * 0.14);
-          float alpha = hor * xFade * grazingFade * ray * wisp * uStrength * sunBoost;
-          gl_FragColor = vec4(uColor * (0.9 + 0.5 * ray), clamp(alpha, 0.0, 0.38));
-        }
-      `,
+    host.dustShaftMat = createSurfaceDustShaftMaterial({
       uniforms: {
         uTime: { value: 0 },
         uColor: { value: new THREE.Color("#ecd090") },
@@ -251,35 +209,7 @@ export class SurfaceTerrainBuilder {
     const dustGeo = new THREE.BufferGeometry();
     dustGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(dustCount * 3), 3));
     dustGeo.setAttribute("aSeed", new THREE.BufferAttribute(dustSeeds, 3));
-    host.dustMoteMat = new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `
-        attribute vec3 aSeed;
-        uniform float uTime;
-        varying float vAlpha;
-        void main() {
-          float drift = aSeed.y * 0.018;
-          float px = aSeed.x + sin(uTime * 0.13 + aSeed.z * 0.17) * drift;
-          float py = aSeed.y + mod(uTime * (0.10 + drift) + aSeed.x * 0.03, 2.4) - 1.2;
-          float pz = aSeed.z + cos(uTime * 0.11 + aSeed.x * 0.12) * 0.55;
-          vec4 mv = modelViewMatrix * vec4(px, py, pz, 1.0);
-          float distanceFade = smoothstep(1.5, 10.0, -mv.z) * (1.0 - smoothstep(45.0, 86.0, -mv.z));
-          vAlpha = distanceFade * (0.22 + 0.78 * smoothstep(0.0, 12.0, py));
-          gl_PointSize = clamp((1.3 + 2.2 * fract(aSeed.x * 4.7 + aSeed.z)) * (22.0 / max(2.0, -mv.z)), 1.0, 4.8);
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform vec3 uColor;
-        uniform float uStrength;
-        varying float vAlpha;
-        void main() {
-          vec2 p = gl_PointCoord - 0.5;
-          float r = dot(p, p);
-          if (r > 0.25) discard;
-          float soft = exp(-r * 28.0);
-          gl_FragColor = vec4(uColor * (0.72 + soft * 0.6), soft * vAlpha * uStrength);
-        }
-      `,
+    host.dustMoteMat = createSurfaceDustMoteMaterial({
       uniforms: {
         uTime: { value: 0 },
         uColor: { value: new THREE.Color("#f0bf72") },
@@ -331,7 +261,6 @@ export class SurfaceTerrainBuilder {
       const ang = v * Math.PI * 2;
       const rx = Math.cos(ang) * dist;
       const rz = Math.sin(ang) * dist;
-      // Keep ceremonial Pyramid vista, dunes & 10-gate colonnade corridors clear of loose boulders
       if (Math.abs(rx) < 29.0 && rz < 7.0 && rz > -34.0) continue;
       const gy = terrainHeightAt(rx, rz);
       const s = 0.45 + ((i * 19) % 11) * 0.14;
@@ -353,14 +282,12 @@ export class SurfaceTerrainBuilder {
   }
   static buildMonuments(host: SurfaceSkyScene, ctx: EngineContext): void {
     const { assets } = ctx;
-    // Monumental Unobstructed Central Sandstone Pyramid + Flanking Twin-Pillar Pendulum Colonnades
     const monumentGroup = new THREE.Group();
     const masonry = new THREE.Group();
     const pyrZ = -25.5;
     const baseGroundY = terrainHeightAt(0, pyrZ);
     monumentGroup.position.set(0, baseGroundY, pyrZ);
     monumentGroup.add(masonry);
-    // The legacy baked mesh includes ten fixed gates. Build masonry and rig together.
     const sandstoneMat = new THREE.MeshStandardMaterial({
       color: "#d9b98b",
       map: assets.terrainPBR.map,
@@ -415,7 +342,6 @@ export class SurfaceTerrainBuilder {
     const sandParts: THREE.BufferGeometry[] = [];
     const stoneParts: THREE.BufferGeometry[] = [];
     const ironParts: THREE.BufferGeometry[] = [];
-    // Persistent terrain features (horizon crags, Rehydration Basin steps, Dehydration Vaults)
     const envStoneParts: THREE.BufferGeometry[] = [];
     const envIronParts: THREE.BufferGeometry[] = [];
     const tmpObj = new THREE.Object3D();
@@ -438,7 +364,6 @@ export class SurfaceTerrainBuilder {
       dst.push(nonIdx);
     };
 
-    // Distant volcanic crags framing horizon perimeter (outside central pyramid vista)
     const spireSpecs: [number, number, number][] = [
       [-28, -42, 4.8],
       [30, -44, 5.2],
@@ -474,7 +399,6 @@ export class SurfaceTerrainBuilder {
       spireGeo.dispose();
     }
 
-    // 1. Monumental Smooth-Sloped Great Pyramid (36 continuous weathered sandstone ashlar courses + ceremonial portal)
     const pyrPlinth = new THREE.BoxGeometry(20.2, 0.34, 20.2);
     pushPart(stoneParts, pyrPlinth, 0, -0.22, 0);
     pyrPlinth.dispose();
@@ -490,7 +414,6 @@ export class SurfaceTerrainBuilder {
       const r1 = THREE.MathUtils.lerp(13.84, 0.15, (k + 1) / pyrTiers);
       const micro = 0.014 + 0.010 * (0.5 + 0.5 * Math.sin(k * 2.31));
       const tierGeo = new THREE.CylinderGeometry(r1 + micro * 0.55, r0 + micro, tierH * 0.94, 4, 1);
-      // Continuous weathered sandstone ashlar (zero zebra barcode stripes), with dark weathered basalt plinth course at k===0
       pushPart(
         k === 0 ? stoneParts : sandParts,
         tierGeo,
@@ -503,7 +426,6 @@ export class SurfaceTerrainBuilder {
       );
       tierGeo.dispose();
     }
-    // Weathered limestone/bronze pyramidion cap at apex
     const capGeo = new THREE.CylinderGeometry(0.03, 0.52, 0.44, 4, 1);
     pushPart(ironParts, capGeo, 0, pyrTotalH - 0.06, 0, 0, Math.PI / 4, 0);
     capGeo.dispose();
@@ -514,7 +436,6 @@ export class SurfaceTerrainBuilder {
     }
     monumentGroup.localToWorld(pyramid.getCenter(host.heroAnchor));
 
-    // Indented ceremonial sanctuary portal & stepped desert causeway facing the observer plaza (+Z)
     const portalPylonGeo = new THREE.CylinderGeometry(0.56, 0.82, 3.15, 4, 1);
     for (const side of [-1, 1] as const) {
       pushPart(sandParts, portalPylonGeo, side * 1.48, 1.42, 9.85, 0, Math.PI / 4, 0);
@@ -538,7 +459,6 @@ export class SurfaceTerrainBuilder {
     }
     causewayWall.dispose();
 
-    // Foreground Rehydration Basin seated cleanly on the left sanctuary terrace (visible above dune foreground)
     const basinX = -6.2;
     const basinZ = 15.6;
     const basinGroundY = terrainHeightAt(basinX, pyrZ + basinZ) - baseGroundY;
@@ -584,7 +504,6 @@ export class SurfaceTerrainBuilder {
     basinGroup.add(steam);
     monumentGroup.add(basinGroup);
 
-    // Low weathered basalt Dehydration Scroll Granary plinths with neatly stacked parchment rolls (no tall cross shapes)
     const rackGeo = new THREE.BoxGeometry(1.85, 0.46, 0.78);
     const scrollGeo = new THREE.CylinderGeometry(0.10, 0.10, 1.38, 10);
     for (const [rx, rz] of [[-10.4, basinZ + 0.8], [6.2, basinZ - 1.2]] as const) {
@@ -611,7 +530,6 @@ export class SurfaceTerrainBuilder {
     }
     torchGeo.dispose();
 
-    // Angular faceted desert basalt/sandstone rock crags grounded on outer dunes (zero smooth black spheres in front of portal)
     const boulderGeo = new THREE.DodecahedronGeometry(0.40, 0);
     const boulderMat = new THREE.MeshPhysicalMaterial({
       color: "#8b7358", roughness: 0.92, metalness: 0.02,
@@ -638,7 +556,6 @@ export class SurfaceTerrainBuilder {
     monumentGroup.add(host.syzygyBoulders);
     boulderGeo.dispose();
 
-    // Dehydration Scroll Storage Vaults recessed into distant outer flank ridges (well outside colonnade vista)
     const vaultBody = new THREE.BoxGeometry(5.2, 2.4, 3.8);
     const vaultSlit = new THREE.BoxGeometry(1.6, 1.2, 0.28);
     for (const vx of [-34.5, 34.5]) {
@@ -649,7 +566,6 @@ export class SurfaceTerrainBuilder {
     vaultBody.dispose();
     vaultSlit.dispose();
 
-    // 2. Ceremonial Flanking Colonnades (10 tapered beveled megalithic pylons with sand collars, capitals & bronze gimbal yokes)
     const sandCollarGeo = new THREE.CylinderGeometry(0.48, 0.72, 0.42, 4, 1);
     sandCollarGeo.rotateY(Math.PI / 4);
     const basePlinthGeo = new THREE.CylinderGeometry(0.44, 0.50, 0.32, 4, 1);
@@ -697,14 +613,12 @@ export class SurfaceTerrainBuilder {
       pushGatePart(stoneParts, plinthPadGeo, 0, -0.10, 0);
       for (const pxSign of [-1, 1] as const) {
         const px = pxSign * 0.98;
-        // Wind-drifted sand base collar + dark basalt step plinth + continuous tapered sandstone pylon + stone capital
         pushGatePart(sandParts, sandCollarGeo, px, 0.10, 0);
         pushGatePart(stoneParts, basePlinthGeo, px, 0.38, 0);
         pushGatePart(sandParts, shaftGeo, px, 2.26, 0);
         pushGatePart(stoneParts, fluteSpineGeo, px, 2.24, 0);
         pushGatePart(stoneParts, capitalFlareGeo, px, 4.18, 0);
         pushGatePart(sandParts, capitalAbacusGeo, px, 4.42, 0);
-        // Heavy cast-bronze gimbal bracket corbel & mechanical anchor sheaves
         pushGatePart(ironParts, corbelGeo, px - pxSign * 0.26, 4.15, 0);
         pushGatePart(ironParts, pulleyGeo, px - pxSign * 0.28, 1.65, 0.15);
         pushGatePart(ironParts, pulleyGeo, px - pxSign * 0.28, 1.65, -0.15);
@@ -722,7 +636,6 @@ export class SurfaceTerrainBuilder {
     }
     dustPuffMat.dispose();
 
-    // Batch the cables and bobs separately.
     host.pendulumWiresInstanced = new THREE.InstancedMesh(wireGeo, ironBronzeMat, host.pendulumGates.length * 2);
     host.pendulumWiresInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     host.pendulumWiresInstanced.frustumCulled = false;
@@ -730,7 +643,6 @@ export class SurfaceTerrainBuilder {
     host.pendulumBobsInstanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     host.pendulumBobsInstanced.castShadow = true;
     host.pendulumBobsInstanced.frustumCulled = false;
-    // Subtle cast-bronze wear patina per bob so the colonnade gates do not read as clones
     const bobWear = new THREE.Color();
     for (let i = 0; i < host.pendulumGates.length; i++) {
       const w = 0.86 + hashIndex(i, 71) * 0.26;

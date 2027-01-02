@@ -1,3 +1,4 @@
+import { createShaderMaterial } from "../shaders/factories";
 /**
  * Act 05 — Dark Forest, Broadcast Radiosphere & 18,657 Gaia DR3 Starfield.
  */
@@ -90,7 +91,6 @@ export class DarkForestScene implements ISceneController {
       );
     }
 
-    // 1936 Terrestrial TV/radio leakage outer shell (crisp FrontSide Fresnel silhouette, zero murky haze)
     this.radioSphereMesh = new THREE.Mesh(
       new THREE.SphereGeometry(1, 48, 32),
       createWaveShellMaterial("#70b8ff", 0.14, ctx.uGlobalTime),
@@ -123,7 +123,6 @@ export class DarkForestScene implements ISceneController {
       this.group.add(pulse);
     }
 
-    // 1971 Red Coast Observatory solar-amplified transmission shell (inner warm amber FrontSide silhouette)
     this.redCoastSphereMesh = new THREE.Mesh(
       new THREE.SphereGeometry(1, 40, 28),
       createWaveShellMaterial("#ffae4a", 0.14, ctx.uGlobalTime),
@@ -139,7 +138,6 @@ export class DarkForestScene implements ISceneController {
     this.redCoastEquatorRing.rotation.x = Math.PI / 2;
     this.group.add(this.redCoastSphereMesh, this.redCoastEquatorRing);
 
-    // Gaia DR4 (Dec 2, 2026) directional outer-shell beacon toward Gaia BH21 in Fornax (~650 ly; RA 42°, Dec −31°)
     const raRad = THREE.MathUtils.degToRad(42);
     const decRad = THREE.MathUtils.degToRad(-31);
     const rShell = 112;
@@ -203,7 +201,6 @@ export class DarkForestScene implements ISceneController {
     this.bh21BeaconGroup.visible = false;
     this.group.add(this.bh21BeaconGroup);
 
-    // Persistent Cosmic Memory: subtle warm-amber Return Echo around Proxima Centauri once Red Coast transmits
     this.proximaEchoMat = new THREE.MeshBasicMaterial({
       color: "#f2c672",
       transparent: true,
@@ -220,7 +217,6 @@ export class DarkForestScene implements ISceneController {
     this.proximaEchoRing.visible = false;
     this.group.add(this.proximaEchoRing);
 
-    // Book III DX3906 (Planet Blue / Cheng Xin's star at 286.5 ly) outer-shell directional beacon in clean upper-right quadrant
     const dxRa = THREE.MathUtils.degToRad(68);
     const dxDec = THREE.MathUtils.degToRad(26);
     const dxR = 108;
@@ -272,11 +268,10 @@ export class DarkForestScene implements ISceneController {
     this.dx3906BeaconGroup.visible = false;
     this.group.add(this.dx3906BeaconGroup);
 
-    // Post-spell shattered supernova remnant around destroyed 187J3X1 once radio sphere >= 2114
     this.spellRemnantGroup = new THREE.Group();
     const remShell = new THREE.Mesh(
       new THREE.SphereGeometry(1.18, 28, 20),
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: PHOTOID_DEBRIS_VERTEX,
         fragmentShader: PHOTOID_DEBRIS_FRAGMENT,
         uniforms: {
@@ -291,7 +286,7 @@ export class DarkForestScene implements ISceneController {
     );
     this.spellShockWaveRing = new THREE.Mesh(
       new THREE.RingGeometry(0.92, 1.65, 56),
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: SHOCK_RING_VERTEX,
         fragmentShader: SHOCK_RING_FRAGMENT,
         uniforms: {
@@ -320,7 +315,6 @@ export class DarkForestScene implements ISceneController {
     this.spellRemnantGroup.visible = false;
     this.group.add(this.spellRemnantGroup);
 
-    // Book II Luo Ji directed Spell 187J3X1 broadcast beam from Sol (0,0,0) -> 187J3X1
     const beamGeo = new THREE.BufferGeometry();
     this.spellBeamPosAttr = new THREE.BufferAttribute(new Float32Array(6), 3);
     this.spellBeamPosAttr.setUsage(THREE.DynamicDrawUsage);
@@ -610,8 +604,6 @@ export class DarkForestScene implements ISceneController {
       this.redCoastEquatorRing.scale.setScalar(redCoastRadius);
     }
 
-    // Relativistic causality & Book II chronology: Luo Ji broadcasts 187J3X1 (49.5 ly) in ~2015.
-    // Outbound wave arrives at 49.5 ly (~2064.5); minimum causal round-trip observation at Earth is >= 2114 (canon ~2194).
     const spellTarget = this.landmarkMarkers.get("187j3x1-ref");
     if (spellTarget && state.radioYear >= 2015) {
       const spellTravel = THREE.MathUtils.clamp((state.radioYear - 2015) / 49.5, 0.04, 1.0);
@@ -635,8 +627,6 @@ export class DarkForestScene implements ISceneController {
       this.spellPulseSprite.visible = false;
     }
 
-    // The returned remnant is causally observable only from the 2114 radio year onward.
-    // Stored Photoid memory alone must not make it appear in the 2026 scene.
     if (spellTarget && state.radioYear >= 2114) {
       spellTarget.visible = false;
       this.spellRemnantGroup.visible = true;

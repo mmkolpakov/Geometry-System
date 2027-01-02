@@ -1,3 +1,4 @@
+import { createShaderMaterial } from "../../shaders/factories";
 /**
  * Book II-III Crisis/Deterrence Era (Space Elevators, GW Transmitter Array, Staircase Probe,
  * Gravity & Blue Space) and Bunker Era (4 Shadow Bunker City clusters + soft volumetric umbra cones
@@ -133,7 +134,6 @@ function buildHaloRingFallback(
     spinner.add(spoke);
   }
 
-  // Stationary central zero-G shipyard hub & curvature containment rings
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(tubeR * 1.45, tubeR * 1.45, extent * 0.26, 20), darkMat);
   hub.rotation.x = Math.PI / 2;
   const accelRingA = new THREE.Mesh(new THREE.TorusGeometry(ringR * 0.30, tubeR * 0.14, 10, 32), coreMat);
@@ -284,7 +284,6 @@ export class SolarEraStructures {
       [0, 0, 0],
     );
     this.crisisGWArray.scale.setScalar(0.024);
-    // High-inclination polar standoff (r = 0.1606): strictly outside equatorial elevators & strictly inside Moon inner edge (0.1915)
     this.crisisGWArray.position.set(0.048, 0.148, -0.040);
     this.crisisGWArray.visible = false;
     this.earthInertialGroup.add(this.crisisGWArray);
@@ -364,7 +363,6 @@ export class SolarEraStructures {
       bias: "default",
     });
 
-    // Combined Earth-Jupiter Doomsday Fleet: Blender hero flagships + staggered 3D wedge echelon + real Droplet
     const dfGroup = new THREE.Group();
     const clampHeroMaterial = (root: THREE.Object3D): void => {
       root.traverse((obj) => {
@@ -384,7 +382,6 @@ export class SolarEraStructures {
       });
     };
 
-    // Keep the fleet absent until the real Blender hull is available.
     const placeholderGeo = new THREE.BufferGeometry();
     const hullMat = new THREE.MeshStandardMaterial({
       color: "#7f92aa",
@@ -405,7 +402,6 @@ export class SolarEraStructures {
     const dummy = new THREE.Object3D();
     const alloyColor = new THREE.Color();
     for (let i = 0; i < escortCount; i++) {
-      // Canonical 9x4 rectangular parade matrix matching Act 04 Doomsday Battle formation (parallel forward heading)
       const col = i % 9;
       const row = Math.floor(i / 9);
       const sx = (col - 4) * 0.145;
@@ -504,7 +500,7 @@ export class SolarEraStructures {
     });
 
     this.crisisDropletJupiterTex = assets.loadImageTexture("./textures/jupiter.webp");
-    const dropletMat = new THREE.ShaderMaterial({
+    const dropletMat = createShaderMaterial({
       vertexShader: DROPLET_MIRROR_VERTEX,
       fragmentShader: DROPLET_MIRROR_FRAGMENT,
       uniforms: {
@@ -587,7 +583,6 @@ export class SolarEraStructures {
 
     void assets.loadNormalizedGLB("./models/bunker_oneill.glb", extent).then((hero) => {
       if (!hero || !hasRenderableMesh(hero)) return;
-      // Warm Jupiter-albedo bounce readability & habitat-window glow inside gas-giant umbra
       const tint = new THREE.Color(accentHex);
       const hullLift = new THREE.Color("#9ab0c8");
       const hullEmissiveTint = tint.clone().lerp(hullLift, 0.45);
@@ -679,8 +674,6 @@ export class SolarEraStructures {
     this.bunkerBuilt = true;
     const { assets } = this.ctx;
 
-    // Book III Canon: Asia I, North America I, Europe I in Jupiter's anti-solar umbra cone (R = 0.245, tapered far R = 0.176).
-    // Radial distance <= 0.114 (+0.036 = 0.150 < 0.176) and pairwise center separation >= 0.175 (> 2.4x extent = 0.072).
     const jupSpecs: { pos: [number, number, number]; rot: [number, number, number]; accent: string }[] = [
       { pos: [0, 0.082, 0], rot: [0.06, 0.14, 0.04], accent: "#ffd98c" },
       { pos: [-0.098, -0.058, 0.04], rot: [-0.08, 0.22, 0.12], accent: "#8ce2ff" },
@@ -697,10 +690,8 @@ export class SolarEraStructures {
       );
     }
 
-    // Book III Canon: Thomas Wade's Halo City (toroidal ring city / curvature accelerator in Jupiter's outer shadow L2 zone)
     this.mountHaloCityHero(this.haloCityRoot, [0.36, 0.52, 0.14], BUNKER_EXTENTS["halo-city"], "#9ce4ff");
 
-    // Saturn, Uranus & Neptune Shadow Bunker Cities (proportional to host gas giants, strictly inside umbra cones)
     this.mountBunkerHero(
       this.bunkerSaturnRoot,
       [0, 0, 0],
@@ -731,12 +722,11 @@ export class SolarEraStructures {
       const farRadius = baseRadius * UMBRA_FAR_TAPER;
       const length = UMBRA_OVERVIEW_LENGTHS[id];
       const coneGeo = new THREE.CylinderGeometry(farRadius, baseRadius, length, 28, 1, true);
-      // Anchor cone base cleanly at planet terminator (z = 0) extending leeward to z = +length
       coneGeo.translate(0, length * 0.5, 0);
       coneGeo.rotateX(Math.PI / 2);
       const umbra = new THREE.Mesh(
         coneGeo,
-        new THREE.ShaderMaterial({
+        createShaderMaterial({
           vertexShader: UMBRA_CONE_VERTEX,
           fragmentShader: UMBRA_CONE_FRAGMENT,
           uniforms: {
@@ -757,7 +747,6 @@ export class SolarEraStructures {
       assets.envMap,
       "pluto-vault",
     );
-    // Anchor recessed flush into Tombaugh Regio mid-latitude crust using authoritative preset overview radius (0.032)
     this.plutoVaultGroup.position.copy(this.plutoVaultNormal).multiplyScalar(PLUTO_OVERVIEW_RADIUS * 0.965);
     this.plutoVaultGroup.quaternion.setFromUnitVectors(this.upAxis, this.plutoVaultNormal);
     this.plutoVaultGroup.scale.setScalar(0.042);
@@ -772,7 +761,6 @@ export class SolarEraStructures {
       for (const ch of vaultGroup.children) ch.visible = false;
       vaultGroup.add(hero);
     });
-    // Local planetary-albedo bounce fill lights mounted on bunkerGroup (siblings of bunker roots so city child counts stay exact)
     this.bunkerJupiterLight = new THREE.PointLight("#f0c890", 2.8, 0.95, 1.3);
     this.haloCityLight = new THREE.PointLight("#cde2f8", 2.8, 0.85, 1.3);
     this.bunkerSaturnLight = new THREE.PointLight("#ebd2a4", 2.1, 0.75, 1.35);
@@ -851,7 +839,6 @@ export class SolarEraStructures {
       if (hasElevators) {
         const earthSurf = planetSurfaces.get("earth");
         if (earthSurf) {
-          // Exact R_z(obliquity) * R_y(earthSpin) lock to equatorial anchor points
           this.crisisEarthElevators.group.rotation.y = earthSurf.rotation.y;
         }
         if (state.solarPlaying) {
@@ -912,7 +899,6 @@ export class SolarEraStructures {
     if (isCrisis && this.staircaseProbe && this.gravityBlueSpace) {
       const crisisDtYr = Math.max(-40, Math.min(180, solarYears - 208.5));
       const spAu = this.staircaseProbe.userData.baseAu as { x: number; y: number; z: number };
-      // Outbound Staircase cruise toward Alpha Centauri direction (visualized gently across book decades)
       const spScale = Math.max(0.45, 1 + crisisDtYr * 0.018);
       solarScalePoint(spAu.x * spScale, spAu.y * spScale, spAu.z * spScale, physical, this.staircaseProbe.position);
       this.staircaseProbe.scale.setScalar(physical ? 0.08 : 1.0);
@@ -932,7 +918,6 @@ export class SolarEraStructures {
           const jupKm = SOLAR_BODY_RADIUS_KM.get("jupiter");
           const jupR = getPlanetVisualRadius("jupiter", jupKm, PLANET_VISUALS.jupiter.radius, physical);
           this.tmpDir.copy(jupRoot.position).normalize();
-          // Keep fleet strictly sunward of Jupiter and clear of Callisto's orbit across 360 deg
           const outerMoon = getPlanetOuterClearance("jupiter", physical);
           const standoff = (physical ? outerMoon + jupR * 1.4 : outerMoon + 0.216) * jupOptScale;
           this.crisisDoomsdayFleet.position
@@ -1008,7 +993,6 @@ export class SolarEraStructures {
             const sp = city.userData.spinner as THREE.Object3D | undefined;
             if (state.solarPlaying && city.visible && sp) sp.rotation.z += dt * 0.35;
           }
-          // Position warm Jupiter-albedo bounce lights on the camera-facing 3/4 terminator side of the bunker cluster & Halo City
           const lightScale = effScale;
           const sideLen = Math.hypot(this.tmpDir.z, -this.tmpDir.x);
           const sx = sideLen > 1e-4 ? this.tmpDir.z / sideLen : 1;

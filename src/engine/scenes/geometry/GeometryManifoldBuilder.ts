@@ -233,7 +233,6 @@ export class GeometryManifoldBuilder {
   ): THREE.Vector3[] {
     const pts: THREE.Vector3[] = [];
     if (K > 0.008) {
-      // Exact great-circle SLERP in intrinsic spherical polar space -> continuous across K in (0, 1]
       const kEff = Math.min(1, K);
       const rClosed = THREE.MathUtils.lerp(2.05 / Math.PI, 1.42, kEff);
       const rCap = rClosed / kEff;
@@ -271,7 +270,6 @@ export class GeometryManifoldBuilder {
       return pts;
     }
 
-    // K <= 0: true intrinsic geodesic on hyperbolic paraboloid y = a(x^2 - z^2) via SOR relaxation
     const flatRadius = 2.05;
     const coeff = Math.max(0, -K) * SADDLE_CURVATURE_COEFF;
     const ax = pA.x * flatRadius;
@@ -359,7 +357,6 @@ export class GeometryManifoldBuilder {
     );
     this.host.circleLoopMesh.renderOrder = 2;
 
-    // Visible geodesic radius spoke from center to perimeter
     const spokePts: THREE.Vector3[] = [];
     const spokeSegs = 24;
     for (let i = 0; i <= spokeSegs; i++) {
@@ -412,7 +409,6 @@ export class GeometryManifoldBuilder {
     const midIdx = Math.floor(pencil.rays.length / 2);
 
     if (K > 0.008) {
-      // Exact spherical great circles on S^2 positioned cleanly on the front (+Z) hemisphere
       const kEff = Math.min(1, K);
       const rClosed = THREE.MathUtils.lerp(2.05 / Math.PI, 1.42, kEff);
       const rCap = rClosed / kEff;
@@ -473,7 +469,6 @@ export class GeometryManifoldBuilder {
         const rTube = isMid ? 0.012 : 0.0075;
         makeTube(rayPts, rTube, mat);
 
-        // Place exact great-circle intersection markers where rays cross the amber base geodesic
         if (K > 0.2 && (isMid || i === 1 || i === pencil.rays.length - 2)) {
           const nRay = new THREE.Vector3().crossVectors(pDir, tDir).normalize();
           const xVec = new THREE.Vector3().crossVectors(nBase, nRay);
@@ -497,7 +492,6 @@ export class GeometryManifoldBuilder {
       return;
     }
 
-    // K <= 0: Euclidean plane & hyperbolic saddle geodesic fan
     const sEff = THREE.MathUtils.clamp(scale, 0.45, 0.95);
     const offsetD = 0.24 * sEff;
     const span = 0.68 * Math.max(0.65, sEff);
@@ -612,8 +606,6 @@ export class GeometryManifoldBuilder {
           this.host.geodesicFillMesh = null;
         }
 
-        // Smoothly match exact spherical octant circumradius (acos(1/sqrt(3))/pi) at K=+1,
-        // classic Euclidean triangle at K=0, and generous true geodesic triangle on the saddle at K=-1.
         const rVert =
           (K >= 0
             ? THREE.MathUtils.lerp(0.60, SPHERICAL_OCTANT_R_NORM, THREE.MathUtils.clamp(K, 0, 1))
@@ -629,7 +621,6 @@ export class GeometryManifoldBuilder {
         const allEdgePts: THREE.Vector3[][] = [];
         const nTmp = new THREE.Vector3();
 
-        // Exact piecewise-linear path matches tube mesh 1:1 with parallel transport samples
         for (let e = 0; e < 3; e++) {
           const edgePts = this.host.buildContinuousEdgePoints(
             verts2D[e],
@@ -664,7 +655,6 @@ export class GeometryManifoldBuilder {
           }
         }
 
-        // Surface-conforming golden interior angle arcs at all 3 vertices (visualizes Σ vs 180°)
         this.host.measuredVertexAnglesDeg = [];
         const arcSegs = 20;
         const rIn = 0.145;
@@ -746,13 +736,11 @@ export class GeometryManifoldBuilder {
           this.host.interiorAngleMeshes.push(bandMesh, rimMesh);
         }
 
-        // Exact closing sample at vertex 0
         if (loopPts3D.length > 0) {
           loopPts3D.push({ ...loopPts3D[0] });
           loopNormals3D.push({ ...loopNormals3D[0] });
         }
 
-        // Curved surface-conforming translucent fill mesh (6 radial rings, reusable material)
         if (perimeterPts.length >= 3) {
           this.host.geodesicFillMat.color.setRGB(
             K >= 0 ? 0.24 : 0.14,
@@ -797,7 +785,6 @@ export class GeometryManifoldBuilder {
           this.host.geodesicGroup.add(this.host.geodesicFillMesh);
         }
 
-        // Exact discrete Levi-Civita parallel transport around the closed geodesic loop
         this.host.holonomyCycleTime = 1.4;
         if (this.host.holonomyArcMesh) {
           this.host.holonomyArcMesh.geometry.dispose();
@@ -820,13 +807,11 @@ export class GeometryManifoldBuilder {
           this.host.holonomySamples = samples.map((s) => {
             const normal = new THREE.Vector3(s.normal.x, s.normal.y, s.normal.z).normalize();
             const dir = new THREE.Vector3(s.dir.x, s.dir.y, s.dir.z).normalize();
-            // Project dir strictly onto tangent plane to eliminate numerical normal drift
             dir.addScaledVector(normal, -dir.dot(normal)).normalize();
             const pos = new THREE.Vector3(s.pos.x, s.pos.y, s.pos.z).addScaledVector(normal, ARROW_SURFACE_LIFT);
             orientArrowInTangentFrame(tmpObj, dir, normal);
             return { pos, normal, dir, quat: tmpObj.quaternion.clone() };
           });
-          // Enforce hemisphere continuity for wobble-free quaternion SLERP
           for (let i = 1; i < this.host.holonomySamples.length; i++) {
             const pq = this.host.holonomySamples[i - 1].quat;
             const cq = this.host.holonomySamples[i].quat;
@@ -838,7 +823,6 @@ export class GeometryManifoldBuilder {
           this.host.holonomyGroup.position.copy(first.pos);
           this.host.holonomyRefArrow.group.position.set(0, 0, 0);
           this.host.holonomyRefArrow.group.quaternion.copy(first.quat);
-          // Co-locate returned vector strictly at Vertex 0 with pure outward normal lift (zero lateral detachment)
           this.host.holonomyRotArrow.group.position.copy(first.normal).multiplyScalar(0.008);
           this.host.holonomyRotArrow.group.quaternion.copy(last.quat);
           this.host.holonomyPivotPin.position.copy(first.normal).multiplyScalar(0.014);
@@ -854,10 +838,8 @@ export class GeometryManifoldBuilder {
             this.host.lastHolonomySyncMs = nowMs;
             useObservatoryStore.setState({ measuredHolonomyDeg: this.host.measuredHolonomyDeg });
           }
-          // Avoid K = 0 coincident cyan/coral Z-fighting when angle defect vanishes
           this.host.holonomyRotArrow.group.visible = Math.abs(this.host.measuredHolonomyDeg) >= 0.8;
 
-          // Map 6 stepped tangent arrows at 1/3 & 2/3 of each geodesic edge cleanly above tubes & surface
           const nTotal = this.host.holonomySamples.length - 1;
           for (let b = 0; b < this.host.holonomyBreadcrumbs.length; b++) {
             const bc = this.host.holonomyBreadcrumbs[b];

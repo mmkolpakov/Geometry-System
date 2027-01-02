@@ -237,7 +237,6 @@ export class SolarCameraAndFocusController {
     const isCanonical = this.host.isCanonicalSolar();
     this.lastCameraLimitBody = selectedSolarBody;
     this.lastCameraLimitCanonical = isCanonical;
-    // Keep overview minDistance=0.035 for LEO craft (flyDist 0.058–0.062), while raising it above the selected planet's crust.
     const planetRadius = isCanonical ? PLANET_VISUALS[selectedSolarBody]?.radius : undefined;
     const physicalSurfaceRadius = isCanonical
       ? this.host.planets.planetSurfaces.get(selectedSolarBody)?.scale.x ??
@@ -384,7 +383,6 @@ export class SolarCameraAndFocusController {
       : 0;
     const fov = this.host.camera.fov ?? 38;
     if (bodyId === "space-elevator" && ctx.trackSubject) {
-      // Pull back ~20% on desktop (and compensate horizontal FOV on portrait) so all 3 equatorial counterweights fit cleanly
       const dist = computePortraitCompensatedDistance(
         baseDist * 1.2,
         halfSpan,
@@ -418,7 +416,6 @@ export class SolarCameraAndFocusController {
   onFlyToSelected(state: ObservatoryState, ctx: EngineContext): void {
     this.host.syncActiveStarSystem(state);
     const isCanonical = this.host.isCanonicalSolar();
-    // Fly requests arrive before update. A milestone also moves Earth and all its orbitals.
     if (isCanonical && state.solarYearsRev !== this.host.getLastSolarYearsRev()) {
       this.host.setFlyAfterScrub(true);
       return;
@@ -465,7 +462,6 @@ export class SolarCameraAndFocusController {
     const sunR = state.solarPhysicalScale
       ? SOLAR_SYSTEM_PRESET.scaleLaw.starPhysicalRadius
       : PLANET_VISUALS.sun.radius;
-    // Guard: never fly camera inside the opaque Sun sphere if an async era target hasn't hydrated yet
     if (state.selectedSolarBody !== "sun" && this.tmpPos.length() < sunR * 1.15) {
       const fallbackId = state.solarEra === "bunker-era" ? "jupiter" : "earth";
       const fallback = this.host.targets.get(fallbackId);

@@ -1,3 +1,4 @@
+import { createShaderMaterial } from "../../shaders/factories";
 import * as THREE from "three";
 import { ASTRO } from "../../../domain/constants";
 import { MAJOR_MOONS, PLANET_VISUALS, type MoonVisualSpec } from "./solarConfig";
@@ -49,7 +50,7 @@ export function buildMoons(builder: SolarBuilderContext): void {
                   : new THREE.Color(0.50, 0.46, 0.44);
       const shineStrength =
         ms.parentId === "earth" ? 0.32 : ms.parentId === "jupiter" || ms.parentId === "saturn" ? 0.24 : 0.14;
-      const moonMat = new THREE.ShaderMaterial({
+      const moonMat = createShaderMaterial({
         vertexShader: MOON_SURFACE_VERTEX,
         fragmentShader: MOON_SURFACE_FRAGMENT,
         uniforms: {
@@ -144,7 +145,6 @@ export function writeMoonOrbitLoop(builder: SolarBuilderContext,
     };
 
     if (ms.id === "moon") {
-      // Sample exact ELP2000/VSOP87 lunar ephemeris over one sidereal month so Moon never drifts off its drawn orbit
       const periodYr = 27.32166 / ASTRO.JULIAN_YEAR_DAYS;
       for (let i = 0; i <= segs; i++) {
         const v = earthMoonPositionAu(epochYr + (i / segs) * periodYr);
@@ -169,7 +169,6 @@ export function writeMoonOrbitLoop(builder: SolarBuilderContext,
       }
     }
 
-    // Guarantee exact closed-loop vertex closure so nodal precession never leaves a visible orbit seam/stub
     put(segs, out[base], out[base + 1], out[base + 2]);
   }
 

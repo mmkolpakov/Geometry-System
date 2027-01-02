@@ -1,3 +1,5 @@
+import { TRIPLE_SUNS_GHOST_ECHO_FRAGMENT } from "../shaders/actEffectsShaders";
+import { createShaderMaterial } from "../shaders/factories";
 /**
  * Act 02 — Three Suns Barycentric 3D N-Body Chaos & Potential Well.
  */
@@ -30,24 +32,7 @@ import {
 } from "../shaders";
 import { GLSL_SAFE_MATH } from "../shaders/common";
 
-const GHOST_ECHO_FRAGMENT = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  varying vec3 vWorldPos;
-  varying vec3 vWorldNormal;
-
-  ${GLSL_SAFE_MATH}
-
-  void main() {
-    vec3 N = safeNormalize(vWorldNormal, vec3(0.0, 1.0, 0.0));
-    vec3 V = safeNormalize(cameraPosition - vWorldPos, vec3(0.0, 0.0, 1.0));
-    float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
-    float rim = safePow(1.0 - ndv, 2.2);
-    float alpha = (0.12 + 0.88 * rim) * uOpacity;
-    if (alpha < 0.004) discard;
-    gl_FragColor = vec4(uColor * (0.85 + 0.65 * rim), alpha);
-  }
-`;
+const GHOST_ECHO_FRAGMENT = TRIPLE_SUNS_GHOST_ECHO_FRAGMENT.replace("__GLSL_SAFE_MATH__", GLSL_SAFE_MATH);
 import {
   getActCameraPreset,
   getActEnvironmentBase,
@@ -228,7 +213,6 @@ export class TripleSunsScene implements ISceneController {
       geo.setAttribute("position", posAttr);
       geo.setAttribute("color", colAttr);
       geo.setDrawRange(0, 0);
-      // White base material color so per-vertex trail fade colors are never squared!
       const line = new THREE.Line(
         geo,
         new THREE.LineBasicMaterial({
@@ -309,7 +293,7 @@ export class TripleSunsScene implements ISceneController {
     ];
     this.potentialMesh = new THREE.Mesh(
       potGeo,
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: POTENTIAL_WELL_VERTEX,
         fragmentShader: POTENTIAL_WELL_FRAGMENT,
         uniforms: {
@@ -328,7 +312,7 @@ export class TripleSunsScene implements ISceneController {
     potWireGeo.rotateX(-Math.PI / 2);
     const potWireMesh = new THREE.Mesh(
       potWireGeo,
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: POTENTIAL_WELL_VERTEX,
         fragmentShader: POTENTIAL_WELL_FRAGMENT,
         uniforms: {
@@ -637,7 +621,6 @@ export class TripleSunsScene implements ISceneController {
           ptLight.intensity = THREE.MathUtils.clamp(0.8 + Math.sqrt(Math.max(0.01, b.luminosity)) * 2.2, 0.7, 5.5);
         }
       } else if (this.planetAtmoMat) {
-        // Feed all 3 suns independently into Trisolaris multi-star atmospheric scattering shader
         const sPos = this.planetAtmoMat.uniforms.uSunPos.value as THREE.Vector3[];
         const sCol = this.planetAtmoMat.uniforms.uSunColors.value as THREE.Color[];
         const sPow = this.planetAtmoMat.uniforms.uSunPower.value as number[];

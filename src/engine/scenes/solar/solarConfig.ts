@@ -46,8 +46,6 @@ export function getPlanetVisualRadius(
   physical: boolean,
 ): number {
   if (!physical) return overviewRadius;
-  // Positions use physicalAuScale scene units per AU, so physical radii use
-  // the same conversion and preserve the exact Euclidean angular diameter.
   const physicalRadiusKm = bodyId === "sun" ? 695700 : (radiusKm ?? 6371);
   return physicalRadiusKm / ASTRO.AU_KM * SOLAR_SYSTEM_PRESET.scaleLaw.physicalAuScale;
 }

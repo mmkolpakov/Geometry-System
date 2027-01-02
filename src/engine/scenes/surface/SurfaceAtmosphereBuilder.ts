@@ -1,3 +1,8 @@
+import {
+  createTrisolarisStarsMaterial,
+  createSurfaceEraParticlesMaterial,
+} from "../../shaders/surfaceShaders";
+import { createShaderMaterial } from "../../shaders/factories";
 import * as THREE from "three";
 import { kelvinToLinearRgb } from "../../../domain/blackbody";
 import { hashIndex } from "../../../domain/random";
@@ -16,7 +21,7 @@ export const SYZYGY = [
 export class SurfaceAtmosphereBuilder {
   static buildSky(host: SurfaceSkyScene, ctx: EngineContext): void {
     const { assets } = ctx;
-    host.skyDomeMat = new THREE.ShaderMaterial({
+    host.skyDomeMat = createShaderMaterial({
       vertexShader: SURFACE_SKY_VERTEX,
       fragmentShader: SURFACE_SKY_FRAGMENT,
       uniforms: {
@@ -49,49 +54,13 @@ export class SurfaceAtmosphereBuilder {
     });
     host.group.add(new THREE.Mesh(new THREE.SphereGeometry(140, 48, 28), host.skyDomeMat));
 
-    // Real Alpha Centauri (Trisolaris) night sky: Gaia DR3 + Hipparcos + Sol in Cassiopeia
     const initSky = buildTrisolarisGaiaBuffers(getCachedGaiaCatalog());
     host.solDirIcrs = initSky.solDir;
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute("position", new THREE.BufferAttribute(initSky.positions, 3));
     starGeo.setAttribute("aColor", new THREE.BufferAttribute(initSky.colors, 3));
     starGeo.setAttribute("aSize", new THREE.BufferAttribute(initSky.sizes, 1));
-    host.trisolarisStarsMat = new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `
-        attribute vec3 aColor;
-        attribute float aSize;
-        uniform float uPixelRatio;
-        uniform float uDaylight;
-        varying vec3 vColor;
-        varying float vAlpha;
-        void main() {
-          vColor = aColor;
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          float elev = normalize(wp.xyz).y;
-          float horExtinct = smoothstep(0.015, 0.18, elev);
-          float nightFade = 1.0 - smoothstep(0.03, 0.11, uDaylight);
-          vAlpha = horExtinct * nightFade;
-          vec4 mv = viewMatrix * wp;
-          float px = max(1.0, uPixelRatio);
-          gl_PointSize = clamp(aSize * px * 1.45, 1.0 * px, 6.2 * px);
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        varying vec3 vColor;
-        varying float vAlpha;
-        void main() {
-          if (vAlpha < 0.008) discard;
-          vec2 uv = gl_PointCoord - 0.5;
-          float r = length(uv);
-          if (r > 0.5) discard;
-          float core = exp(-r * r * 28.0);
-          float halo = exp(-r * 6.5) * 0.22;
-          float i = core + halo;
-          vec3 col = mix(vColor, vec3(1.0), core * 0.45) * i * 1.35;
-          gl_FragColor = vec4(col, i * vAlpha);
-        }
-      `,
+    host.trisolarisStarsMat = createTrisolarisStarsMaterial({
       uniforms: {
         uPixelRatio: { value: Math.min(globalThis.devicePixelRatio || 1, 2) },
         uDaylight: { value: 0.7 },
@@ -135,7 +104,7 @@ export class SurfaceAtmosphereBuilder {
       host.cassiopeiaSolLine.geometry = newCasGeo;
     });
 
-    host.cloudDomeMat = new THREE.ShaderMaterial({
+    host.cloudDomeMat = createShaderMaterial({
       vertexShader: SURFACE_CLOUDS_VERTEX,
       fragmentShader: SURFACE_CLOUDS_FRAGMENT,
       uniforms: {
@@ -190,8 +159,6 @@ export class SurfaceAtmosphereBuilder {
     host.shadowKeyLight.target.position.set(0, 0, pyrZ);
     host.group.add(host.shadowKeyLight, host.shadowKeyLight.target);
 
-    // Secondary actinic rim light: driven each frame by the strongest non-dominant sun
-    // so the pyramid keeps a warm/cool backlit edge even when one sun owns the shadows.
     host.secondarySunLight = new THREE.DirectionalLight("#ffffff", 0);
     host.secondarySunLight.castShadow = false;
     host.secondarySunLight.position.set(18, 26, pyrZ + 30);
@@ -217,7 +184,6 @@ export class SurfaceAtmosphereBuilder {
 
   }
   static buildEraParticles(host: SurfaceSkyScene): void {
-    // GPU Era Atmosphere Particles: crystalline ice flakes in cold eras -> drifting embers in scorch eras
     const pCount = 180;
     const pPos = new Float32Array(pCount * 3);
     const pSeed = new Float32Array(pCount * 3);
@@ -232,41 +198,7 @@ export class SurfaceAtmosphereBuilder {
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
     pGeo.setAttribute("aSeed", new THREE.BufferAttribute(pSeed, 3));
-    host.eraParticleMat = new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `
-        attribute vec3 aSeed;
-        uniform float uTime;
-        uniform float uTempNorm;
-        varying float vAlpha;
-        void main() {
-          float dirY = uTempNorm > 0.55 ? 0.55 : -0.65;
-          float py = mod(aSeed.y + uTime * dirY, 12.0);
-          float px = aSeed.x + sin(uTime * 0.6 + aSeed.z) * 0.85;
-          float pz = aSeed.z + cos(uTime * 0.5 + aSeed.x) * 0.85;
-          vAlpha = smoothstep(0.0, 2.0, py) * (1.0 - smoothstep(9.5, 12.0, py));
-          vec4 mv = modelViewMatrix * vec4(px, py, pz, 1.0);
-          gl_PointSize = clamp(24.0 / max(1.0, -mv.z), 1.5, 6.5);
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform float uTempNorm;
-        varying float vAlpha;
-        void main() {
-          vec2 uv = gl_PointCoord - 0.5;
-          float r = length(uv);
-          if (r > 0.5) discard;
-          float soft = exp(-r * r * 14.0);
-          vec3 iceCol = vec3(0.75, 0.90, 1.15);
-          vec3 emberCol = vec3(1.45, 0.58, 0.16);
-          vec3 col = mix(iceCol, emberCol, smoothstep(0.32, 0.78, uTempNorm));
-          float coldGate = 1.0 - smoothstep(0.10, 0.26, uTempNorm);
-          float hotGate = smoothstep(0.66, 0.85, uTempNorm);
-          float eraGate = max(coldGate, hotGate) * 0.55;
-          if (eraGate < 0.005) discard;
-          gl_FragColor = vec4(col, soft * vAlpha * eraGate);
-        }
-      `,
+    host.eraParticleMat = createSurfaceEraParticlesMaterial({
       uniforms: {
         uTime: { value: 0 },
         uTempNorm: { value: 0.45 },
@@ -285,7 +217,6 @@ export class SurfaceAtmosphereBuilder {
     host.surfaceHemiLight.groundColor.setRGB(0.20 + 0.08 * daylight, 0.26 + 0.10 * daylight, 0.38 + 0.14 * daylight);
     host.desertFillLight.intensity = 0.62 * daylight * pyramidRimContrast;
     host.surfaceTerrainMat.specularIntensity = 0.24 + 0.12 * pyramidRimContrast;
-    // Sun A crown and crisp Sun B disc are carried by the shader, while this warm key gives the stepped sandstone and pendulums a readable rim.
 
     host.tmpColA.setHex(0xd8b67a);
     host.tmpColB.setHex(0xeed096);

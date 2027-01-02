@@ -227,7 +227,6 @@ export class PresetStarSystemRenderer {
       let atmoMesh: THREE.Mesh | null = null;
 
       if (isStellarCompanion) {
-        // Secondary stellar companion (e.g. Alpha Centauri B, K1V ~5260 K)
         const companionTempK = 5260;
         mat = this.ctx.createStarMaterial(companionTempK);
         if (mat instanceof THREE.ShaderMaterial) {

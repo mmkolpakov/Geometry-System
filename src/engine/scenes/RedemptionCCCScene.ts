@@ -1,3 +1,11 @@
+import {
+  REDEMPTION_LIGHT_CONE_VERTEX, REDEMPTION_LIGHT_CONE_FRAGMENT,
+  REDEMPTION_SHOCK_RING_VERTEX, REDEMPTION_SHOCK_RING_FRAGMENT,
+  REDEMPTION_AEON_CLOUD_VERTEX, REDEMPTION_AEON_CLOUD_FRAGMENT,
+  REDEMPTION_VAULT_DUST_VERTEX, REDEMPTION_VAULT_DUST_FRAGMENT,
+  REDEMPTION_COSMIC_WEB_VERTEX, REDEMPTION_COSMIC_WEB_FRAGMENT,
+} from "../shaders/actEffectsShaders";
+import { createShaderMaterial } from "../shaders/factories";
 /**
  * Act 10 — Redemption of Time:
  * Complete 25-Patch Fermat Quintic Calabi–Yau (z1^5 + z2^5 = 1),
@@ -64,49 +72,10 @@ export class RedemptionCCCScene implements ISceneController {
       this.calabiYauBuilder.cyFrameGroup,
       this.calabiYauBuilder.compactGroup,
     );
-    // Penrose Conformal Cyclic Cosmology (CCC) Light-Cone Hourglass & Hawking Rings
     const makeLightConeMaterial = (colRgb: [number, number, number], featherTopLip: boolean) =>
-      new THREE.ShaderMaterial({
-        vertexShader: /* glsl */ `
-          varying vec2 vUv;
-          varying vec3 vNormal;
-          varying vec3 vViewDir;
-          void main() {
-            vUv = uv;
-            vec4 mv = modelViewMatrix * vec4(position, 1.0);
-            vNormal = normalize(normalMatrix * normal);
-            vViewDir = normalize(-mv.xyz);
-            gl_Position = projectionMatrix * mv;
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform float uTime;
-          uniform vec3 uColor;
-          uniform float uFeatherTop;
-          varying vec2 vUv;
-          varying vec3 vNormal;
-          varying vec3 vViewDir;
-          void main() {
-            float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
-            float fresnel = pow(1.0 - ndv, 2.0);
-            float az = vUv.x * 16.0;
-            float ax = vUv.y * 10.0 - uTime * 0.45;
-            float fwAz = max(fwidth(az), 0.02);
-            float fwAx = max(fwidth(ax), 0.02);
-            float meridian = 1.0 - smoothstep(0.0, fwAz * 1.45, abs(fract(az - 0.5) - 0.5));
-            float slice = 1.0 - smoothstep(0.0, fwAx * 1.45, abs(fract(ax - 0.5) - 0.5));
-            // Feather the upper cyan aeon cone lip atmospherically into deep-space filaments (no stark circular cut)
-            float filamentWisp = 0.72 + 0.28 * sin(vUv.x * 18.8495 + vUv.y * 5.0 - uTime * 0.35);
-            float topFade = uFeatherTop > 0.5
-              ? (1.0 - smoothstep(0.42, 0.96, vUv.y)) * filamentWisp
-              : (1.0 - smoothstep(0.84, 1.0, vUv.y));
-            float axialFade = smoothstep(0.0, 0.12, vUv.y) * topFade;
-            float lum = 0.18 + fresnel * 0.46 + meridian * 0.58 + slice * 0.46;
-            float alpha = clamp(axialFade * (0.11 + fresnel * 0.34 + meridian * 0.30 + slice * 0.24), 0.0, 0.56);
-            if (alpha < 0.008) discard;
-            gl_FragColor = vec4(uColor * lum, alpha);
-          }
-        `,
+      createShaderMaterial({
+        vertexShader: REDEMPTION_LIGHT_CONE_VERTEX,
+        fragmentShader: REDEMPTION_LIGHT_CONE_FRAGMENT,
         uniforms: {
           uTime: this.cccUniformTime,
           uColor: { value: new THREE.Color(...colRgb) },
@@ -117,7 +86,6 @@ export class RedemptionCCCScene implements ISceneController {
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
       });
-    // Penrose CCC: two stacked expanding conformal aeon trumpets (Past Aeon Big Bang -> wide Scri+ -> conformal rescaling Omega->0 -> Next Aeon expansion)
     const buildAeonTrumpetGeo = (yStart: number, yEnd: number, rMin: number, rMax: number): THREE.LatheGeometry => {
       const pts: THREE.Vector2[] = [];
       const steps = 28;
@@ -136,35 +104,11 @@ export class RedemptionCCCScene implements ISceneController {
       buildAeonTrumpetGeo(0.05, 2.45, 0.34, 2.25),
       makeLightConeMaterial([0.32, 0.82, 1.15], true),
     );
-    // Clear glass-like conformal crossover plane (eliminates milky white fog so Hawking-point CMB rings shine crisply)
     const crossoverDisk = new THREE.Mesh(
       new THREE.CircleGeometry(2.38, 64),
-      new THREE.ShaderMaterial({
-        vertexShader: /* glsl */ `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform float uTime;
-          varying vec2 vUv;
-          void main() {
-            float r = length(vUv - 0.5) * 2.0;
-            float ripple = 0.5 + 0.5 * sin(r * 26.0 - uTime * 2.2);
-            float dRim = (r - 0.93) * 20.0;
-            float dMid = (r - 0.56) * 26.0;
-            float rimRing = exp(-(dRim * dRim)) * 0.65;
-            float midRing = exp(-(dMid * dMid)) * 0.22;
-            float neckCore = exp(-r * r * 18.0) * 0.34;
-            float env = exp(-r * r * 3.0) * (1.0 - smoothstep(0.84, 1.0, r));
-            float alpha = clamp(env * (0.05 + 0.08 * ripple) + rimRing * 0.42 + midRing * 0.26 + neckCore * 0.28, 0.0, 0.44);
-            if (alpha < 0.008) discard;
-            vec3 col = mix(vec3(0.36, 0.82, 1.18), vec3(1.22, 0.86, 0.40), exp(-r * 2.8) + rimRing * 0.52);
-            gl_FragColor = vec4(col * (0.78 + 0.36 * ripple), alpha);
-          }
-        `,
+      createShaderMaterial({
+        vertexShader: REDEMPTION_SHOCK_RING_VERTEX,
+        fragmentShader: REDEMPTION_SHOCK_RING_FRAGMENT,
         uniforms: { uTime: this.cccUniformTime },
         transparent: true,
         depthWrite: false,
@@ -174,7 +118,6 @@ export class RedemptionCCCScene implements ISceneController {
     );
     crossoverDisk.rotation.x = Math.PI / 2;
     this.cccHourglassGroup.add(pastAeonCone, nextAeonCone, crossoverDisk);
-    // Luminous horizontal "Epoch / Time Slice" ring driven by cccProgress across the CCC hourglass
     this.cccEpochRingMat = new THREE.MeshBasicMaterial({ color: CCC_EPOCH_NEXT.clone(), transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending });
     this.cccEpochGlowMat = new THREE.MeshBasicMaterial({ color: CCC_EPOCH_NEXT.clone(), transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending });
     const epochRingCore = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.022, 12, 72), this.cccEpochRingMat);
@@ -182,7 +125,6 @@ export class RedemptionCCCScene implements ISceneController {
     epochRingCore.rotation.x = epochRingHalo.rotation.x = Math.PI / 2;
     this.cccEpochGroup.add(epochRingCore, epochRingHalo);
     this.cccHourglassGroup.add(this.cccEpochGroup);
-    // Crisp luminous Conformal Crossover Horizon disc at y = 0 (Omega -> 0 rescaling, not a fireball).
     const crossoverRimMat = new THREE.MeshBasicMaterial({ color: "#fff3da", transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     const crossoverRim = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.565, 96), crossoverRimMat);
     crossoverRim.rotation.x = -Math.PI / 2;
@@ -195,7 +137,6 @@ export class RedemptionCCCScene implements ISceneController {
     this.cccCoreOuterMat = crossoverRimMat;
     this.cccCoreInnerMat = crossoverGlowMat;
     this.cccHourglassGroup.add(crossoverRim, crossoverGlow);
-    // Expanding Hawking-point CMB shockwave rings racing outward through the crossover plane
     for (let s = 0; s < 3; s++) {
       const shock = new THREE.Mesh(
         new THREE.RingGeometry(0.40, 0.50, 72),
@@ -206,48 +147,10 @@ export class RedemptionCCCScene implements ISceneController {
       this.cccHourglassGroup.add(shock);
       this.cccShockRings.push(shock);
     }
-    // Rich clustered galaxy / primordial-plasma point clouds: dying clusters below, newborn cooling above.
-    const aeonCloudVert = /* glsl */ `
-      attribute vec3 aColor;
-      attribute float aSeed;
-      attribute float aSize;
-      uniform float uTime;
-      uniform float uSwirl;
-      uniform float uPixelRatio;
-      varying vec3 vColor;
-      varying float vTw;
-      void main() {
-        vColor = aColor;
-        vec3 p = position;
-        float ang = aSeed * 6.2831853 + uTime * uSwirl;
-        float ca = cos(ang), sa = sin(ang);
-        float breathe = 1.0 + 0.06 * sin(uTime * 0.5 + aSeed * 29.0);
-        float rx = p.x * ca - p.z * sa;
-        float rz = position.x * sa + position.z * ca;
-        p.x = rx * breathe;
-        p.z = rz * breathe;
-        vTw = 0.60 + 0.40 * sin(uTime * (0.9 + aSeed * 1.7) + aSeed * 41.0);
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = clamp(aSize * uPixelRatio * (210.0 / max(1.0, -mv.z)), 1.0, 64.0 * uPixelRatio);
-        gl_Position = projectionMatrix * mv;
-      }
-    `;
-    const aeonCloudFrag = /* glsl */ `
-      varying vec3 vColor;
-      varying float vTw;
-      uniform float uOpacity;
-      void main() {
-        vec2 q = gl_PointCoord * 2.0 - 1.0;
-        float r2 = dot(q, q);
-        if (r2 > 1.0) discard;
-        float core = exp(-r2 * 4.0);
-        float a = core * vTw * uOpacity;
-        if (a < 0.012) discard;
-        gl_FragColor = vec4(vColor * (0.55 + 0.75 * core) * vTw, a);
-      }
-    `;
+    const aeonCloudVert = REDEMPTION_AEON_CLOUD_VERTEX;
+    const aeonCloudFrag = REDEMPTION_AEON_CLOUD_FRAGMENT;
     const makeAeonCloudMat = (swirl: number, opacity: number): THREE.ShaderMaterial => {
-      const mat = new THREE.ShaderMaterial({
+      const mat = createShaderMaterial({
         uniforms: {
           uTime: this.cccUniformTime, uSwirl: { value: swirl },
           uOpacity: { value: opacity }, uPixelRatio: { value: 1 },
@@ -306,7 +209,6 @@ export class RedemptionCCCScene implements ISceneController {
       pts.frustumCulled = false;
       return pts;
     };
-    // Past aeon: dim sparse ancient red-amber dying galaxies thinning toward the boundary
     const pastCloud = buildAeonCloud(
       520, -2.30, -0.14, (y) => sampleTrumpetRadius(y, -2.45, -0.05, 0.24, 2.25),
       14, 700, 0.150, -0.055,
@@ -318,7 +220,6 @@ export class RedemptionCCCScene implements ISceneController {
       },
     );
     this.cccHourglassGroup.add(pastCloud);
-    // Next aeon: hot amber-white plasma near the throat cooling into cyan newborn galaxies
     const nextCloud = buildAeonCloud(
       520, 0.14, 2.30, (y) => sampleTrumpetRadius(y, 0.05, 2.45, 0.34, 2.25),
       12, 1100, 0.170, 0.085,
@@ -331,10 +232,8 @@ export class RedemptionCCCScene implements ISceneController {
       },
     );
     this.cccHourglassGroup.add(nextCloud);
-    // Next aeon reads hotter: push newborn clusters to electric blue, past aeon dimmer.
     (nextCloud.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 1.12;
     (pastCloud.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.68;
-    // Upward aeon-rebirth stream: motes climb from the cooling past aeon through the Omega->0 waist into the newborn aeon.
     const streamCount = ctx.isSoftwareRenderer ? 140 : 380;
     const streamPos = new Float32Array(streamCount * 3);
     const streamSeed = new Float32Array(streamCount);
@@ -349,49 +248,18 @@ export class RedemptionCCCScene implements ISceneController {
     const streamGeo = new THREE.BufferGeometry();
     streamGeo.setAttribute("position", new THREE.BufferAttribute(streamPos, 3));
     streamGeo.setAttribute("aSeed", new THREE.BufferAttribute(streamSeed, 1));
-    const streamMat = new THREE.ShaderMaterial({
+    const streamMat = createShaderMaterial({
       uniforms: {
         uTime: this.cccUniformTime, uPixelRatio: { value: 1 }, uOpacity: { value: 0.85 },
       },
-      vertexShader: /* glsl */ `
-        attribute float aSeed;
-        uniform float uTime, uPixelRatio;
-        varying float vY, vSeed;
-        void main() {
-          float y = mod(position.y + uTime * (0.30 + aSeed * 0.55), 5.1) - 2.55;
-          float wall = 0.36 + 2.2 * pow(abs(y) * 0.40, 1.5);
-          float ang = atan(position.z, position.x) + uTime * 0.05 * (aSeed - 0.5);
-          float rad = clamp(length(position.xz), 0.0, 0.92) * wall * 0.82;
-          vec3 p = vec3(cos(ang) * rad, y, sin(ang) * rad);
-          vY = y / 2.55;
-          vSeed = aSeed;
-          vec4 mv = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = clamp((0.65 + aSeed * 1.15) * uPixelRatio * (150.0 / max(1.0, -mv.z)), 1.0, 22.0 * uPixelRatio);
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform float uOpacity;
-        varying float vY, vSeed;
-        void main() {
-          vec2 q = gl_PointCoord * 2.0 - 1.0;
-          float r2 = dot(q, q);
-          if (r2 > 1.0) discard;
-          float core = exp(-r2 * 5.0);
-          vec3 col = mix(vec3(1.0, 0.42, 0.13), vec3(0.42, 0.72, 1.30), smoothstep(-1.0, 1.0, vY));
-          col += vec3(1.2, 0.95, 0.7) * exp(-vY * vY * 26.0) * 1.5;
-          float a = core * uOpacity * (0.7 + 0.3 * sin(vSeed * 40.0));
-          if (a < 0.012) discard;
-          gl_FragColor = vec4(col * (0.6 + 0.9 * core), a);
-        }
-      `,
+      vertexShader: REDEMPTION_VAULT_DUST_VERTEX,
+      fragmentShader: REDEMPTION_VAULT_DUST_FRAGMENT,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     });
     this.aeonCloudMats.push(streamMat);
     const streamPts = new THREE.Points(streamGeo, streamMat);
     streamPts.frustumCulled = false;
     this.cccHourglassGroup.add(streamPts);
-    // Localized concentric Hawking-point CMB rings cleanly inside nextAeonCone (y = 0.62, wall radius ~0.73)
     const hawkingCenters: [number, number][] = [
       [0.24, 0.18], [-0.28, -0.14], [0.06, -0.28],
     ];
@@ -408,7 +276,6 @@ export class RedemptionCCCScene implements ISceneController {
     }
     this.cccHourglassGroup.visible = false;
     this.group.add(this.cccHourglassGroup);
-    // 3,000-particle 3D Voronoi Cellular Cosmic Web (curved Bezier filaments + warm supercluster halos)
     const webCount = 3000;
     const webPos = new Float32Array(webCount * 3);
     const webSeed = new Float32Array(webCount);
@@ -420,7 +287,6 @@ export class RedemptionCCCScene implements ISceneController {
       const sz = (hashIndex(s + 11, 3) - 0.5) * 9.5;
       voidSeeds.push([sx, sy, sz]);
     }
-    // Build filament edges with curved Bezier control midpoints connecting nearby supercluster nodes
     const filEdges: [[number, number, number], [number, number, number], [number, number, number]][] = [];
     for (let a = 0; a < voidSeeds.length; a++) {
       for (let b = a + 1; b < voidSeeds.length; b++) {
@@ -446,7 +312,6 @@ export class RedemptionCCCScene implements ISceneController {
       let pz: number;
       let nodeW: number;
       if (i < clusterCutoff) {
-        // Concentrated Gaussian supercluster node halo around voidSeeds
         const seed = voidSeeds[i % voidSeeds.length];
         const rHalo = Math.pow(hashIndex(i, 1), 1.65) * 0.62;
         const th = hashIndex(i, 2) * Math.PI * 2;
@@ -468,7 +333,6 @@ export class RedemptionCCCScene implements ISceneController {
         pz = omt * omt * edge[0][2] + 2 * omt * t * edge[1][2] + t * t * edge[2][2] + jz;
         nodeW = Math.pow(Math.abs(t - 0.5) * 2.0, 2.2) * 0.55;
       }
-      // Keep central Calabi-Yau core clear while enveloping it in a realistic cellular supercluster web
       const rad = Math.hypot(px, py, pz);
       if (rad < 1.55) {
         const push = 1.55 / Math.max(0.15, rad);
@@ -486,7 +350,7 @@ export class RedemptionCCCScene implements ISceneController {
     webGeo.setAttribute("position", new THREE.BufferAttribute(webPos, 3));
     webGeo.setAttribute("aSeed", new THREE.BufferAttribute(webSeed, 1));
     webGeo.setAttribute("aNodeWeight", new THREE.BufferAttribute(webNodeWeight, 1));
-    this.cosmicWebMat = new THREE.ShaderMaterial({
+    this.cosmicWebMat = createShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uProgress: { value: 0.5 },
@@ -494,50 +358,8 @@ export class RedemptionCCCScene implements ISceneController {
         uPixelRatio: { value: 1.0 },
         uMap: { value: ctx.assets.coronaTex },
       },
-      vertexShader: /* glsl */ `
-        attribute float aSeed;
-        attribute float aNodeWeight;
-        uniform float uTime;
-        uniform float uProgress;
-        uniform float uPixelRatio;
-        varying float vFlicker;
-        varying float vNodeWeight;
-        void main() {
-          // Smooth continuous CCC evolution: compactification -> de Sitter expansion -> conformal rescaling (zero jump at 0.78)
-          float expandT = smoothstep(0.18, 0.84, uProgress);
-          float rescaleT = smoothstep(0.84, 1.0, uProgress);
-          float radialScale = mix(mix(0.86, 1.24, expandT), 0.36, rescaleT);
-          float yScale = mix(1.0, 0.42, rescaleT);
-          vec3 p = position * vec3(radialScale, yScale, radialScale);
-          vFlicker = 0.68 + 0.32 * sin(aSeed + uTime * 1.5);
-          vNodeWeight = aNodeWeight;
-          vec4 mv = modelViewMatrix * vec4(p, 1.0);
-          float basePx = mix(20.0, 34.0, aNodeWeight) * uPixelRatio;
-          gl_PointSize = clamp(basePx / max(1.0, -mv.z), 1.5, 11.0 * uPixelRatio);
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform sampler2D uMap;
-        uniform float uProgress;
-        uniform float uOpacity;
-        varying float vFlicker;
-        varying float vNodeWeight;
-        void main() {
-          float texA = texture2D(uMap, gl_PointCoord).a;
-          if (texA < 0.02) discard;
-          vec3 col10d = vec3(1.18, 0.82, 0.28);
-          vec3 col3d = vec3(0.42, 0.72, 1.18);
-          vec3 colCross = vec3(0.76, 0.56, 1.18);
-          vec3 baseCol = mix(col10d, col3d, smoothstep(0.18, 0.62, uProgress));
-          baseCol = mix(baseCol, colCross, smoothstep(0.72, 0.94, uProgress));
-          vec3 nodeGold = vec3(1.32, 1.16, 0.82);
-          baseCol = mix(baseCol, nodeGold, vNodeWeight * 0.62);
-          float rebirth = smoothstep(0.86, 1.0, uProgress);
-          vec3 col = min(baseCol + vec3(0.55, 0.68, 0.46) * rebirth, vec3(1.38)) * vFlicker;
-          gl_FragColor = vec4(col, texA * uOpacity * (0.85 + 0.35 * vNodeWeight) * vFlicker);
-        }
-      `,
+      vertexShader: REDEMPTION_COSMIC_WEB_VERTEX,
+      fragmentShader: REDEMPTION_COSMIC_WEB_FRAGMENT,
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -545,7 +367,6 @@ export class RedemptionCCCScene implements ISceneController {
     this.cosmicWebPoints = new THREE.Points(webGeo, this.cosmicWebMat);
     this.cosmicWebPoints.frustumCulled = false;
     this.group.add(this.cosmicWebPoints);
-    // Outer Aeon Rings shared across views
     const ringColors: [number, number, number][] = [
       [1.2, 0.85, 0.4], [0.45, 0.95, 1.18], [0.75, 0.65, 1.18], [1.2, 0.85, 0.4],
     ];
@@ -583,7 +404,6 @@ export class RedemptionCCCScene implements ISceneController {
   }
   onEnter(_ctx: EngineContext, state: ObservatoryState): void {
     const view = state.act10View;
-    // The 25-patch Calabi-Yau fiber is the "Hidden 6D" jewel only; the CCC throat stays a clean conformal boundary.
     this.calabiYauBuilder.syncView(view);
     this.cccHourglassGroup.visible = view === "ccc-aeons";
     this.cosmicWebAngle = 0;
@@ -615,7 +435,6 @@ export class RedemptionCCCScene implements ISceneController {
     this.cccUniformTime.value = elapsed;
     this.calabiYauBuilder.syncView(view);
     this.cccHourglassGroup.visible = view === "ccc-aeons";
-    // GPU-driven cosmic-web filament field (zero per-frame CPU loop / upload)
     this.cosmicWebPoints.visible = true;
     this.cosmicWebAngle += dt * (0.045 + progress * 0.08);
     this.cosmicWebPoints.rotation.y = state.testMode && state.clarityTimeSec !== null
@@ -640,13 +459,11 @@ export class RedemptionCCCScene implements ISceneController {
         ui.archAudit.compactLatticeLabel,
       );
     } else {
-      // Compact the same 25 Fermat sheets into Ω → 0 without hiding either aeon.
       this.calabiYauBuilder.cyGroup.position.set(0, 0.02, 0);
       this.calabiYauBuilder.cyGroup.rotation.y = elapsed * 0.34;
       this.calabiYauBuilder.cyGroup.rotation.x = Math.sin(elapsed * 0.18) * 0.10;
       this.calabiYauBuilder.cyGroup.scale.setScalar(0.42);
       this.cccHourglassGroup.rotation.y = elapsed * 0.14;
-      // Slide the luminous Epoch / Time Slice ring from past Big Bang through conformal rebirth into the next aeon
       const epochY = THREE.MathUtils.lerp(-2.35, 2.35, progress);
       const epochR = sampleAeonEpochRadius(epochY) * 1.03;
       this.cccEpochGroup.position.y = epochY;
@@ -678,7 +495,6 @@ export class RedemptionCCCScene implements ISceneController {
           rMat.color.copy(h === 1 ? CCC_RING_DEFAULT_B : CCC_RING_DEFAULT_A);
         }
       }
-      // Conformal Crossover Horizon pulse + expanding CMB shockwave rings at the throat
       const rimPulse = 1 + crossoverGlow * 0.55 + Math.sin(elapsed * 2.6) * 0.05;
       this.cccCoreOuter.scale.set(rimPulse, rimPulse, 1);
       this.cccCoreOuterMat.opacity = 0.55 + crossoverGlow * 0.40;
@@ -718,7 +534,6 @@ export class RedemptionCCCScene implements ISceneController {
       );
     }
     syncRedemptionConsequence(view, progress, pocketFate, state.testMode);
-    // Conformal cyclic rescaling: inner aeon rings pinch toward the Ω→0 waist faster than outer rings.
     const conformalPinch = THREE.MathUtils.smoothstep(state.cccProgress, 0.52, 1.0);
     for (let i = 0; i < this.aeonPivots.length; i++) {
       const p = this.aeonPivots[i];

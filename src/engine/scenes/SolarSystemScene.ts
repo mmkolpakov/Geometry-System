@@ -1,3 +1,5 @@
+import { SOLAR_BELT_VERTEX, SOLAR_BELT_FRAGMENT } from "../shaders/actSupportShaders";
+import { createShaderMaterial } from "../shaders/factories";
 /**
  * Act 01 — Solar System, Real 2026 Spacecraft GLBs, Major Moons, Ephemerides & Book Epochs.
  * Clean facade orchestrating SolarPlanetBuilder, SolarSatellitesController, SolarEraStructures,
@@ -100,7 +102,6 @@ export class SolarSystemScene implements ISceneController {
 
     this.planets = new SolarPlanetBuilder(this.solarRoot, ctx, this.targets);
     this.solarRoot.add(this.auRod);
-    // Start Jupiter with the GRS-facing longitude visible. The source map places the oval at u~0.53.
     const jupiterSurface = this.planets.planetSurfaces.get("jupiter");
     if (jupiterSurface) {
       jupiterSurface.rotation.y = -0.53 * Math.PI * 2;
@@ -109,7 +110,6 @@ export class SolarSystemScene implements ISceneController {
       }
     }
     this.solarRoot.add(this.earthInertialGroup);
-    // Physically motivated cool blue Earthshine bounce fill for LEO/MEO stations & space elevators
     const earthshineFill = new THREE.PointLight("#7eb6ff", 0.42, 1.35, 1.4);
     earthshineFill.position.set(0.08, -0.05, 0.08);
     this.earthInertialGroup.add(earthshineFill);
@@ -152,34 +152,12 @@ export class SolarSystemScene implements ISceneController {
 
     this.zodiacalRing = new THREE.Mesh(
       new THREE.RingGeometry(0.95, 19.5, 96, 1),
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         uniforms: {
           uFade: { value: 0.0 },
         },
-        vertexShader: `
-          varying vec2 vPosXZ;
-          varying vec3 vWorldPos;
-          void main() {
-            vPosXZ = position.xy;
-            vec4 wp = modelMatrix * vec4(position, 1.0);
-            vWorldPos = wp.xyz;
-            gl_Position = projectionMatrix * viewMatrix * wp;
-          }
-        `,
-        fragmentShader: `
-          uniform float uFade;
-          varying vec2 vPosXZ;
-          varying vec3 vWorldPos;
-          void main() {
-            float r = length(vPosXZ);
-            float t = clamp((r - 0.95) / (19.5 - 0.95), 0.0, 1.0);
-            float radialFade = smoothstep(0.0, 0.36, t) * pow(max(0.0, 1.0 - t), 3.0);
-            vec3 viewDir = normalize(cameraPosition - vWorldPos);
-            float elevFade = pow(smoothstep(0.08, 0.52, abs(viewDir.y)), 1.8);
-            vec3 col = mix(vec3(0.92, 0.74, 0.48), vec3(0.28, 0.46, 0.78), t);
-            gl_FragColor = vec4(col, radialFade * 0.032 * elevFade * uFade);
-          }
-        `,
+        vertexShader: SOLAR_BELT_VERTEX,
+        fragmentShader: SOLAR_BELT_FRAGMENT,
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
@@ -469,7 +447,6 @@ export class SolarSystemScene implements ISceneController {
       : Math.max(0.01, this.renderedPreset.durationYears);
     if (state.solarPlaying) {
       const stepDt = Math.min(Math.max(dt, 0), 0.05);
-      // solarSpeed is expressed directly in Earth days per second (1.0 = 1 Earth day / s)
       if (this.isCanonicalSolar) {
         const minSolarYears = SOLAR_ERA_RANGES["real-2026"][0];
         const solarSpan = activeDuration - minSolarYears;
@@ -582,8 +559,6 @@ export class SolarSystemScene implements ISceneController {
       this.solarRoot.updateMatrixWorld(true);
     }
 
-    // Apply optical scaling BEFORE eclipse uniforms & era megastructures so shadow shaders,
-    // bunker clusters, umbra cones, and Doomsday Fleet use this frame's live optical scale factors.
     const solarCamDir = ctx.getCameraDirection ? ctx.getCameraDirection(this.tmpCamDir) : null;
     this.planets.updateOpticalScaling(
       ctx.getCameraPosition(this.tmpCam),
@@ -648,13 +623,11 @@ export class SolarSystemScene implements ISceneController {
       this.flyAfterScrub = false;
       this.onFlyToSelected(state, ctx);
     }
-    // Always reframe active target or preset when toggling 1:1 physical vs logarithmic scale so camera never drops into empty space
     if (scaleChanged) {
       this.cameraFocus.reframeOnScaleChange(state, ctx);
     }
     this.cameraFocus.syncFramePresetCounter(state, ctx, false);
 
-    // Hide zodiacal dust plane during presentationMode or close satellite/planet fly-tos
     const camDistToSel = this.cameraFocus.getDistanceToSelectedCanonicalTarget(state, ctx);
     const zFade = state.presentationMode
       ? 0

@@ -1,3 +1,8 @@
+import {
+  createGeometryPhotonRimMaterial,
+  createGeometryBinaryDiskMaterial,
+} from "../shaders/geometryShaders";
+import { createShaderMaterial } from "../shaders/factories";
 /**
  * Act 07 — Constant-Curvature Manifolds (Polar S^2 Sphere Closure),
  * Continuous Geodesic Triangles + Parallel-Transport Holonomy,
@@ -176,7 +181,7 @@ export class GeometryCosmosScene implements ISceneController {
     geo.setIndex(indices);
     geo.computeVertexNormals();
 
-    this.curvatureMat = new THREE.ShaderMaterial({
+    this.curvatureMat = createShaderMaterial({
       vertexShader: CURVATURE_SURFACE_VERTEX,
       fragmentShader: CURVATURE_SURFACE_FRAGMENT,
       uniforms: {
@@ -253,8 +258,6 @@ export class GeometryCosmosScene implements ISceneController {
       this.geodesicGroup.add(compass);
     }
 
-    // Solid 3D tangent arrows raised cleanly above tubes & pins (zero burial, zero lateral detachment):
-    // cyan reference V_0, coral-rose returned V_end, luminous pearl-white sweep + brass compass ring
     this.holonomyRefArrow = createTangentArrow(0x22e2ff, 0.29, 0.13, 0.014, 0.038, false);
     this.holonomyRotArrow = createTangentArrow(0xff5777, 0.29, 0.13, 0.014, 0.038, false);
     this.holonomySweepArrow = createTangentArrow(0xf5fdff, 0.31, 0.14, 0.015, 0.042, true);
@@ -288,8 +291,6 @@ export class GeometryCosmosScene implements ISceneController {
     );
     this.geodesicGroup.add(this.holonomyGroup, this.holonomySweepArrow.group);
 
-    // 6 stepped parallel-transport tangent arrows (2 per geodesic edge at 1/3 & 2/3),
-    // color-graded from cyan V_0 to rose V_end so transport direction reads instantly on still frames.
     for (let b = 0; b < 6; b++) {
       const handle = createTangentArrow(BREADCRUMB_PALETTE[b], 0.24, 0.11, 0.011, 0.030, false);
       handle.material.transparent = true;
@@ -320,7 +321,6 @@ export class GeometryCosmosScene implements ISceneController {
     this.gwRingPoints.frustumCulled = false;
     this.group.add(this.gwRingPoints);
 
-    // Free-falling LIGO tidal test-particle ring (GW150914 h_+ quadrupole stretch/squeeze)
     this.gwTidalRefMat = new THREE.MeshBasicMaterial({
       color: 0xcbd5e1,
       transparent: true,
@@ -385,57 +385,14 @@ export class GeometryCosmosScene implements ISceneController {
     this.gwTidalGroup.visible = false;
     this.group.add(this.gwTidalGroup);
 
-    // Relativistic inspiraling black-hole binary with Doppler-beamed accretion discs & Fresnel photon rings
     const bhMat = new THREE.MeshBasicMaterial({ color: "#000000" });
-    const photonRimMat = new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        void main() {
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          vNormal = normalize(normalMatrix * normal);
-          vViewDir = normalize(-mv.xyz);
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        void main() {
-          float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
-          float rim = pow(clamp(1.0 - ndv, 0.0, 1.0), 3.2);
-          vec3 col = mix(vec3(1.15, 0.56, 0.16), vec3(1.65, 1.48, 1.12), rim);
-          gl_FragColor = vec4(col * rim * 1.45, rim * 0.92);
-        }
-      `,
+    const photonRimMat = createGeometryPhotonRimMaterial({
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const binaryDiskMat = new THREE.ShaderMaterial({
+    const binaryDiskMat = createGeometryBinaryDiskMaterial({
       uniforms: { uTime: ctx.uGlobalTime },
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform float uTime;
-        varying vec2 vUv;
-        void main() {
-          vec2 p = (vUv - 0.5) * 2.0;
-          float r = length(p);
-          if (r < 0.42 || r > 1.0) discard;
-          float ang = atan(p.y, p.x);
-          float doppler = 0.65 + 0.55 * cos(ang + uTime * 3.8);
-          float streak = 0.68 + 0.32 * sin(ang * 5.0 - r * 14.0 + uTime * 5.2);
-          float radial = smoothstep(0.42, 0.52, r) * (1.0 - smoothstep(0.70, 1.0, r));
-          vec3 col = mix(vec3(1.25, 0.48, 0.12), vec3(1.70, 1.45, 1.15), clamp(doppler * 0.68, 0.0, 1.0));
-          gl_FragColor = vec4(col * doppler * streak, radial * 0.88);
-        }
-      `,
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -473,7 +430,6 @@ export class GeometryCosmosScene implements ISceneController {
     this.warpOverlay.group.visible = false;
     this.group.add(this.warpOverlay.group);
 
-    // Geodesic Circle (L/R vs 2pi) & Euclid's 5th Postulate (Parallel Geodesic Pencil) probes
     this.circleTubeMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(0.32, 0.88, 1.12),
       emissive: PALETTE.cyan,
@@ -652,7 +608,6 @@ export class GeometryCosmosScene implements ISceneController {
         state.gwRipples,
         probe,
       );
-      // Shared tilt, vertical offset & similarity scale across manifold surface & all probes (strictly horizontal 0 rad in GW mode)
       const manifoldTilt = computeManifoldTiltRad(this.displayK, state.gwRipples);
       const manifoldY = computeManifoldYOffset(this.displayK, state.gwRipples);
       const manifoldScale = computeManifoldScale(this.displayK, state.gwRipples);
@@ -669,14 +624,10 @@ export class GeometryCosmosScene implements ISceneController {
       if (!state.gwRipples && probe === "triangle") {
         const samples = this.holonomySamples;
         if (samples.length >= 2) {
-          // 11.1 s eased cycle with 0.55 s corner dwells at V1 & V2 and 1.8 s hold at V0
-          // Edge0 [0.4..2.8] | Dwell1 [2.8..3.35] | Edge1 [3.35..5.75] | Dwell2 [5.75..6.3] | Edge2 [6.3..8.7] | Hold [8.7..10.5] | FadeOut [10.5..11.1]
           const CYCLE_LEN = 11.1;
           if (!state.testMode) {
             this.holonomyCycleTime = (this.holonomyCycleTime + dt) % CYCLE_LEN;
           }
-          // In deterministic testMode, park cleanly at tC = 4.55 (u = 0.50, exact midpoint of Edge 1
-          // centered between breadcrumbs 4/9 & 5/9, strictly inside both sphere & saddle silhouettes).
           const tC = state.testMode && state.clarityTimeSec !== null
             ? 3.55 + Math.min(5, Math.max(0, state.clarityTimeSec)) * 0.4
             : state.testMode ? 4.55 : this.holonomyCycleTime;
@@ -721,7 +672,6 @@ export class GeometryCosmosScene implements ISceneController {
           this.tmpQuat.copy(s0.quat).slerp(s1.quat, alpha);
           this.holonomySweepArrow.group.quaternion.copy(this.tmpQuat);
 
-          // All 6 intermediate tangent breadcrumbs remain cleanly visible throughout the cycle & stop-frames
           for (const bc of this.holonomyBreadcrumbs) {
             bc.handle.group.visible = true;
             bc.handle.material.opacity = 0.86;
@@ -729,7 +679,6 @@ export class GeometryCosmosScene implements ISceneController {
         }
         this.geodesicGroup.updateMatrixWorld();
         this.holonomyGroup.getWorldPosition(this.tmpLabelPos);
-        // Anchor label cleanly below/in front of vertex 0 so cyan/coral arrows & sector arc remain unobstructed
         this.tmpLabelPos.y -= 0.28;
         this.tmpLabelPos.z += 0.14;
         const pHol = ctx.projectToScreen(this.tmpLabelPos);
@@ -787,10 +736,7 @@ export class GeometryCosmosScene implements ISceneController {
     this.gwTidalGroup.visible = gwVisible;
     this.gwBinaryGroup.visible = gwVisible;
     if (gwVisible) {
-      // Binary orbit frequency = omega_gw / 2 = 2.4 rad/s (strictly in phase with 4.8 rad/s quadrupole wave)
       this.gwBinaryGroup.rotation.y = elapsed * 2.4;
-      // Circularly polarized face-on quadrupole tidal deformation locked to passing spiral wave crest at r_ring:
-      // r(θ) = r0 * (1 + amp * cos(2 * (θ - θ_crest))), where sin(-2θ_crest + 4*r0 - 4.8*t) = +1.
       const thetaCrest = computeGwWaveCrestAngleRad(GW_TIDAL_RADIUS, elapsed);
       const wavePhaseAtRing = 2 * thetaCrest;
 
@@ -815,7 +761,6 @@ export class GeometryCosmosScene implements ISceneController {
       }
       linePos.needsUpdate = true;
 
-      // 4 rotating quadrupole principal-axis strain ticks: outward on wave crests, inward on troughs
       const axisPos = this.gwTidalAxisLines.geometry.attributes.position as THREE.BufferAttribute;
       const rStretch = GW_TIDAL_RADIUS * (1 + GW_TIDAL_STRAIN_AMP);
       const rSqueeze = GW_TIDAL_RADIUS * (1 - GW_TIDAL_STRAIN_AMP);

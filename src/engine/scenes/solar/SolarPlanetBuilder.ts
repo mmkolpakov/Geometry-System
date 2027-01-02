@@ -1,3 +1,4 @@
+import { createShaderMaterial } from "../../shaders/factories";
 /**
  * Solar System planets, atmospheres, Saturn/Uranus rings, 15 major moons + Keplerian orbit lines,
  * Ceres, Asteroid & Kuiper instanced belts, and phase-faded heliocentric orbits.
@@ -262,7 +263,7 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
         mat = this.ctx.createStarMaterial(ASTRO.SOLAR_TEFF_K);
       } else if (body.id === "earth") {
         const dayMap = assets.loadImageTexture("./textures/earth.webp");
-        this.earthSurfaceMat = new THREE.ShaderMaterial({
+        this.earthSurfaceMat = createShaderMaterial({
           vertexShader: EARTH_SURFACE_VERTEX,
           fragmentShader: EARTH_SURFACE_FRAGMENT,
           uniforms: {
@@ -283,7 +284,7 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
         mat = this.earthSurfaceMat;
       } else if (body.id === "saturn") {
         const satMap = assets.loadImageTexture("./textures/saturn.webp");
-        this.saturnSurfaceMat = new THREE.ShaderMaterial({
+        this.saturnSurfaceMat = createShaderMaterial({
           vertexShader: SATURN_SURFACE_VERTEX,
           fragmentShader: SATURN_SURFACE_FRAGMENT,
           uniforms: {
@@ -325,7 +326,7 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
           neptune: 4,
           mercury: 5,
         };
-        mat = new THREE.ShaderMaterial({
+        mat = createShaderMaterial({
           vertexShader: PLANET_BESPOKE_VERTEX,
           fragmentShader: PLANET_BESPOKE_FRAGMENT,
           uniforms: {
@@ -391,7 +392,7 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
         }
       } else if (cfg.atmo) {
         if (body.id === "earth") {
-          this.earthCloudsMat = new THREE.ShaderMaterial({
+          this.earthCloudsMat = createShaderMaterial({
             vertexShader: EARTH_CLOUDS_VERTEX,
             fragmentShader: EARTH_CLOUDS_FRAGMENT,
             uniforms: {
@@ -434,7 +435,7 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
           uv.setXY(k, (r - rIn) / (rOut - rIn), 0.5);
         }
         uv.needsUpdate = true;
-        this.saturnRingMat = new THREE.ShaderMaterial({
+        this.saturnRingMat = createShaderMaterial({
           vertexShader: SATURN_RING_VERTEX,
           fragmentShader: SATURN_RING_FRAGMENT,
           uniforms: {
@@ -476,13 +477,12 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
       });
     }
 
-    // Pluto (Hapke regolith + Tombaugh Regio N2 frost sheen + New Horizons blue haze)
     this.group.add(this.plutoRoot);
     this.plutoRoot.userData = { bodyId: "pluto", baseRadius: PLUTO_OVERVIEW_RADIUS };
     const plutoTex = assets.loadImageTexture("./textures/pluto.webp");
     this.plutoSurface = new THREE.Mesh(
       assets.sphereMed,
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: PLANET_BESPOKE_VERTEX,
         fragmentShader: PLANET_BESPOKE_FRAGMENT,
         uniforms: {
@@ -508,7 +508,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
       bias: "pluto",
     });
 
-    // Populate flat zero-GC array for floating-origin uSunWorldPos sync in updateLighting()
     this.sunSyncedMats.length = 0;
     for (const surf of this.planetSurfaces.values()) {
       if (surf.material instanceof THREE.ShaderMaterial && surf.material.uniforms.uSunWorldPos) {
@@ -625,7 +624,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
         const periodYr = spec.periodDays / ASTRO.JULIAN_YEAR_DAYS;
         const e = Math.min(0.992, Math.max(0, spec.e));
         const m0Rad = (spec.m0Deg * Math.PI) / 180;
-        // Uniform eccentric-anomaly sampling offset by m0Rad keeps max segment turn < 6.1° even at e = 0.973 (perihelion + aphelion)
         const steps = COMET_ORBIT_STEPS;
         for (let i = 0; i <= steps; i++) {
           const eccAnom = (i / steps) * Math.PI * 2;
@@ -770,7 +768,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
         this.cometNuclei.setMatrixAt(nIdx++, d.matrix);
       }
       this.cometNuclei.instanceMatrix.needsUpdate = true;
-      // Keep InstancedMesh raycast bounds fresh (instances move every ephemeris update)
       this.cometNuclei.computeBoundingSphere();
     }
     this.syncCometTailBatch();
@@ -787,7 +784,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
     const mrScale = solarSpeed <= 12 ? 1 : Math.min(1, 0.08 * (12 / Math.max(12, solarSpeed)));
     const oScale = solarSpeed <= 12 ? 1 : Math.min(1, 0.28 * (12 / Math.max(12, solarSpeed)));
 
-    // Snap moons to exact astronomical ephemeris on reset, era switch, or epoch scrub (|stepYr| > 0.25 yr)
     if (Math.abs(deltaYr) < 1e-5 || Math.abs(stepYr) > 0.25) {
       this.moonAccumYears = solarYears;
       this.marsMoonAccumYears = solarYears;
@@ -801,7 +797,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
     const marsMoonYears = this.marsMoonAccumYears;
     const outerMoonYears = this.outerMoonAccumYears;
 
-    // Keep ephemeris & precessing Kepler moon orbit rings synced across nodal precession & physical scale switches.
     const forceMoonOrbitRebuild = Math.abs(stepYr) > 0.25;
     const physicalMoonOrbitChange = this.lastMoonOrbitPhysical !== physical;
     const rebuildEarthMoon =
@@ -875,7 +870,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
       const lockOffset = spec.id === "phobos" || spec.id === "deimos" ? -Math.PI / 2 : 0;
       mesh.rotation.y = Math.atan2(-mesh.position.x, -mesh.position.z) + lockOffset;
     }
-    // Parents moved this frame: re-offset the batched moon loops (single upload, 1 draw call)
     this.syncMoonOrbitBatch();
   }
 
@@ -885,7 +879,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
     playing: boolean,
     speed: number,
   ): void {
-    // At speed <= 1 (1 Earth day/s), Earth completes literally 2*PI rad (1 full rotation) per second
     if (this.earthSurfaceMat) {
       this.earthSurfaceMat.uniforms.uCityLightsGain.value = getEarthCityLightsGainForYear(solarYearsToCalendarYear(solarYears));
     }
@@ -894,7 +887,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
     for (const [id, surface] of this.planetSurfaces.entries()) {
       if (id === "sun") {
         if (surface.material instanceof THREE.ShaderMaterial) {
-          // Drive solar photosphere convection from simulation elapsed days (~25.38-day Carrington spin)
           surface.material.uniforms.uTime.value =
             (solarYears - ASTRO.SOLAR_DEFAULT_YEARS) * 28.0 + 1.5;
         }
@@ -935,7 +927,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
         this.saturnSurfaceMat.uniforms.uRingNormal.value.copy(this.tmpRingNorm);
       }
 
-      // Update analytical eclipse shadows & Lambert-phase planetshine using live optically-scaled radii
       const sunRoot = this.planetRoots.get("sun");
       const baseSunR = physNow ? 0.068 : PLANET_VISUALS.sun.radius;
       const sunR = baseSunR * (sunRoot ? sunRoot.scale.x : 1);
@@ -946,7 +937,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
         this.tmpNext.set(0, 0, 0);
       }
 
-      // Keep every custom planetary shader synced with world-space Sun position (floating-origin & barycenter safe, zero GC)
       for (let i = 0; i < this.sunSyncedMats.length; i++) {
         const sMat = this.sunSyncedMats[i];
         (sMat.uniforms.uSunWorldPos.value as THREE.Vector3).copy(this.tmpNext);
@@ -955,7 +945,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
         }
       }
 
-      // Moon eclipses & planetshine
       syncSolarMoonEclipseUniforms(
         this.moonMeshes,
         this.moonMats,
@@ -970,7 +959,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
         physNow,
       );
 
-      // Jupiter transit shadow from closest sunlit Galilean moon
       const jupRoot = this.planetRoots.get("jupiter");
       if (jupRoot && this.jupiterSurfaceMat) {
         jupRoot.updateWorldMatrix(true, false);
@@ -991,7 +979,6 @@ export class SolarPlanetBuilder implements SolarBuilderContext {
       }
     }
 
-    // O(1) Trojan & Hilda co-rotation with Jupiter (zero per-frame matrix rebuilds)
     if (this.trojanBeltMesh) this.trojanBeltMesh.rotation.y = this.lastJupAngle;
     if (this.hildaBeltMesh) this.hildaBeltMesh.rotation.y = this.lastJupAngle;
 

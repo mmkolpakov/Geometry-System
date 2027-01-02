@@ -1,3 +1,4 @@
+import { createShaderMaterial } from "../../shaders/factories";
 /**
  * Act 08 — 4D Polytope Hyperplane Slicing (Tesseract, 16-Cell, 24-Cell),
  * Linked Hopf Fibration Fibers (S^1 -> S^3 -> S^2), and Blue Space 4D Droplet Vault.
@@ -68,7 +69,6 @@ export function compute4DRotationAngles(
   const baseXW = state.rotXW + autoRotPhase;
   return state.dimIsoclinic
     ? {
-        // Exact left-isoclinic Clifford rotation in SO(4): equal angles in orthogonal commuting planes
         xw: baseXW,
         yz: baseXW,
         yw: 0,
@@ -117,12 +117,10 @@ export class Dimensions4DBuilder {
     const { assets } = ctx;
     const host = this.host;
 
-    // 1) Volumetric Instanced Luminous 4D Struts + Vertices for 4D Polytopes (HDR w-depth glow)
-    // Slim spectral filaments (~70% slimmer than legacy cardboard-CAD ribbons)
     const strutGeo = new THREE.CylinderGeometry(0.010, 0.010, 1, 8);
     host.polytopeStruts = new THREE.InstancedMesh(
       strutGeo,
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: POLYTOPE_STRUT_4D_VERTEX,
         fragmentShader: POLYTOPE_STRUT_4D_FRAGMENT,
         uniforms: { uTime: ctx.uGlobalTime },
@@ -150,7 +148,6 @@ export class Dimensions4DBuilder {
     host.polytopeBeads.frustumCulled = false;
     host.slice4DGroup.add(host.polytopeBeads);
 
-    // Exact solid hyperplane cross-section (Tessellated Polyhedron + Crisp Edges)
     host.sliceSolidGeo = new THREE.BufferGeometry();
     const posAttr = new THREE.BufferAttribute(new Float32Array(MAX_SLICE_VERTS * 3), 3);
     posAttr.setUsage(THREE.DynamicDrawUsage);
@@ -160,7 +157,7 @@ export class Dimensions4DBuilder {
     host.sliceSolidGeo.setAttribute("normal", normAttr);
     host.sliceSolidGeo.setDrawRange(0, 0);
 
-    host.sliceSolidMat = new THREE.ShaderMaterial({
+    host.sliceSolidMat = createShaderMaterial({
       vertexShader: SLICE_4D_STRUT_VERTEX,
       fragmentShader: SLICE_4D_STRUT_FRAGMENT,
       uniforms: {
@@ -194,7 +191,6 @@ export class Dimensions4DBuilder {
     host.sliceRefRing.rotation.x = Math.PI / 2;
     host.slice4DGroup.add(host.sliceRefRing);
 
-    // 2) Pre-allocated Volumetric Linked Hopf Fibration Tube Ribbons S^1 -> S^3 -> S^2 (1 batched draw call, ~20.5K tris, zero per-frame allocs)
     const hopfTubePos = new Float32Array(HOPF_TOTAL_VERTS * 3);
     const hopfTubeNorm = new Float32Array(HOPF_TOTAL_VERTS * 3);
     const hopfTubeCol = new Float32Array(HOPF_TOTAL_VERTS * 3);
@@ -207,7 +203,6 @@ export class Dimensions4DBuilder {
       for (let fi = 0; fi < HOPF_PER; fi++) {
         const fiberIdx = li * HOPF_PER + fi;
         const vBase = fiberIdx * HOPF_VERTS_PER_FIBER;
-        // Subtle per-fiber luminance variation helps adjacent linked Villarceau circles separate cleanly
         const fiberBoost = 0.88 + 0.24 * (0.5 + 0.5 * Math.sin((fi / HOPF_PER) * Math.PI * 2));
         hopfColor.lerpColors(this.tmpColA, this.tmpColB, latT).multiplyScalar(fiberBoost);
         for (let v = 0; v < HOPF_VERTS_PER_FIBER; v++) {
@@ -269,8 +264,7 @@ export class Dimensions4DBuilder {
     host.hopfGroup.add(this.hopfTubeMesh, hopfKeyLight, hopfRimLight, host.hopfSegments);
     host.slice4DGroup.add(host.hopfGroup);
 
-    // 3) Blue Space 4D Droplet Ambush Vault (S^3 w-sliced sphere + cutaway strong-force core)
-    host.vaultMat = new THREE.ShaderMaterial({
+    host.vaultMat = createShaderMaterial({
       vertexShader: SPHERE_VAULT_4D_VERTEX,
       fragmentShader: SPHERE_VAULT_4D_FRAGMENT,
       uniforms: {
@@ -337,7 +331,6 @@ export class Dimensions4DBuilder {
         { side: THREE.DoubleSide },
       ),
     );
-    // Glowing beveled strong-interaction cross-section cutaway rims along both cut meridians
     const cutRimMat = new THREE.MeshStandardMaterial({
       color: "#a8ecff",
       emissive: "#38c4ff",
@@ -348,7 +341,6 @@ export class Dimensions4DBuilder {
     });
     for (const phi of [0, Math.PI * 1.42]) {
       const curvePts = dropPts.map((pt) => {
-        // Match LatheGeometry (r*sin(phi), y, r*cos(phi)) followed by rotateZ(-PI/2) => (y, -r*sin(phi), r*cos(phi))
         return new THREE.Vector3(pt.y, -pt.x * Math.sin(phi), pt.x * Math.cos(phi));
       });
       const rimCurve = new THREE.CatmullRomCurve3(curvePts);
@@ -364,7 +356,6 @@ export class Dimensions4DBuilder {
     host.vaultSliceRing.rotation.x = Math.PI / 2;
     host.vaultGroup.add(host.vaultSliceRing);
 
-    // Multi-layered concentric 4D strong-force field generator & quark-gluon core inside cutaway Droplet
     const coilGoldMat = new THREE.MeshStandardMaterial({
       color: "#e2b25c",
       emissive: "#6b4310",
@@ -385,7 +376,6 @@ export class Dimensions4DBuilder {
       envMapIntensity: 1.4,
     });
     const fluxNodeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 2.2, 2.8) });
-    // Concentric accelerator coils + orthogonal strong-interaction containment rings
     const coilSpecs: readonly [number, number, number, number, number, boolean][] = [
       [0.32, 0.014, 0.28, 0.15, 0.0, true],
       [0.26, 0.011, 1.32, 0.55, 0.4, false],
@@ -400,7 +390,6 @@ export class Dimensions4DBuilder {
       mRing.rotation.set(rx, ry, rz);
       host.vaultCore.add(mRing);
     }
-    // Faceted geodesic strong-force cage + radial magnetic-flux pylons + 12 gluon-flux nodes
     const cageMesh = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.185, 0),
       new THREE.MeshBasicMaterial({
@@ -418,7 +407,6 @@ export class Dimensions4DBuilder {
       else if (p === 2) pylon.rotation.x = Math.PI / 2;
       host.vaultCore.add(pylon);
     }
-    // 12 gluon-flux nodes share one geometry in a single InstancedMesh draw call
     const fluxNodes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.016, 10, 8), fluxNodeMat, 12);
     const fluxDummy = new THREE.Object3D();
     for (let n = 0; n < 12; n++) {
@@ -429,7 +417,6 @@ export class Dimensions4DBuilder {
     }
     fluxNodes.instanceMatrix.needsUpdate = true;
     host.vaultCore.add(fluxNodes);
-    // Pulsating inner quark-gluon singularity core
     host.vaultCore.add(
       new THREE.Mesh(
         new THREE.SphereGeometry(0.115, 24, 18),
@@ -442,7 +429,6 @@ export class Dimensions4DBuilder {
     );
     host.vaultGroup.add(host.vaultCore);
 
-    // Book III 4D Tomb megastructure: 3 nested ancient bronze/obsidian ring arcs with fractured monolith end-caps & drifting shards
     const tombMat = new THREE.MeshStandardMaterial({
       color: "#c8a464",
       metalness: 0.88,
@@ -460,8 +446,6 @@ export class Dimensions4DBuilder {
       envMap: assets.envMap,
     });
     const shardGeo = new THREE.DodecahedronGeometry(0.055, 0);
-    // Fractured end-caps + drifting shards are baked into two InstancedMeshes (bronze / obsidian),
-    // one draw call per material instead of 36 individual meshes.
     const shardMatrices: { mat: THREE.Material; arc: THREE.Object3D; local: THREE.Matrix4 }[] = [];
     const shardDummy = new THREE.Object3D();
     const addFracturedEndShards = (
@@ -478,12 +462,10 @@ export class Dimensions4DBuilder {
       };
       for (const endAng of [0, arcAngle]) {
         const dirSign = endAng === 0 ? -1 : 1;
-        // Jagged fractured end-cap slab sealing the open torus break
         shardDummy.position.set(Math.cos(endAng) * radius, Math.sin(endAng) * radius, 0);
         shardDummy.scale.set(1.25, 0.78, 0.95);
         shardDummy.rotation.set(seedBase * 0.7, endAng, seedBase * 1.1);
         bake(matA);
-        // 3 drifting broken monolith shards trailing off each fractured arc tip
         for (let s = 1; s <= 3; s++) {
           const sa = endAng + dirSign * (0.045 * s + 0.015 * ((seedBase + s) % 3));
           const sr = radius + ((s % 2 === 0 ? 1 : -1) * 0.045 * s);
@@ -514,8 +496,6 @@ export class Dimensions4DBuilder {
       }
     };
 
-    // Book III outer tomb arc: slim luminous depth-faded spectral filament (75% thinner than
-    // the legacy matte-tan cardboard ribbon) so the 4D fragment & collapse dominate the frame.
     const tombFilamentGeo = new THREE.TorusGeometry(2.15, 0.008, 8, 96, Math.PI * 1.62);
     {
       const uvAttr = tombFilamentGeo.attributes.uv as THREE.BufferAttribute;
@@ -561,7 +541,6 @@ export class Dimensions4DBuilder {
     bakeShardInstances(host.tombRing);
     host.vaultGroup.add(host.tombRing);
 
-    // Book III 4D Tomb "drying puddle" evaporating 4D-bubble horizon filament (slim luminous ring, zero matte cardboard band)
     host.tombEvapMat = new THREE.MeshBasicMaterial({
       color: "#7cd8ff",
       transparent: true,
@@ -591,7 +570,6 @@ export class Dimensions4DBuilder {
 
     host.slice4DGroup.add(host.vaultGroup);
 
-    // Start all 4D sub-assemblies hidden until DimensionsScene syncs exact visibility for the active mode/object.
     host.polytopeStruts.visible = false;
     host.polytopeBeads.visible = false;
     host.sliceSolidMesh.visible = false;
@@ -754,7 +732,6 @@ export class Dimensions4DBuilder {
   }
 
   updateHopfFibration(angles: RotationAngles4D): void {
-    // Cache Hopf fibers when 4D rotation angles are unchanged (zero redundant CPU recomputation while paused)
     if (
       Number.isFinite(this.lastHopfAngles.xw) &&
       Math.abs(angles.xw - this.lastHopfAngles.xw) <= 1e-4 &&
@@ -790,7 +767,6 @@ export class Dimensions4DBuilder {
 
     for (let f = 0; f < HOPF_FIBER_COUNT; f++) {
       const fSegBase = f * HOPF_STEPS * 6;
-      // Fiber centroid inside the convex projected Villarceau ellipse guarantees a C^infty seam-free normal frame
       let cx = 0;
       let cy = 0;
       let cz = 0;
@@ -830,7 +806,6 @@ export class Dimensions4DBuilder {
           tz = 0;
         }
 
-        // Project centroid-outward vector orthogonal to tangent T
         const rx = px - cx;
         const ry = py - cy;
         const rz = pz - cz;
@@ -840,7 +815,6 @@ export class Dimensions4DBuilder {
         let nz = rz - tz * rDotT;
         let nLen = Math.hypot(nx, ny, nz);
         if (nLen <= 1e-5) {
-          // Fallback orthogonal basis if fiber momentarily passes through centroid
           const ax = Math.abs(ty) > 0.9 ? 1 : 0;
           const ay = Math.abs(ty) > 0.9 ? 0 : 1;
           nx = ty * 0 - tz * ay;
@@ -852,7 +826,6 @@ export class Dimensions4DBuilder {
         ny /= nLen;
         nz /= nLen;
 
-        // Right-handed binormal B = T x N
         const bx = ty * nz - tz * ny;
         const by = tz * nx - tx * nz;
         const bz = tx * ny - ty * nx;

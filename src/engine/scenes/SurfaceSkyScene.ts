@@ -206,7 +206,6 @@ export class SurfaceSkyScene implements ISceneController {
     ) {
       this.surfaceLastPreset = state.triplePreset;
       this.surfaceYawInitialized = true;
-      // Aim observatory azimuth & realistic observer latitude so the dominant sun frames above-right of the Pyramid apex
       let bestIdx = 0;
       let bestScore = -1e9;
       for (let idx = 0; idx < sky.stars.length; idx++) {
@@ -288,7 +287,6 @@ export class SurfaceSkyScene implements ISceneController {
       cols[i].setRGB(lr, lg, lb);
       fluxes[i] = THREE.MathUtils.lerp(s.flux, shot.flux, opening);
 
-      // Logarithmic angular radius mapping across [0.06° .. 14°] so close suns tower realistically
       const clampedDeg = THREE.MathUtils.clamp(
         0.14 + Math.log1p(Math.max(0, s.angularRadiusDeg) * 3.8) * 1.95,
         0.06,
@@ -336,8 +334,6 @@ export class SurfaceSkyScene implements ISceneController {
       }
     }
 
-    // Route the dominant sky sun through one constant shadow-casting DirectionalLight
-    // to eliminate shader-recompilation flicker and avoid double-lighting.
     const domLight = this.surfaceSunLights[dominantSunIdx];
     if (domLight) {
       const domDir = dirs[dominantSunIdx];
@@ -378,7 +374,6 @@ export class SurfaceSkyScene implements ISceneController {
     const daylight = THREE.MathUtils.clamp(daylightAccum * 1.1, 0.015, 1.0);
     const sTime = this.surfaceLocalTime;
 
-    // Tidal clustering rises ONLY during extreme live multi-sun syzygy (not at calm t=0 landing — Roche-limit honesty).
     let syzygy = 0;
     for (let i = 0; i < 3; i++) {
       for (let j = i + 1; j < 3; j++) {
@@ -417,8 +412,6 @@ export class SurfaceSkyScene implements ISceneController {
       }
     }
 
-    // Secondary actinic rim: strongest non-dominant sun backlights the pyramid faces
-    // the key light leaves in shadow, keeping the multi-sun terminator readable.
     let secIdx = -1;
     let secW = -1;
     for (let i = 0; i < 3; i++) {
@@ -488,7 +481,6 @@ export class SurfaceSkyScene implements ISceneController {
         const obsPos = new THREE.Vector3(...this.camera.pos);
         ctx.aimCameraAtDirection(this.tmpPos.set(0, 0.035, -1).normalize(), 54, obsPos);
       } else if (state.surfaceAimTarget === "colonnade") {
-        // Dramatic oblique perspective looking down the right weathered stone pendulum colonnade toward the Great Pyramid
         const alleyPos = new THREE.Vector3(30.4, 2.15, -14.4);
         const lookAtPyr = this.tmpPos.set(2.0, 3.05, -24.2).sub(alleyPos).normalize();
         ctx.aimCameraAtDirection(lookAtPyr, 44, alleyPos);
@@ -516,7 +508,6 @@ export class SurfaceSkyScene implements ISceneController {
     }
     this.fog.color.lerp(this.tmpColA.setHex(0xe88a54), opening).multiplyScalar(0.18 + 0.82 * daylight);
     this.fog.density = 0.0078 + 0.0034 * daylight + 0.0016 * tempNorm;
-    // Warm desert sand light with cool slate shadow bounce for cinematic chiaroscuro on the Pyramid.
     SurfaceAtmosphereBuilder.updateSkyLighting(this, state, daylight, tempNorm, sTime, dirs, cols, dominantSunIdx);
 
     if (this.syzygyBoulders) {
@@ -538,8 +529,6 @@ export class SurfaceSkyScene implements ISceneController {
       this.syzygyBoulders.instanceMatrix.needsUpdate = true;
     }
 
-    // Dual-cable heavy iron pendulums swing cleanly perpendicular to the crossbar around local X,
-    // batched into 2 InstancedMeshes (wires + bobs) with amplitude driven by multi-sun tidal flux.
     if (stepDt > 0 || !this.pendulumsInitialized) {
       this.pendulumsInitialized = true;
        const tidalAmp = 0.25 + Math.min(0.24, Math.sqrt(Math.max(0, sky.totalFluxSolar)) * 0.09) + this.syzygyStrength * 0.16;
@@ -554,7 +543,6 @@ export class SurfaceSkyScene implements ISceneController {
         const sinS = Math.sin(swing);
         const cosS = Math.cos(swing);
 
-        // Two suspension cables (left/right at +/-0.11 X, center -1.575 along hanging vector)
         dummy.rotation.set(swing, 0, 0);
         dummy.scale.setScalar(g.scale);
         const wireY = g.y - 1.575 * g.scale * cosS;
@@ -566,7 +554,6 @@ export class SurfaceSkyScene implements ISceneController {
         dummy.updateMatrix();
         this.pendulumWiresInstanced.setMatrixAt(i * 2 + 1, dummy.matrix);
 
-        // Heavy bronze bob at -3.15 along hanging vector
         dummy.position.set(g.x, g.y - 3.15 * g.scale * cosS, g.z - 3.15 * g.scale * sinS);
         dummy.updateMatrix();
         this.pendulumBobsInstanced.setMatrixAt(i, dummy.matrix);

@@ -1,7 +1,5 @@
 import * as THREE from "three";
-
 export type ShaderUniforms = Record<string, THREE.IUniform | { value: unknown }>;
-
 export interface ShaderSpec {
   vertexShader: string;
   fragmentShader: string;
@@ -9,21 +7,17 @@ export interface ShaderSpec {
   defines?: Record<string, string | number>;
   materialParams?: THREE.ShaderMaterialParameters;
 }
-
 const shaderSpecs = new Map<string, ShaderSpec>();
 const SHARED_PSF_VIEWPORT_SCALE = { value: 540 };
 const SHARED_PSF_PIXEL_RATIO = { value: 1 };
-
 export function syncRadialPsfViewport(cssHeight: number, pixelRatio: number): void {
   const clampedPixelRatio = Math.max(0.5, pixelRatio);
   SHARED_PSF_PIXEL_RATIO.value = clampedPixelRatio;
   SHARED_PSF_VIEWPORT_SCALE.value = Math.max(1, cssHeight * clampedPixelRatio * 0.5);
 }
-
 function cloneUniforms(uniforms: ShaderUniforms = {}): ShaderUniforms {
   return THREE.UniformsUtils.clone(uniforms as Record<string, THREE.IUniform>);
 }
-
 export function registerShaderSpec(id: string, spec: ShaderSpec): void {
   if (shaderSpecs.has(id)) return;
   shaderSpecs.set(id, {
@@ -33,11 +27,9 @@ export function registerShaderSpec(id: string, spec: ShaderSpec): void {
     ...(spec.materialParams ? { materialParams: { ...spec.materialParams } } : {}),
   });
 }
-
 export function getRegisteredShaderSpecs(): ReadonlyMap<string, ShaderSpec> {
   return new Map(shaderSpecs);
 }
-
 export function createRegisteredShaderMaterial(
   id: string,
   uniforms: ShaderUniforms = {},
@@ -62,7 +54,6 @@ export function createRegisteredShaderMaterial(
     },
   });
 }
-
 export interface RadialPsfPointsMaterialOptions {
   color?: THREE.ColorRepresentation;
   size?: number;
@@ -77,7 +68,6 @@ export interface RadialPsfPointsMaterialOptions {
   dither?: boolean;
   map?: THREE.Texture | null;
 }
-
 export class RadialPsfPointsMaterial extends THREE.ShaderMaterial {
   declare size: number;
   declare opacity: number;
@@ -144,7 +134,6 @@ export class RadialPsfPointsMaterial extends THREE.ShaderMaterial {
     this.name = "RadialPsfPointsMaterial";
   }
 }
-
 export const RADIAL_PSF_VERTEX = /* glsl */ `
   uniform float uSize;
   uniform bool uSizeAttenuation;
@@ -163,7 +152,6 @@ export const RADIAL_PSF_VERTEX = /* glsl */ `
     gl_Position = projectionMatrix * mvPosition;
   }
 `;
-
 export const RADIAL_PSF_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uOpacity;
@@ -200,12 +188,10 @@ export const RADIAL_PSF_FRAGMENT = /* glsl */ `
     #include <colorspace_fragment>
   }
 `;
-
 registerShaderSpec("radialPsfPoints", {
   vertexShader: RADIAL_PSF_VERTEX,
   fragmentShader: RADIAL_PSF_FRAGMENT,
 });
-
 export function createRadialPsfPointsMaterial(
   options: RadialPsfPointsMaterialOptions = {},
 ): RadialPsfPointsMaterial {

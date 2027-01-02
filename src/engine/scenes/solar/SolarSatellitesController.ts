@@ -241,10 +241,7 @@ export class SolarSatellitesController {
         flyDist: phys => phys ? HISTORICAL_ORBITAL_PHYSICAL_FLY_DIST : HISTORICAL_ORBITAL_OVERVIEW_FLY_DIST,
         bias: "default",
       });
-      // The registry has no measured launch phases. Separate co-orbiting models for picking.
       const el = { ...orbit, id, name: entry.name.en, noradId: 0, epoch: "", meanMotion: orbit.meanMotionRevPerDay, meanAnomalyDeg: 360 * index / historical.length };
-      // Schematic tracks share the same local frame as their rings. Compress the
-      // Gateway ellipse to fit between the lunar surface and the Earth neighborhood.
       const lunar = MAJOR_MOONS[0];
       const earthLog = !orbit.center;
       const radius = orbit.center === "moon" ? lunar.radius * (1.5 + orbit.perigeeKm / 1737.4) :
@@ -263,7 +260,6 @@ export class SolarSatellitesController {
     earthLog = false, shellOffsetVis = 0): void {
     const e = el.eccentricity;
     const pts: THREE.Vector3[] = [];
-    // Uniform eccentric-anomaly sampling (192 steps) eliminates polygonal corners at perigee on high-e Molniya orbits (e=0.72+)
     const segs = e > 0.25 ? 192 : 128;
     const m0Rad = (el.meanAnomalyDeg * Math.PI) / 180;
     for (let k = 0; k < segs; k++) {
@@ -326,7 +322,6 @@ export class SolarSatellitesController {
       } else {
         mesh = buildArktikaSatellite(assets.metalNormalTex, assets.envMap, st.id);
         mesh.scale.setScalar(ARKTIKA_SCALE);
-        // Authentic high-eccentricity Molniya orbit (~0.735) compressed per-point strictly inside Moon
         const arktikaEl = { ...st, eccentricity: Math.min(0.95, st.eccentricity) };
         this.addTrack(st.id, mesh, arktikaEl, semiMajorKm, st.meanMotion, "#988ef2", 0.45, false, true, 0);
       }
@@ -394,7 +389,6 @@ export class SolarSatellitesController {
             ? buildStarmanRoadster(assets.metalNormalTex, assets.envMap, p.id)
             : buildEuropaClipper(assets.metalNormalTex, assets.envMap, p.id);
       if (p.id === "jwst") {
-        // Restrained local fill so gold beryllium mirrors stay legible without triggering rectangular HDR bloom artifacts
         const jwstKey = new THREE.PointLight("#fff2d6", 0.28, 0.55, 1.4);
         jwstKey.position.set(0.18, 0.14, 0.22);
         const jwstRim = new THREE.PointLight("#9cc4ff", 0.16, 0.55, 1.4);
@@ -452,7 +446,6 @@ export class SolarSatellitesController {
       });
     }
 
-    // Wire NASA Parker Solar Probe (parker.glb) on its close-perihelion heliocentric ellipse
     this.parkerGroup = buildEuropaClipper(assets.metalNormalTex, assets.envMap, "parker");
     upgradeGroupWithNASA_GLB(
       this.parkerGroup,
@@ -490,7 +483,6 @@ export class SolarSatellitesController {
     const m0Rad = (PARKER_PROBE_SPEC.m0Deg * Math.PI) / 180;
     const sqrtOneMinusE = Math.sqrt(1 - e);
     const sqrtOnePlusE = Math.sqrt(1 + e);
-    // Uniform true-anomaly sampling (240 steps) offset by m0Rad keeps BOTH perihelion (0.046 AU) and aphelion razor-smooth
     for (let i = 0; i <= 240; i++) {
       const nu = (i / 240) * Math.PI * 2;
       const eccAnom = 2 * Math.atan2(sqrtOneMinusE * Math.sin(nu * 0.5), sqrtOnePlusE * Math.cos(nu * 0.5));
@@ -540,7 +532,6 @@ export class SolarSatellitesController {
       const yr = ASTRO.SOLAR_DEFAULT_YEARS + t * 3.35;
       const pr = propagateOsculatingHeliocentric(clipper, yr);
       arcPts.push(solarScalePoint(pr.positionAu.x, pr.positionAu.y, pr.positionAu.z, physical, pTmp).clone());
-      // Smooth sine taper fades both endpoints cleanly to 0 (eliminates abrupt floating orbit stubs)
       const fade = Math.pow(Math.sin(t * Math.PI), 0.75);
       arcCols.push(baseCol.r * fade, baseCol.g * fade, baseCol.b * fade);
     }
@@ -596,7 +587,6 @@ export class SolarSatellitesController {
     const isReal = state.solarEra === "real-2026";
     if (!isReal) this.lastDeepSpacePhysical = null;
     const deepSpaceScaleChanged = isReal && this.lastDeepSpacePhysical !== physical;
-    // Stay visible across Overview AND 1:1 Physical scale (parent earthInertialGroup scales cleanly!)
     this.earthRealOrbitGroup.visible = isReal;
     const moon = this.targets.get("moon")?.object;
     const spec = MAJOR_MOONS[0];
@@ -608,11 +598,9 @@ export class SolarSatellitesController {
       this.group.worldToLocal(this.lunarFrame.position);
       const earthScale = this.group.getWorldScale(this.tmpScale).x || 1;
       const lunarScale = physical ? spec.physicalOrbitRadius / spec.orbitRadius : 1;
-      // Track the Moon's optical shrink so lunar craft & rings never dwarf the optically scaled Moon
       const baseMoonR = Math.max(1e-6, physical ? spec.physicalRadius : spec.radius);
       const moonOptical = Math.min(1, Math.max(0.02, moon.scale.x / baseMoonR));
       this.lunarFrame.scale.setScalar((lunarScale * moonOptical) / earthScale);
-      // Apollo/Artemis craft never render larger than 28% of the Moon's current optical radius
       const craftScaleCap = 0.28 * moon.scale.x;
       for (const mesh of this.historicalMeshes.values()) {
         if (mesh.parent !== this.lunarFrame) continue;
@@ -647,8 +635,6 @@ export class SolarSatellitesController {
       } else {
         evaluateKeplerPoint(track.el, track.radius, phase, this.tmpKepler);
       }
-      // lunarFrame / cislunarFrame / earthRealOrbitGroup already carry the parent body's position;
-      // child meshes stay strictly in parent-frame local Kepler coordinates matching their orbit ring.
       track.mesh.position.copy(this.tmpKepler);
       track.mesh.lookAt(track.mesh.parent!.getWorldPosition(this.tmpPos));
     }
@@ -727,7 +713,6 @@ export class SolarSatellitesController {
         if (p.id === "jwst" && earthRoot) {
           marker.scale.setScalar(physical ? 0.05 : 0.56);
           const earthDir = this.tmpDir.copy(earthRoot.position).normalize();
-          // True Sun-Earth L2 lies strictly BEYOND the Moon's orbit (~1.42 x lunar distance in observatory scaling)
           const l2Offset = moonOrbitR * 1.42;
           marker.position
             .copy(earthRoot.position)

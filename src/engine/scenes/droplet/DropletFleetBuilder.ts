@@ -1,3 +1,5 @@
+import { DROPLET_FLEET_VERTEX, DROPLET_FLEET_FRAGMENT } from "../../shaders/actSupportShaders";
+import { createShaderMaterial } from "../../shaders/factories";
 import * as THREE from "three";
 import type { EngineContext } from "../../types";
 import { createRadialPsfPointsMaterial, type RadialPsfPointsMaterial } from "../../shaders/materialRegistry";
@@ -70,7 +72,7 @@ export class DropletFleetBuilder {
     const { assets } = ctx;
     this.jupiterLimb = new THREE.Mesh(
       new THREE.SphereGeometry(10.5, 56, 36),
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: PLANET_BESPOKE_VERTEX,
         fragmentShader: PLANET_BESPOKE_FRAGMENT,
         uniforms: {
@@ -85,8 +87,6 @@ export class DropletFleetBuilder {
       }),
     );
     this.jupiterLimb.position.set(6.4, -9.8, -19.5);
-    // jupiter.jpg: the storm is at (0.364, 0.386) in sphere UVs. Tip the
-    // southern belt toward the camera, above the bottom of the battle frame.
     this.jupiterLimb.rotation.set(-0.85, -0.92, 0.16);
     this.jupiterLimb.add(
       new THREE.Mesh(
@@ -108,7 +108,6 @@ export class DropletFleetBuilder {
     );
     exteriorGroup.add(this.jupiterLimb);
 
-    // Solar System Continuity Backdrop: Sun along key light, 4 Galilean Moons, distant Saturn & faint ecliptic arc
     const sunDir = BATTLE_SUN_POS.clone().normalize();
     this.distantSun = new THREE.Group();
     this.distantSun.position.copy(sunDir).multiplyScalar(320);
@@ -157,7 +156,6 @@ export class DropletFleetBuilder {
       });
     }
 
-    // Removed miniature floating Saturn sticker & disembodied ecliptic orbit stub behind Jupiter
 
     const builtFleet = buildDoomsdayFleet(
       assets.metalNormalTex,
@@ -187,7 +185,6 @@ export class DropletFleetBuilder {
     addPool(builtFleet.frigateHulls, builtFleet.frigateBasePositions, builtFleet.frigateBaseQuats,
       builtFleet.farHulls.count + builtFleet.carrierHulls.count);
     this.applyFleetDepthStagger(tmpDummy);
-    // Crisp cyan-white fusion drive pinpoints across the Doomsday armada
     const farDriveMat = builtFleet.farDrives.material as THREE.ShaderMaterial & {
       size?: number;
       opacity?: number;
@@ -230,12 +227,10 @@ export class DropletFleetBuilder {
           if (!(child instanceof THREE.Mesh)) return;
           if (child.userData?.fleetLod || child.name.includes("fleet_lod")) {
             child.visible = false;
-            // The shared GLB keeps this node collapsed outside Act 04.
             if (child.scale.lengthSq() === 0) child.scale.setScalar(1);
           }
           meshes.push(child);
         });
-        // Older GLBs still supply a real Blender hull, never a proxy ship.
         const srcMesh = meshes.find((mesh) => mesh.userData.fleetLod || mesh.name.includes("fleet_lod"))
           ?? meshes.sort((a, b) => b.geometry.attributes.position.count - a.geometry.attributes.position.count)[0];
         if (!srcMesh) return;
@@ -246,8 +241,6 @@ export class DropletFleetBuilder {
         const pool = this.battlePools[(h + 1) % 4];
         if (h === 3) builtFleet.fleetHulls.geometry = instGeo;
         else pool.hulls.geometry = instGeo;
-        // Lift instanced armada hulls from muddy olive-brown to crisp titanium speculars
-        // while keeping emissiveIntensity=0 so destroyed/charred ships stay dark.
         const lodMaterial = (source: THREE.Material) => {
           const material = source.clone();
           if (material instanceof THREE.MeshStandardMaterial) {
@@ -272,7 +265,6 @@ export class DropletFleetBuilder {
         pool.hulls.visible = true;
         if (this.battlePools.every(({ hulls }) => hulls.geometry !== frameZeroGeo)) frameZeroGeo.dispose();
 
-        // Elevate hero warship PBR reflection & subtle bridge/deck emissive readability against Jupiter planetshine
         shipClone.traverse((child) => {
           if (!(child instanceof THREE.Mesh)) return;
           const mats = Array.isArray(child.material) ? child.material : [child.material];
@@ -319,12 +311,11 @@ export class DropletFleetBuilder {
 
   buildEffects(ctx: EngineContext, exteriorGroup: THREE.Group) {
     const { assets } = ctx;
-    // High-velocity hyper-kinetic railgun tracers (white-hot HDR streak core + additive trail)
     const mGeo = new THREE.CylinderGeometry(0.005, 0.011, 0.44, 6);
     mGeo.rotateZ(-Math.PI / 2);
     const interceptorMesh = new THREE.InstancedMesh(
       mGeo,
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: PLASMA_TRACER_VERTEX,
         fragmentShader: PLASMA_TRACER_FRAGMENT,
         transparent: true,
@@ -346,7 +337,6 @@ export class DropletFleetBuilder {
 
     const breachLight = new THREE.PointLight("#bfe8ff", 0, 22, 2);
     const breachLight2 = new THREE.PointLight("#ffad64", 0, 18, 2);
-    // Physically motivated warm Jovian cloud-top albedo bounce illuminating hero flagship undersides
     const jovianBounceLight = new THREE.PointLight("#e8c8a2", 1.35, 36, 1.1);
     jovianBounceLight.position.set(4.5, -4.6, -10.5);
     exteriorGroup.add(breachLight, breachLight2, jovianBounceLight);
@@ -365,7 +355,7 @@ export class DropletFleetBuilder {
       });
       const flashCore = new THREE.Mesh(flashGeo, flashMat);
 
-      const fireballMat = new THREE.ShaderMaterial({
+      const fireballMat = createShaderMaterial({
         vertexShader: DROPLET_BREACH_VERTEX,
         fragmentShader: DROPLET_BREACH_FRAGMENT,
         uniforms: {
@@ -392,7 +382,7 @@ export class DropletFleetBuilder {
         hashIndex(k, 23) * Math.PI * 2,
       );
 
-      const shockRingMat = new THREE.ShaderMaterial({
+      const shockRingMat = createShaderMaterial({
         vertexShader: SHOCK_RING_VERTEX,
         fragmentShader: SHOCK_RING_FRAGMENT,
         uniforms: {
@@ -406,7 +396,6 @@ export class DropletFleetBuilder {
       });
       const shockRing = new THREE.Mesh(shockRingGeo, shockRingMat);
 
-      // Ballistic incandescent hull shards & soft-glow molten slag spray (no square pixels)
       const sparkPos = new Float32Array(sparkCount * 3);
       const sparkDirs = new Float32Array(sparkCount * 3);
       for (let s = 0; s < sparkCount; s++) {
@@ -450,40 +439,9 @@ export class DropletFleetBuilder {
       });
     }
 
-    const battleBeamMat = new THREE.ShaderMaterial({
-      vertexShader: `
-        varying vec2 vUv;
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        void main() {
-          vUv = uv;
-          vec4 localPos = vec4(position, 1.0);
-          vec3 localNorm = normal;
-          #ifdef USE_INSTANCING
-            localPos = instanceMatrix * localPos;
-            localNorm = mat3(instanceMatrix) * localNorm;
-          #endif
-          vec4 mv = modelViewMatrix * localPos;
-          vNormal = normalize(normalMatrix * localNorm);
-          vViewDir = normalize(-mv.xyz);
-          gl_Position = projectionMatrix * mv;
-        }
-      `,
-      fragmentShader: `
-        uniform vec3 uColor;
-        uniform float uOpacity;
-        varying vec2 vUv;
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        void main() {
-          float axial = smoothstep(0.0, 0.22, vUv.y) * (1.0 - smoothstep(0.62, 1.0, vUv.y));
-          float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
-          float core = ndv > 1e-4 ? pow(ndv, 1.8) : 0.0;
-          float alpha = axial * core * uOpacity;
-          if (alpha < 0.008) discard;
-          gl_FragColor = vec4(uColor * (0.82 + 0.45 * core), alpha);
-        }
-      `,
+    const battleBeamMat = createShaderMaterial({
+      vertexShader: DROPLET_FLEET_VERTEX,
+      fragmentShader: DROPLET_FLEET_FRAGMENT,
       uniforms: {
         uColor: { value: new THREE.Color(0.58, 1.12, 1.45) },
         uOpacity: { value: 0.14 },
@@ -507,7 +465,6 @@ export class DropletFleetBuilder {
     sunRim.position.copy(BATTLE_SUN_POS.clone().normalize().multiplyScalar(60));
     const orbitStarFill = new THREE.DirectionalLight("#c8dfff", 1.48);
     orbitStarFill.position.set(16, 12, 28);
-    // Strong warm ochre Jupiter-albedo upward planetshine from Jupiter (6.4, -9.8, -19.5) onto hero warship hulls
     const jupiterBounceRim = new THREE.DirectionalLight("#f5bd7e", 3.45);
     jupiterBounceRim.position.set(6.4, -9.8, -19.5);
     jupiterBounceRim.target.position.set(0.5, 0.8, -3.5);
@@ -546,8 +503,6 @@ export class DropletFleetBuilder {
         position.x += (seed - 0.5) * 0.085 + rankBend * (rollSeed - 0.5) * 0.006;
         position.y += (rollSeed - 0.5) * 0.075 + rankBend * (pitchSeed - 0.5) * 0.012;
         position.z += (pitchSeed - 0.5) * 0.12;
-        // Coherent diagonal echelon bands: lateral position maps to a depth/height stagger
-        // so the 2,000-ship fleet reads as layered 3D squadrons instead of one flat sheet.
         const echelon = Math.sin(position.x * 0.55 + position.y * 0.31 + poolIndex * 0.9) * 0.5 + 0.5;
         const echelonShift = (echelon - 0.5) * 0.52;
         position.x += echelonShift * 0.06;

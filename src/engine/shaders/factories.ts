@@ -1,11 +1,9 @@
 /**
  * Shared ShaderMaterial factories deduplicating recurring wave shells & Rayleigh atmosphere limbs.
  */
-
 import * as THREE from "three";
 import { WAVE_SHELL_FRAGMENT, WAVE_SHELL_VERTEX } from "./star";
 import { ATMOSPHERE_RIM_FRAGMENT, ATMOSPHERE_RIM_VERTEX } from "./planetAtmoRings";
-
 export function createWaveShellMaterial(
   color: THREE.ColorRepresentation,
   opacity = 0,
@@ -25,7 +23,6 @@ export function createWaveShellMaterial(
     blending: THREE.AdditiveBlending,
   });
 }
-
 export function createAtmosphereRimMaterial(options: {
   fragmentShader: string;
   uniforms: Record<string, THREE.IUniform>;
@@ -75,4 +72,9 @@ export function createAtmosphereRimMaterial(
     side: THREE.FrontSide,
     blending: THREE.AdditiveBlending,
   });
+}
+export function createShaderMaterial(
+  parameters: THREE.ShaderMaterialParameters,
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial(parameters);
 }

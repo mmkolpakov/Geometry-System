@@ -1,3 +1,8 @@
+import { createShaderMaterial } from "../../shaders/factories";
+import {
+  createOrbitLineVertexShader,
+  ORBIT_LINE_FRAGMENT,
+} from "../../shaders/actSupportShaders";
 import * as THREE from "three";
 import { COMET_SPECS, HILDA_SEMI_MAJOR_AU, MINOR_BODY_SPECS, PLUTINO_SEMI_MAJOR_AU, sampleMainBeltSemiMajorAu } from "../../../domain/systems";
 import { hashIndex } from "../../../domain/random";
@@ -10,7 +15,7 @@ import type { SolarBuilderContext } from "./SolarBuilderContext";
 const COMET_ORBIT_STEPS = 256;
 
 export function buildCometTailBatch(builder: SolarBuilderContext, ionGeo: THREE.BufferGeometry, dustGeo: THREE.BufferGeometry): boolean {
-    const baseMat = new THREE.ShaderMaterial({
+    const baseMat = createShaderMaterial({
       vertexShader: COMET_TAIL_VERTEX,
       fragmentShader: COMET_TAIL_FRAGMENT,
       uniforms: {
@@ -135,7 +140,6 @@ export function syncCometTailBatch(builder: SolarBuilderContext): void {
     const v = builder.tmpTailVec;
     for (const slot of builder.cometTailSlots) {
       const tpl = builder.cometTailTemplates[slot.templateIndex];
-      // world = T(root.position) * S(root.scale) * R(carrier.quaternion) * S(carrier.scale)
       builder.tmpTailMat.compose(builder.tmpTailOrigin, slot.carrier.quaternion, slot.carrier.scale);
       builder.tmpTailMat2
         .makeScale(slot.root.scale.x, slot.root.scale.y, slot.root.scale.z)
@@ -216,7 +220,6 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
       });
     }
 
-    // 1. Main Asteroid Belt (1200 bodies on true 3D inclined elliptical Keplerian orbits respecting 4:1..2:1 Kirkwood gaps)
     const mainCount = 1200;
     const main = builder.createBelt(beltGeo, mainCount, 0.92, 0.10);
     const colTmp = new THREE.Color();
@@ -227,13 +230,11 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
       const h4 = hashIndex(i + 7, 4);
       const h5 = hashIndex(i + 7, 5);
       const aAu = sampleMainBeltSemiMajorAu(h1);
-      // Authentic Main Belt eccentricity (Rayleigh-like 0.02..0.20) & inclination (0..15 deg)
       const e = 0.02 + 0.18 * h4 * h4;
       const incRad = (0.015 + 0.245 * h3 * h3) * (i % 2 === 0 ? 1 : -1);
       main.elements.setXYZW(i, aAu, e, incRad, h5 * Math.PI * 2);
       main.motion.setXYZW(i, hashIndex(i + 7, 6) * Math.PI * 2,
         h2 * Math.PI * 2, (Math.PI * 2) / Math.pow(aAu, 1.5), 0.0028 + (i % 6) * 0.0008);
-      // Spectral zoning: inner belt S-type silicate -> outer belt C-type carbonaceous + M-type metallic
       const outerMix = THREE.MathUtils.smoothstep(aAu, 2.35, 3.05);
       const ochre = 0.74 + h1 * 0.16;
       const amber = 0.56 + h1 * 0.13;
@@ -252,7 +253,6 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
     }
     builder.group.add(main.mesh);
 
-    // 2. Hilda 3:2 Resonance Triangle (180 bodies at a ≈ 3.97 AU, corotating around Jupiter lambda + 2πk/3)
     const hildaCount = 180;
     builder.hildaBeltMesh = new THREE.InstancedMesh(
       beltGeo,
@@ -276,7 +276,6 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
     }
     builder.group.add(builder.hildaBeltMesh);
 
-    // 3. Jupiter Trojans at L4 (+60 deg) & L5 (-60 deg) Lagrange clouds (a ≈ 5.204 AU)
     const trojanCount = 260;
     builder.trojanBeltMesh = new THREE.InstancedMesh(
       beltGeo,
@@ -301,7 +300,6 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
     }
     builder.group.add(builder.trojanBeltMesh);
 
-    // 4. Structured 3-Zone Kuiper Belt: 25% Plutinos (39.4 AU), 55% Classical Cubewanos (42-47.8 AU), 20% Scattered Disk (48-70 AU)
     const kuiperCount = 620;
     const kuiper = builder.createBelt(beltGeo, kuiperCount, 0.65, 0.08);
     for (let i = 0; i < kuiperCount; i++) {
@@ -337,7 +335,6 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
     }
     builder.group.add(kuiper.mesh);
 
-    // Real Eccentric Comets (flaring outward from coma root y=0 toward tail tip y=1)
     const ionTailGeo = new THREE.CylinderGeometry(0.022, 0.004, 1.0, 12, 1, true);
     ionTailGeo.translate(0, 0.5, 0);
     const dustTailGeo = new THREE.CylinderGeometry(0.042, 0.006, 0.80, 12, 1, true);
@@ -360,8 +357,6 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
       );
       coma.scale.setScalar(0.09);
 
-      // Batched tails render from ONE mesh: lightweight Object3D transform carriers hold only
-      // quaternion/scale/tailOpacity, so the 8 per-comet ShaderMaterial meshes are never allocated.
       let ionTail: THREE.Object3D;
       let dustTail: THREE.Object3D;
       if (tailsBatched) {
@@ -370,7 +365,7 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
       } else {
         ionTail = new THREE.Mesh(
           ionTailGeo,
-          new THREE.ShaderMaterial({
+          createShaderMaterial({
             vertexShader: COMET_TAIL_VERTEX,
             fragmentShader: COMET_TAIL_FRAGMENT,
             uniforms: {
@@ -387,7 +382,7 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
         );
         dustTail = new THREE.Mesh(
           dustTailGeo,
-          new THREE.ShaderMaterial({
+          createShaderMaterial({
             vertexShader: COMET_TAIL_VERTEX,
             fragmentShader: COMET_TAIL_FRAGMENT,
             uniforms: {
@@ -405,7 +400,6 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
       }
       root.add(coma);
       if (tailsBatched) {
-        // Tails are drawn by the single batched mesh; the carriers stay as pure transform holders
         for (const [carrier, templateIndex] of [
           [ionTail, 0],
           [dustTail, 1],
@@ -422,8 +416,6 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
         root.add(ionTail, dustTail);
       }
       builder.group.add(root);
-      // Carriers quack like the legacy tail meshes for every consumer (quaternion/scale/userData;
-      // `.material instanceof ShaderMaterial` guards simply skip on Object3D).
       builder.cometGroups.set(spec.id, {
         root,
         ionTail: ionTail as THREE.Mesh,
@@ -439,7 +431,6 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
 
     }
 
-    // One instanced draw for all comet nuclei (identical geometry + HDR emissive colour)
     const nuclei = new THREE.InstancedMesh(
       beltGeo,
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.42, 1.65) }),
@@ -447,14 +438,12 @@ export function buildCeresAndBelts(builder: SolarBuilderContext): void {
     );
     nuclei.frustumCulled = false;
     nuclei.userData = { instancedBodyIds: COMET_SPECS.map((s) => s.id) };
-    // Park every instance at zero scale until the first updatePositions() places the comets
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < COMET_SPECS.length; i++) nuclei.setMatrixAt(i, zero);
     nuclei.instanceMatrix.needsUpdate = true;
     builder.group.add(nuclei);
     builder.cometNuclei = nuclei;
 
-    // One batched draw for all comet orbit loops (shared vertex-coloured material)
     const cometSegs = COMET_ORBIT_STEPS;
     const cometGeo = new THREE.BufferGeometry();
     cometGeo.setAttribute(
@@ -509,7 +498,6 @@ export function createBelt(builder: SolarBuilderContext, template: THREE.BufferG
           vec2 orbit = aOrb1.x * vec2(cos(E) - e, sqrt(max(0.01, 1.0 - e * e)) * sin(E));
           vec2 peri = beltRotation(aOrb2.x) * orbit;
           vec2 ecl = beltRotation(aOrb1.w) * vec2(peri.x, peri.y * cos(aOrb1.z));
-          // solarScalePoint: Y up, negative ecliptic Y along scene Z.
           vec3 pointAu = vec3(ecl.x, peri.y * sin(aOrb1.z), -ecl.y);
           float r = length(pointAu);
           if (r <= 1e-6) return vec3(0.0);
@@ -539,7 +527,6 @@ export function createBelt(builder: SolarBuilderContext, template: THREE.BufferG
 export function layoutTrojans(builder: SolarBuilderContext, physical: boolean, jupAngle: number, deltaYr = 0): void {
     const scaleFactor = physical ? 0.22 : 1.0;
     const d = builder.dummy;
-    // Authentic ~148-yr libration cycle around Jupiter L4/L5 Lagrange equilibria
     const libOmega = (Math.PI * 2) / 148;
     if (builder.trojanBeltMesh && builder.trojanSeeds.length > 0) {
       for (let i = 0; i < builder.trojanSeeds.length; i++) {
@@ -646,53 +633,9 @@ export function rebuildSolarOrbitBatch(builder: SolarBuilderContext, physical: b
     geo.setAttribute("aOpacity", new THREE.BufferAttribute(opa, 1));
     geo.setAttribute("aLine", new THREE.BufferAttribute(lineIdx, 1));
 
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `
-        attribute vec3 aColor;
-        attribute float aOpacity;
-        attribute float aLine;
-        uniform vec3 uHeads[${entries.length}];
-        varying vec3 vLocalPos;
-        varying vec3 vColor;
-        varying float vOpacity;
-        varying vec3 vHeadPos;
-        varying float vViewDist;
-        void main() {
-          vLocalPos = position;
-          vColor = aColor;
-          vOpacity = aOpacity;
-          vHeadPos = uHeads[int(aLine + 0.5)];
-          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-          vViewDist = length(mvPos.xyz);
-          gl_Position = projectionMatrix * mvPos;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform float uGlobalFade;
-        varying vec3 vLocalPos;
-        varying vec3 vColor;
-        varying float vOpacity;
-        varying vec3 vHeadPos;
-        varying float vViewDist;
-
-        ${GLSL_SAFE_MATH}
-
-        void main() {
-          float phaseGain = 1.0;
-          if (dot(vHeadPos, vHeadPos) > 1e-6) {
-            vec3 h = safeNormalize(vHeadPos, vec3(1.0, 0.0, 0.0));
-            vec3 p = safeNormalize(vLocalPos, vec3(1.0, 0.0, 0.0));
-            float d = dot(p, h);
-            float side = h.x * p.z - h.z * p.x;
-            // Bright leading 3D orbital arc + soft trailing tail (works across inclined orbits)
-            phaseGain = 0.28 + 0.72 * smoothstep(-0.92, 0.96, d) + 0.16 * max(0.0, side);
-          }
-          float depthGain = mix(1.12, 0.56, smoothstep(8.0, 58.0, vViewDist));
-          float alpha = clamp(vOpacity * phaseGain * depthGain, 0.04, 0.92) * uGlobalFade;
-          if (alpha < 0.002) discard;
-          gl_FragColor = vec4(vColor, alpha);
-        }
-      `,
+    const mat = createShaderMaterial({
+      vertexShader: createOrbitLineVertexShader(entries.length),
+      fragmentShader: ORBIT_LINE_FRAGMENT.replace("__GLSL_SAFE_MATH__", GLSL_SAFE_MATH),
       uniforms: {
         uHeads: { value: builder.solarOrbitHeads },
         uGlobalFade: { value: builder.orbitOpacityFactor ?? 1.0 },

@@ -1,3 +1,11 @@
+import {
+  createPhotoidRemnantShellMaterial,
+  createPhotoidNebulaMaterial,
+  createPhotoidDebrisMaterial,
+  PHOTOID_DEBRIS_VERTEX,
+  PHOTOID_DEBRIS_FRAGMENT,
+} from "../shaders/actEffectsShaders";
+import { createShaderMaterial } from "../shaders/factories";
 /**
  * Act 06 — Decoupled Mode A (Relativistic Photoid Core-Outward Stellar Disruption)
  * and Mode B (Schwarzschild Geodesic Black Hole + Special Relativity Proper-Time Dilation).
@@ -21,8 +29,6 @@ import {
   PHOTOID_ATMOSPHERE_NDL_VERTEX,
   PHOTOID_BREAKOUT_JET_FRAGMENT,
   PHOTOID_BREAKOUT_JET_VERTEX,
-  PHOTOID_DEBRIS_FRAGMENT,
-  PHOTOID_DEBRIS_VERTEX,
   PLASMA_DETONATION_FRAGMENT,
   PLASMA_DETONATION_VERTEX,
   SHOCK_RING_FRAGMENT,
@@ -45,7 +51,7 @@ export { hoveringClockRate } from "./photoid/PhotoidClocksBuilder";
 const PHOTOID_RESTING_EMISSIVE_INTENSITY = 0.015;
 
 function createPhotoidAtmosphereMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
+  return createShaderMaterial({
     vertexShader: PHOTOID_ATMOSPHERE_NDL_VERTEX,
     fragmentShader: PHOTOID_ATMOSPHERE_NDL_FRAGMENT,
     transparent: true,
@@ -127,34 +133,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.starRoot.add(this.starMesh);
     this.remnantCore = new THREE.Mesh(
       new THREE.SphereGeometry(0.22, 32, 24),
-      new THREE.ShaderMaterial({
-        vertexShader: /* glsl */ `
-          varying vec3 vNormal;
-          varying vec3 vViewDir;
-          void main() {
-            vec4 mv = modelViewMatrix * vec4(position, 1.0);
-            vNormal = normalize(normalMatrix * normal);
-            vViewDir = normalize(-mv.xyz);
-            gl_Position = projectionMatrix * mv;
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform float uOpacity;
-          varying vec3 vNormal;
-          varying vec3 vViewDir;
-          void main() {
-            float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
-            float core = pow(ndv, 3.2);
-            float inner = pow(ndv, 1.65);
-            float halo = pow(ndv, 1.05);
-            vec3 col = vec3(3.0, 3.3, 4.0) * core
-              + vec3(0.55, 0.95, 2.05) * inner
-              + vec3(0.14, 0.34, 0.85) * halo;
-            float falloff = smoothstep(0.0, 0.42, ndv);
-            float alpha = clamp(falloff * falloff * uOpacity, 0.0, 1.0);
-            gl_FragColor = vec4(col, alpha);
-          }
-        `,
+      createPhotoidRemnantShellMaterial({
         uniforms: { uOpacity: { value: 0 } },
         transparent: true,
         depthWrite: false,
@@ -163,26 +142,7 @@ export class PhotoidTimeScene implements ISceneController {
     );
     this.remnantCore.visible = false;
     this.starRoot.add(this.remnantCore);
-    this.remnantNebulaMat = new THREE.ShaderMaterial({
-      vertexShader: PHOTOID_DEBRIS_VERTEX,
-      fragmentShader: /* glsl */ `
-        uniform float uTime;
-        uniform float uOpacity;
-        varying vec3 vLocalPos;
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        void main() {
-          float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
-          float swirl = 0.55 + 0.45 * sin(vLocalPos.x * 7.5 + vLocalPos.y * 5.2 - uTime * 0.9)
-            * cos(vLocalPos.z * 6.8 + uTime * 0.65);
-          float innerGlow = pow(ndv, 1.85);
-          float shellGlow = pow(clamp(1.0 - ndv * 0.65, 0.0, 1.0), 1.6) * smoothstep(0.0, 0.25, ndv);
-          vec3 col = mix(vec3(1.15, 0.46, 0.16), vec3(0.58, 0.88, 1.65), innerGlow * 0.65) * (0.78 + 0.42 * swirl);
-          float alpha = clamp((innerGlow * 0.45 + shellGlow * 0.55) * (0.55 + 0.45 * swirl) * uOpacity, 0.0, 0.78);
-          if (alpha < 0.005) discard;
-          gl_FragColor = vec4(col, alpha);
-        }
-      `,
+    this.remnantNebulaMat = createPhotoidNebulaMaterial(PHOTOID_DEBRIS_VERTEX, {
       uniforms: {
         uTime: ctx.uGlobalTime,
         uOpacity: { value: 0 },
@@ -201,7 +161,7 @@ export class PhotoidTimeScene implements ISceneController {
     const jetGeo = new THREE.CylinderGeometry(0.46, 0.055, 2.35, 36, 18, true);
     jetGeo.translate(0, 1.175, 0);
     jetGeo.rotateZ(-Math.PI / 2);
-    this.exitJetMat = new THREE.ShaderMaterial({
+    this.exitJetMat = createShaderMaterial({
       vertexShader: PHOTOID_BREAKOUT_JET_VERTEX,
       fragmentShader: PHOTOID_BREAKOUT_JET_FRAGMENT,
       uniforms: {
@@ -234,7 +194,7 @@ export class PhotoidTimeScene implements ISceneController {
       this.companionStars.push(cMesh);
       this.companionBaseY.push(c.pos[1]);
     }
-    this.doomedPlanetMat = new THREE.ShaderMaterial({
+    this.doomedPlanetMat = createShaderMaterial({
       vertexShader: SCORCHED_WORLD_VERTEX,
       fragmentShader: SCORCHED_WORLD_FRAGMENT,
       uniforms: { uScorch: { value: PHOTOID_RESTING_EMISSIVE_INTENSITY } },
@@ -264,7 +224,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.starRoot.add(this.doomedPlanetMesh, this.doomedOrbitRing);
     this.shockShell = new THREE.Mesh(
       new THREE.SphereGeometry(1, 36, 24),
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: PHOTOID_DEBRIS_VERTEX,
         fragmentShader: PHOTOID_DEBRIS_FRAGMENT,
         uniforms: {
@@ -281,7 +241,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.shockShell.position.set(-0.56, 0, 0);
     this.shockShell.visible = false;
     this.starRoot.add(this.shockShell);
-    this.equatorialShockMat = new THREE.ShaderMaterial({
+    this.equatorialShockMat = createShaderMaterial({
       vertexShader: SHOCK_RING_VERTEX,
       fragmentShader: SHOCK_RING_FRAGMENT,
       uniforms: {
@@ -300,7 +260,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.equatorialShockRing.rotation.x = Math.PI / 2;
     this.equatorialShockRing.visible = false;
     this.starRoot.add(this.equatorialShockRing);
-    this.plasmaMat = new THREE.ShaderMaterial({
+    this.plasmaMat = createShaderMaterial({
       vertexShader: PLASMA_DETONATION_VERTEX,
       fragmentShader: PLASMA_DETONATION_FRAGMENT,
       uniforms: {
@@ -322,14 +282,14 @@ export class PhotoidTimeScene implements ISceneController {
       new THREE.MeshBasicMaterial({ color: new THREE.Color(4.5, 6.2, 9.0) }),
     );
     core.scale.setScalar(1.15);
-    const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), new THREE.ShaderMaterial({
+    const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), createShaderMaterial({
       vertexShader: PHOTOID_LENS_VERTEX, fragmentShader: PHOTOID_LENS_FRAGMENT,
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     }));
     this.photoidGroup.add(lens);
     this.wakeCone = new THREE.Mesh(
       new THREE.CylinderGeometry(0.022, 0.19, 3.6, 32, 1, true),
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
         uniforms: {
@@ -347,7 +307,7 @@ export class PhotoidTimeScene implements ISceneController {
     this.wakeCone.position.x = -1.8;
     const wakeEnvelope = new THREE.Mesh(
       new THREE.CylinderGeometry(0.012, 0.34, 3.2, 24, 1, true),
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
         uniforms: {
@@ -364,7 +324,7 @@ export class PhotoidTimeScene implements ISceneController {
     wakeEnvelope.position.y = -0.15;
     this.wakeCone.add(wakeEnvelope);
     this.photoidGroup.add(core, this.wakeCone);
-    const beamLance = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.045, 1.2, 12, 1, true), new THREE.ShaderMaterial({
+    const beamLance = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.045, 1.2, 12, 1, true), createShaderMaterial({
       vertexShader: MACH_WAKE_VERTEX, fragmentShader: MACH_WAKE_FRAGMENT,
       uniforms: { uTime: ctx.uGlobalTime, uColor: { value: new THREE.Color(2.4, 5.0, 10.5) }, uOpacity: { value: 0.9 } },
       transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -384,62 +344,7 @@ export class PhotoidTimeScene implements ISceneController {
     const debGeo = new THREE.BufferGeometry();
     debGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(debCount * 3), 3));
     debGeo.setAttribute("aSeed", new THREE.BufferAttribute(debSeeds, 4));
-    this.debrisMat = new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `
-        attribute vec4 aSeed;
-        uniform float uPostCycle;
-        uniform float uPixelRatio;
-        varying float vAlpha;
-        varying float vHeat;
-        varying float vBeam;
-        varying vec2 vScreenDir;
-        void main() {
-          float theta = aSeed.x * 6.2831853;
-          float phi = acos(2.0 * aSeed.y - 1.0);
-          float speed = 0.85 + aSeed.z * 2.65;
-          // Bias relativistic jet anisotropy along +X impact axis
-          vec3 dir = normalize(vec3(sin(phi) * cos(theta) + 0.42, cos(phi) * 0.78, sin(phi) * sin(theta)));
-          float r = 0.62 + uPostCycle * speed * 1.45;
-          vec3 pos = dir * r;
-          // Normalized relativistic Doppler beaming factor delta^3 / delta_max^3
-          vec3 wPos = (modelMatrix * vec4(pos, 1.0)).xyz;
-          vec3 viewDir = normalize(cameraPosition - wPos);
-          float beta = 0.52;
-          float mu = clamp(dot(dir, viewDir), -1.0, 1.0);
-          float ratio = (1.0 - beta) / max(1.0 - beta * mu, 1e-4);
-          vBeam = 0.42 + 0.58 * clamp(ratio * ratio * ratio, 0.0, 1.0);
-          vHeat = clamp(1.0 - uPostCycle * (0.45 + 0.45 * aSeed.w), 0.0, 1.0);
-          vAlpha = smoothstep(0.02, 0.14, uPostCycle) * (1.0 - 0.62 * smoothstep(0.65, 1.0, uPostCycle));
-          vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-          vec4 clip0 = projectionMatrix * mv;
-          vec4 clip1 = projectionMatrix * (modelViewMatrix * vec4(pos + dir * 0.18, 1.0));
-          vec2 sd = (clip1.xy / max(0.001, clip1.w)) - (clip0.xy / max(0.001, clip0.w));
-          float sdLen = length(sd);
-          vScreenDir = sdLen > 1e-4 ? vec2(sd.x, -sd.y) / sdLen : vec2(1.0, 0.0);
-          gl_PointSize = clamp((38.0 * uPixelRatio * (0.5 + 0.7 * aSeed.z)) / max(1.0, -mv.z), 2.5, 22.0 * uPixelRatio);
-          gl_Position = clip0;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        varying float vAlpha;
-        varying float vHeat;
-        varying float vBeam;
-        varying vec2 vScreenDir;
-        void main() {
-          vec2 uv = gl_PointCoord - 0.5;
-          float along = dot(uv, vScreenDir);
-          float across = dot(uv, vec2(-vScreenDir.y, vScreenDir.x));
-          // Relativistic velocity-stretched ejecta streak along projected blast trajectory
-          vec2 stretched = vec2(along * 1.1, across * 2.7);
-          float r2 = dot(stretched, stretched);
-          if (r2 > 0.25 || vAlpha < 0.01) discard;
-          float core = exp(-r2 * 18.0);
-          vec3 hot = vec3(1.52, 1.46, 1.42);
-          vec3 ember = vec3(1.28, 0.50, 0.15);
-          vec3 col = mix(ember, hot, vHeat) * vBeam;
-          gl_FragColor = vec4(col, core * vAlpha * 0.85);
-        }
-      `,
+    this.debrisMat = createPhotoidDebrisMaterial({
       uniforms: {
         uPostCycle: { value: 0 },
         uPixelRatio: { value: 1.0 },
@@ -649,7 +554,6 @@ export class PhotoidTimeScene implements ISceneController {
           }
         }
       }
-      // Volumetric exploding solar fireball + expanding blast shock ring
       const strength = energyStrength;
       this.plasmaShell.visible = metrics.energyExceedsBindingLowerBound && breakoutPhase > 0.01 && breakoutPhase < 0.94;
       if (this.plasmaShell.visible) {
@@ -660,7 +564,6 @@ export class PhotoidTimeScene implements ISceneController {
       }
       this.shockShell.visible = metrics.energyExceedsBindingLowerBound && cycle >= 0.19 && cycle < 0.98 && strength > 0.1;
       const shockMaxSpan = 2.65 + strength * 1.1;
-      // Sedov–Taylor similarity in a uniform medium, starting at the photosphere.
       const shockRadius = 0.65 + Math.pow(breakoutPhase, 2 / 5) * shockMaxSpan;
       if (this.shockShell.visible) {
         const flash = cycle < 0.12 ? 1 - cycle / 0.12 : 0;
@@ -683,12 +586,10 @@ export class PhotoidTimeScene implements ISceneController {
 
       this.debrisStream.visible = metrics.energyExceedsBindingLowerBound && breakoutPhase > 0.02;
       this.debrisMat.uniforms.uPostCycle.value = breakoutPhase;
-      // Subtle bounded parallax bob on distant companion stars (zero cumulative drift)
       for (let i = 0; i < this.companionStars.length; i++) {
         const cs = this.companionStars[i];
         cs.position.y = (this.companionBaseY[i] ?? 0) + Math.sin(elapsed * 0.25 + i * 2.1) * 0.05;
       }
-      // Blaauw (1961) slingshot on ΔM > M/2: break circular orbit at breakoutPhase = 0.14 (cycle = 0.52)
       const orbitOmega = 0.42;
       const orbitR = 1.72;
       const orbitTiltY = 0.14;
@@ -700,7 +601,6 @@ export class PhotoidTimeScene implements ISceneController {
         const ang0 = tUnbind * orbitOmega + 0.95;
         const cos0 = Math.cos(ang0);
         const sin0 = Math.sin(ang0);
-        // Exact position r0 and tangential orbital velocity v0 at unbinding
         const r0x = cos0 * orbitR;
         const r0y = sin0 * orbitTiltY;
         const r0z = sin0 * orbitR;
@@ -711,7 +611,6 @@ export class PhotoidTimeScene implements ISceneController {
         const erx = r0x / r0Len;
         const ery = r0y / r0Len;
         const erz = r0z / r0Len;
-        // Radial Sedov-Taylor blast-wave impulse smooth ramp once shock engulfs r = 1.72
         const vrImmediate = 0.14;
         const vrBlast = 0.28;
         const tauBlast = 0.55;
@@ -722,13 +621,11 @@ export class PhotoidTimeScene implements ISceneController {
           r0y + v0y * tau + ery * blastDisp,
           r0z + v0z * tau + erz * blastDisp,
         );
-        // Accelerating chaotic tumble as shock front impacts the unbound world
         this.doomedPlanetMesh.rotation.set(
           Math.sin(tau * 1.9) * Math.min(1.0, tau * 0.55) * 0.68,
           elapsed * 0.7 + tau * tau * 0.85,
           tau * 1.35,
         );
-        // Intense crust scorch on shock impact, cooling toward dark ember as planet escapes
         const shockPeak = THREE.MathUtils.clamp((shockRadius - 1.35) / 0.75, 0, 1);
         const coolFactor = 0.14 + 0.86 * Math.exp(-tau * 0.58);
         this.doomedPlanetMat.uniforms.uScorch.value =
@@ -752,7 +649,6 @@ export class PhotoidTimeScene implements ISceneController {
       (this.doomedOrbitRing.material as THREE.LineBasicMaterial).opacity = orbitOpacity;
       this.doomedOrbitRing.visible = orbitOpacity > 0.002;
     } else {
-      // Mode B: Relativistic Time Dilation (SR velocity + Schwarzschild gravity well, clocks always visible)
       syncPhotoidConsequence(0, "dilation", false, 0, state.testMode);
       this.clockBuilder.update(dt, elapsed, state, ctx, labelsOut, portraitClockScale);
     }

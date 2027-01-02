@@ -1,3 +1,5 @@
+import { NUCLEAR_PASTA_VERTEX, NUCLEAR_PASTA_FRAGMENT } from "../../shaders/actSupportShaders";
+import { createShaderMaterial } from "../../shaders/factories";
 /**
  * Extracted QCD Nuclear Pasta 3D subsystem for Act 04 (DropletQCDScene).
  * Builds Gnocchi, Spaghetti, Lasagna, Anti-Lasagna, Uniform Core, neutron gas & femtometer chamber.
@@ -11,7 +13,6 @@ import {
   type NuclearPastaPhase,
 } from "../../../domain/sagaPhysics";
 import type { EngineContext } from "../../types";
-import { NUCLEAR_PASTA_FRAGMENT, NUCLEAR_PASTA_VERTEX } from "../../shaders";
 
 export interface NuclearPastaModule {
   group: THREE.Group;
@@ -28,7 +29,7 @@ export function createNuclearPastaModule(
   const shaders: THREE.ShaderMaterial[] = [];
 
   const createPastaShader = (coreHex: string, edgeHex: string): THREE.ShaderMaterial => {
-    const mat = new THREE.ShaderMaterial({
+    const mat = createShaderMaterial({
       vertexShader: NUCLEAR_PASTA_VERTEX,
       fragmentShader: NUCLEAR_PASTA_FRAGMENT,
       uniforms: {
@@ -41,7 +42,6 @@ export function createNuclearPastaModule(
     return mat;
   };
 
-  // 1) BCC Gnocchi lattice (body-centered cubic minimizes Coulomb energy in the inner crust)
   const buildGnocchi = (): THREE.Group => {
     const g = new THREE.Group();
     const geo = new THREE.IcosahedronGeometry(0.22, 3);
@@ -90,7 +90,6 @@ export function createNuclearPastaModule(
     return g;
   };
 
-  // 2) Hexagonal (triangular) 2D Spaghetti lattice (ground-state rod packing at 0.035–0.050 fm^-3)
   const buildSpaghetti = (): THREE.Group => {
     const g = new THREE.Group();
     const mat = createPastaShader("#c87c45", "#f6bd7c");
@@ -141,7 +140,6 @@ export function createNuclearPastaModule(
     return g;
   };
 
-  // 3) Lasagna sheets linked by helicoidal "parking-garage" topological screw ramps (Berry et al. 2016)
   const buildLasagna = (): THREE.Group => {
     const g = new THREE.Group();
     const mat = createPastaShader("#4695b8", "#9ce3f7");
@@ -161,7 +159,6 @@ export function createNuclearPastaModule(
       m.position.y = yBase;
       g.add(m);
     }
-    // Two opposite-handed helicoidal screw ramps bridging all four lasagna layers
     for (const [cx, cz, handed] of [[-0.48, 0.38, 1], [0.52, -0.42, -1]] as const) {
       const rampPts: THREE.Vector3[] = [];
       for (let k = 0; k <= 28; k++) {
@@ -174,7 +171,6 @@ export function createNuclearPastaModule(
     return g;
   };
 
-  // 4) Anti-Spaghetti (Bucatini) / Swiss-Cheese inverted phase: solid nuclear matrix perforated by hexagonal neutron-gas tunnels
   const buildAntiLasagna = (): THREE.Group => {
     const g = new THREE.Group();
     const shape = new THREE.Shape();
@@ -214,7 +210,6 @@ export function createNuclearPastaModule(
     return g;
   };
 
-  // 5) Uniform npeμ superfluid core: continuous volumetric Fermi fluid density shells (zero boxy cube-around-ball)
   const buildUniformCore = (): THREE.Group => {
     const g = new THREE.Group();
     const inner = new THREE.Mesh(
@@ -283,27 +278,11 @@ export function createNuclearPastaModule(
   );
   group.add(neutronGas);
 
-  // Femtometer 10 fm laboratory void chamber: occludes distant macro stars & Milky Way behind QCD nuclear pasta
   const pastaVoidSphere = new THREE.Mesh(
     new THREE.SphereGeometry(18, 24, 16),
-    new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `
-        varying vec3 vDir;
-        void main() {
-          vDir = normalize(position);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        varying vec3 vDir;
-        void main() {
-          float elev = clamp(1.0 - abs(vDir.y), 0.0, 1.0);
-          vec3 zenith = vec3(0.003, 0.006, 0.013);
-          vec3 equator = vec3(0.008, 0.017, 0.036);
-          vec3 col = mix(zenith, equator, pow(max(elev, 1e-4), 1.6));
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
+    createShaderMaterial({
+      vertexShader: NUCLEAR_PASTA_VERTEX,
+      fragmentShader: NUCLEAR_PASTA_FRAGMENT,
       side: THREE.BackSide,
       depthWrite: true,
     }),

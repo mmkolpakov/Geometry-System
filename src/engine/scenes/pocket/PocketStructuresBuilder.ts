@@ -119,7 +119,6 @@ export class PocketStructuresBuilder {
       return mesh;
     };
 
-    // 1. Kitchen garden bed foundation plinth extending -0.08 below lowest corner islandGroundY
     const gardenX = POCKET647_LAYOUT.garden.x;
     const gardenZ = -POCKET647_LAYOUT.garden.y;
     const centerGroundY = islandGroundY(gardenX, gardenZ);
@@ -138,7 +137,6 @@ export class PocketStructuresBuilder {
       gardenStoneMat,
       [gardenX, foundationBottomY + foundationH * 0.5, gardenZ],
     );
-    // Lower weathered timber skirt collar flush beneath the GLB garden walls tying seamlessly into the stone plinth
     const skirtTopY = centerGroundY + 0.020;
     const skirtBotY = minCornerY - 0.012;
     const skirtH = Math.max(0.030, skirtTopY - skirtBotY);
@@ -156,7 +154,6 @@ export class PocketStructuresBuilder {
         [gardenX, skirtBotY + skirtH * 0.5, gardenZ + side * 0.207],
       );
     }
-    // Corner anchor posts driven -0.08 below islandGroundY
     const postTopY = centerGroundY + 0.044;
     const postH = postTopY - foundationBottomY;
     for (const sx of [-0.216, 0.216]) {
@@ -170,14 +167,12 @@ export class PocketStructuresBuilder {
       }
     }
 
-    // 2. Beveled Returners relief frames & antique-brass cosmological inlays on the Obsidian Gate jambs & lintel
     const gateX = POCKET647_LAYOUT.gate.x;
     const gateZ = -POCKET647_LAYOUT.gate.y;
     const gateY = islandGroundY(gateX, gateZ) - POCKET647_LAYOUT.gate.groundInset;
     const jambFrontZ = gateZ + 0.081;
     for (const side of [-1, 1] as const) {
       const jx = gateX + side * 0.235;
-      // Stepped beveled outer pilaster edge + recessed vertical panel frame
       addDetail(
         `gate-relief-bevel-${side < 0 ? "l" : "r"}`,
         new THREE.BoxGeometry(0.016, 0.615, 0.016),
@@ -191,7 +186,6 @@ export class PocketStructuresBuilder {
         obsidianMat,
         [jx, gateY + 0.372, jambFrontZ - 0.002],
       );
-      // Twin slender vertical antique-brass Returners channels flanking the carved face
       for (const ox of [-0.019, 0.019]) {
         addDetail(
           "gate-returners-brass-rail",
@@ -200,7 +194,6 @@ export class PocketStructuresBuilder {
           [jx + ox, gateY + 0.372, jambFrontZ + 0.004],
         );
       }
-      // Engraved geometric Returners epoch glyph bars across each jamb
       for (let g = 0; g < 6; g++) {
         const gy = gateY + 0.145 + g * 0.092;
         const barW = g % 2 === 0 ? 0.042 : 0.026;
@@ -212,7 +205,6 @@ export class PocketStructuresBuilder {
         );
       }
     }
-    // Stepped obsidian frieze & Returners brass cornice bar across the lintel face
     const lintelFrontZ = gateZ + 0.092;
     addDetail(
       "gate-lintel-frieze-frame",
@@ -235,7 +227,6 @@ export class PocketStructuresBuilder {
       );
     }
 
-    // 3. Polished obsidian & antique-brass collar trim elevating the ecosphere plinth
     const pedX = POCKET647_LAYOUT.pedestal.x;
     const pedZ = -POCKET647_LAYOUT.pedestal.y;
     const pedY = islandGroundY(pedX, pedZ) - POCKET647_LAYOUT.pedestal.groundInset;
@@ -291,8 +282,6 @@ export class PocketStructuresBuilder {
       return mesh;
     };
 
-    // Solid fieldstone bank abutments deeply rooted below islandGroundY on both riverbanks
-    // plus flanking masonry cheek piers rising cleanly above the meadow turf beside the bridge approach.
     for (const side of [-1, 1] as const) {
       const label = side < 0 ? "west" : "east";
       const ax = bridgeX + side * 0.252;
@@ -319,8 +308,6 @@ export class PocketStructuresBuilder {
       }
     }
 
-    // Twin continuous curved oak arch stringers hugging the underside of all 9 bridge planks
-    // and socketing seamlessly into both stone bank abutments.
     const plankUndersideBaseY = BRIDGE_DECK_BASE_Y - BRIDGE_PLANK_THICKNESS * 0.5 - 0.0005;
     const stringerGeo = buildCurvedArchBeamGeometry(0.252, 0.024, plankUndersideBaseY, 0.024, 0.018, 24);
     for (const zSide of [-1, 1] as const) {
@@ -332,7 +319,6 @@ export class PocketStructuresBuilder {
       );
     }
 
-    // Continuous dark-oak under-deck soffit spine beneath the plank seams so no air gap slices between planks.
     const soffitGeo = buildCurvedArchBeamGeometry(0.232, 0.128, plankUndersideBaseY - 0.0005, 0.011, 0.004, 24);
     addSupportMesh(
       "bridge-deck-soffit",
@@ -405,12 +391,10 @@ export class PocketStructuresBuilder {
       return mesh;
     };
 
-    // A shallow bevelled meadow island gives the immediate proxy the same grounded footprint as the GLB.
     const islandBaseY = islandGroundY(0, 0) - 0.06;
     addCylinder(1.18, 1.25, 0.12, [0, islandBaseY, 0], meadowEdgeMat, 64);
     addCylinder(1.16, 1.19, 0.038, [0, islandBaseY + 0.079, 0], meadowMat, 64);
 
-    // Cottage at the canonical Three.js coordinates from pocket-647.v1.json.
     const cottageX = POCKET647_LAYOUT.cottage.x;
     const cottageZ = -POCKET647_LAYOUT.cottage.y;
     const cottageGroundY = islandGroundY(cottageX, cottageZ);
@@ -434,12 +418,10 @@ export class PocketStructuresBuilder {
     gable.castShadow = true;
     gable.receiveShadow = true;
     fallback.add(gable);
-    // True A-frame pitched gable roof slabs (atan2(0.17, 0.24) ≈ 0.62 rad) sitting flush on the extruded plaster gable
     addBox([0.34, 0.036, 0.40], [cottageX - 0.135, cottageGroundY + 0.472, cottageZ], roofMat, [0, 0, 0.62]);
     addBox([0.34, 0.036, 0.40], [cottageX + 0.135, cottageGroundY + 0.472, cottageZ], roofMat, [0, 0, -0.62]);
     addBox([0.07, 0.044, 0.43], [cottageX, cottageGroundY + 0.558, cottageZ], roofMat);
 
-    // Front porch and warm window accents make the fallback read as a home on frame zero.
     const porchZ = cottageZ + 0.225;
     addBox([0.46, 0.034, 0.16], [cottageX, cottageGroundY + 0.098, porchZ], timberMat);
     addBox([0.48, 0.026, 0.18], [cottageX, cottageGroundY + 0.275, porchZ], roofMat, [-0.16, 0, 0]);
@@ -453,7 +435,6 @@ export class PocketStructuresBuilder {
     }
     addBox([0.075, 0.16, 0.018], [cottageX, cottageGroundY + 0.16, cottageZ + 0.166], timberMat);
 
-    // The chimney body is centered on the canonical smoke origin from pocket-647.v1.json.
     const chimneyX = POCKET647_CHIMNEY_ANCHOR.x;
     const chimneyZ = POCKET647_CHIMNEY_ANCHOR.zThree;
     const chimneyGroundY = islandGroundY(chimneyX, chimneyZ);
@@ -462,7 +443,6 @@ export class PocketStructuresBuilder {
     addCylinder(0.018, 0.014, 0.045, [chimneyX - 0.016, chimneyGroundY + 0.635, chimneyZ], timberMat, 10);
     addCylinder(0.018, 0.014, 0.045, [chimneyX + 0.016, chimneyGroundY + 0.635, chimneyZ], timberMat, 10);
 
-    // Arched timber footbridge deck & railings seated directly on bridgeSupports (exact Blender -> Three.js Y-up coords).
     const bridgeX = POCKET647_LAYOUT.bridge.x;
     const bridgeZ = -POCKET647_LAYOUT.bridge.y;
     for (let step = -4; step <= 4; step++) {
@@ -505,7 +485,6 @@ export class PocketStructuresBuilder {
       }
     }
 
-    // Low pasture fence and the raised kitchen garden bed from pocket-647.v1.json (skirt rooted -0.08 below terrain).
     const gardenX = POCKET647_LAYOUT.garden.x;
     const gardenZ = -POCKET647_LAYOUT.garden.y;
     const gardenGroundY = islandGroundY(gardenX, gardenZ);
@@ -535,7 +514,6 @@ export class PocketStructuresBuilder {
     addBox([0.68, 0.018, 0.018], [-0.59, gardenGroundY + 0.10, fenceZ], timberMat);
     addBox([0.68, 0.018, 0.018], [-0.59, gardenGroundY + 0.055, fenceZ], timberMat);
 
-    // Obsidian Gate jambs, stepped lintel, and brass aperture trim around the live portal.
     const gateX = POCKET647_LAYOUT.gate.x;
     const gateZ = -POCKET647_LAYOUT.gate.y;
     const gateGroundY = islandGroundY(gateX, gateZ);
@@ -550,7 +528,6 @@ export class PocketStructuresBuilder {
     addBox([0.64, 0.028, 0.20], [gateX, gateGroundY + 0.72, gateZ], obsidianMat);
     addBox([0.39, 0.014, 0.012], [gateX, gateGroundY + 0.645, gateZ + 0.088], brassMat);
 
-    // Obsidian and antique-brass ecosphere pedestal from pocket-647.v1.json.
     const pedestalX = POCKET647_LAYOUT.pedestal.x;
     const pedestalZ = -POCKET647_LAYOUT.pedestal.y;
     const pedestalGroundY = islandGroundY(pedestalX, pedestalZ);
@@ -643,8 +620,6 @@ export function buildPocketPortal(
   smokePoints.frustumCulled = false;
   sanctuaryGroup.add(smokePoints);
 
-  // 5. Morris–Thorne 3D portal aperture nestled inside the matte-black monolithic Gate/Door
-  // Opaque depth-writing aperture ensures transparent brook water behind the gate can never sort or bleed over it.
   const portalMat = createPocketShaderMaterial("pocket.portal", {
     uniforms: {
       uTime: { value: 0 },

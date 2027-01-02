@@ -52,7 +52,6 @@ export function emitSolarLabels(
   const selectedId = state.selectedSolarBody;
   const calYear = solarYearsToCalendarYear(solarYears);
   const isReal = state.solarEra === "real-2026";
-  // Quiet Story mode (collapsed Console) keeps only major planets, light wave, and any explicitly selected body
   const quietLanding = state.hudCollapsed;
   const formatDecimal = (value: number) =>
     value.toFixed(1).replace(".", UI_STRINGS[state.locale].archAudit.decimalSeparator);
@@ -69,7 +68,6 @@ export function emitSolarLabels(
     return labelY;
   };
 
-  // Detect close-up inspection of a planet or the Sun so distant background labels never stamp across its face
   ctx.getCameraPosition(tmpCamPos);
   const earth = planets.planetRoots.get("earth");
   const earthDistance = earth ? tmpCamPos.distanceTo(earth.getWorldPosition(tmpPos)) : Infinity;

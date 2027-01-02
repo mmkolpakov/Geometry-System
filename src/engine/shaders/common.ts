@@ -1,23 +1,19 @@
 /**
  * Shared procedural GLSL noise, FBM, and NaN-safe math helpers for Ephemeris shaders.
  */
-
 export const GLSL_SAFE_MATH = /* glsl */ `
   vec3 safeNormalize(vec3 v, vec3 fallback) {
     float l2 = dot(v, v);
     return l2 > 1e-10 ? v * inversesqrt(l2) : fallback;
   }
-
   float safePow(float base, float exponent) {
     return base > 1e-5 ? pow(base, exponent) : 0.0;
   }
 `;
-
 export const GLSL_NOISE_2D = /* glsl */ `
   float hash2(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
   }
-
   float noise2(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
@@ -28,7 +24,6 @@ export const GLSL_NOISE_2D = /* glsl */ `
       f.y
     );
   }
-
   float fbm2(vec2 p) {
     float v = 0.0;
     float a = 0.5;
@@ -40,14 +35,12 @@ export const GLSL_NOISE_2D = /* glsl */ `
     return v;
   }
 `;
-
 export const GLSL_NOISE_3D = /* glsl */ `
   float hash(vec3 p) {
     p = fract(p * 0.3183099 + 0.1);
     p *= 17.0;
     return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
   }
-
   float noise(vec3 x) {
     vec3 i = floor(x);
     vec3 f = fract(x);
@@ -61,7 +54,6 @@ export const GLSL_NOISE_3D = /* glsl */ `
     );
   }
 `;
-
 export const GLSL_FBM_3D = /* glsl */ `
   ${GLSL_NOISE_3D}
   float fbm(vec3 p) {
@@ -75,7 +67,6 @@ export const GLSL_FBM_3D = /* glsl */ `
     return v;
   }
 `;
-
 /**
  * Analytical ray-sphere angular coverage eclipse test:
  * returns 0 (full sunlight) .. 1 (total umbra), smooth penumbra band of width 2*sigma.
@@ -98,7 +89,6 @@ export const GLSL_ECLIPSE_MATH = /* glsl */ `
     return 1.0 - smoothstep(max(0.0, alpha - sigma), alpha + sigma, theta);
   }
 `;
-
 /** Sin-free 2D hash & Hermite bilinear value noise (shared by Act 08 infall veil & Act 09 sky dome). */
 export const GLSL_HASH21_VNOISE = /* glsl */ `
   float hash21(vec2 p) {
@@ -106,7 +96,6 @@ export const GLSL_HASH21_VNOISE = /* glsl */ `
     p += dot(p, p + 45.32);
     return fract(p.x * p.y);
   }
-
   float vnoise(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
@@ -118,7 +107,6 @@ export const GLSL_HASH21_VNOISE = /* glsl */ `
     );
   }
 `;
-
 /** 2D value noise with analytical partial derivatives (val, d/dx, d/dy). */
 export const GLSL_NOISE_2D_DERIV = /* glsl */ `
   float hash12(vec2 p) {
@@ -126,7 +114,6 @@ export const GLSL_NOISE_2D_DERIV = /* glsl */ `
     q += dot(q, q.yzx + 33.33);
     return fract((q.x + q.y) * q.z);
   }
-
   vec3 n2d(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
@@ -144,13 +131,11 @@ export const GLSL_NOISE_2D_DERIV = /* glsl */ `
     );
   }
 `;
-
 /** Jiménez (2014) Interleaved Gradient Noise & triangular dither helper (eliminates 8-bit banding). */
 export const GLSL_IGN = /* glsl */ `
   float ign(vec2 p) {
     return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
   }
-
   float ignTriangular(vec2 p) {
     return ign(p) + ign(p + vec2(17.0, 31.0)) - 1.0;
   }

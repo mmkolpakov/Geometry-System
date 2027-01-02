@@ -56,7 +56,6 @@ export function evaluatePastoralRidgeHeights(angleRad: number): {
   farHeight: number;
   nearHeight: number;
 } {
-  // Canonicalize the shared endpoint before evaluating floating-point sine.
   if (angleRad === -Math.PI) angleRad = Math.PI;
   const ridgeNoiseA =
     0.5 + 0.5 * Math.sin(angleRad * 3.0 + Math.sin(angleRad * 2.0) * 1.4);
@@ -68,7 +67,6 @@ export function evaluatePastoralRidgeHeights(angleRad: number): {
   };
 }
 
-// Cross-toolchain SSOT loaded from `src/data/layouts/pocket-647.v1.json` (Blender Z-up -> Three.js Y-up: z = -y_b)
 const OAK_TREES: readonly [number, number, number, number][] = POCKET647_LAYOUT.oaks.map(
   (o) => [o.x, o.y, o.height, o.variant] as const,
 );
@@ -100,7 +98,6 @@ function createOakLeafSprayTexture(): THREE.Texture {
   };
 
   c.scale(size / 256, size / 256);
-  // Fine branching woody twigs radiating from the base of the sprig
   c.lineCap = "round";
   c.strokeStyle = "rgba(68, 52, 34, 0.92)";
   const twigs = [
@@ -120,7 +117,6 @@ function createOakLeafSprayTexture(): THREE.Texture {
     c.stroke();
   }
 
-  // Paint 68 overlapping botanical lobed oak/orchard leaves for crisp silhouette & depth
   const drawLeaf = (cx: number, cy: number, ang: number, len: number, wid: number, lightBoost: number) => {
     c.save();
     c.translate(cx, cy);
@@ -134,7 +130,6 @@ function createOakLeafSprayTexture(): THREE.Texture {
     grad.addColorStop(1, `hsl(${hue - 12}, ${sat + 12}%, ${Math.min(44, baseL + 11)}%)`);
     c.fillStyle = grad;
 
-    // Lobed deciduous leaf silhouette (smooth natural serrations)
     c.beginPath();
     c.moveTo(0, 0);
     for (let i = 1; i <= 24; i++) {
@@ -145,7 +140,6 @@ function createOakLeafSprayTexture(): THREE.Texture {
     c.closePath();
     c.fill();
 
-    // Subtle midrib vein
     c.strokeStyle = `hsla(${hue + 8}, ${sat}%, ${Math.min(72, baseL + 18)}%, 0.42)`;
     c.lineWidth = 1.25;
     c.beginPath();
@@ -194,7 +188,6 @@ function buildLeafClusterGeometry(radius: number): THREE.BufferGeometry {
       [-radius, radius],
     ];
     for (const [lx, ly] of corners) {
-      // Tilt slightly around local X so top-down cameras never see edge-on paper strips
       const ry = ly * ct;
       const rz = ly * st;
       const wx = lx * ca - rz * sa;
@@ -217,8 +210,6 @@ function buildLeafClusterGeometry(radius: number): THREE.BufferGeometry {
 function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
   const radSegs = 40;
   const angSegs = 96;
-  // Overlap the central 1.22 half-width mesh under its edge, then lift the
-  // skirt smoothly to the shared height so axes have no hole or z-fighting seam.
   const rInner = 1.16;
   const rOuter = 38.0;
   const positions: number[] = [];
@@ -231,7 +222,6 @@ function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
       const a = (ia / angSegs) * Math.PI * 2;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r;
-      // Keep the overlap below the central mesh and reach the hill height at its edge.
       const overlap = THREE.MathUtils.clamp((1.22 - r) / (1.22 - rInner), 0, 1);
       const y = pastoralTerrainY(x, z) - overlap * 0.025;
       positions.push(x, y, z);
@@ -243,7 +233,6 @@ function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
     for (let ia = 0; ia < angSegs; ia++) {
       const a = ir * stride + ia;
       const b = a + stride;
-      // Upward-facing (+Y) normals in Three.js XZ plane
       indices.push(a, a + 1, b, b, a + 1, b + 1);
     }
   }
@@ -257,7 +246,6 @@ function buildRollingHillsSkirtGeometry(): THREE.BufferGeometry {
 function buildCrossBladeGeometry(height: number, width: number): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
-  // Soft 3-blade arching organic meadow tuft (replaces wide boxy paper crosses with fine tapered blades)
   for (let b = 0; b < 3; b++) {
     const base = positions.length / 3;
     const ang = (b / 3) * Math.PI * 2 + 0.35;
@@ -296,7 +284,6 @@ export function buildPastoralValley(
   pastoralWorldGroup: THREE.Group,
   sunDirVec: THREE.Vector3,
 ) {
-  // 2. Enclosed 1 km² Pastoral World Enclosure (Sky Vault + Seamless Rolling Hills — portal3d only)
   const skyVaultMat = createPocketShaderMaterial("pocket.skyVault", {
     uniforms: {
       uTime: { value: 0 },
@@ -340,7 +327,6 @@ export function buildPocketTerrain(
   sanctuaryGodRaysGroup: THREE.Group,
   sunDirVec: THREE.Vector3,
 ) {
-  // Winding animated GLSL brook surface ribbon with smooth 72-step banks
   const brookPts: number[] = [];
   const brookUvs: number[] = [];
   const brookSegs = 72;
@@ -384,7 +370,6 @@ export function buildPocketTerrain(
   brookMesh.renderOrder = 1;
   sanctuaryGroup.add(brookMesh);
 
-  // Sun-aligned crepuscular golden-hour shafts filtering past the oak canopy (gated off in eco & SwiftShader CI)
   const godRaysMat = createPocketShaderMaterial("pocket.godRays", {
     uniforms: {
       uTime: { value: 0 },
@@ -411,7 +396,6 @@ export function buildPocketTerrain(
   sanctuaryGodRaysGroup.visible = !ctx.isSoftwareRenderer;
   sanctuaryGroup.add(sanctuaryGodRaysGroup);
 
-  // 4. Live GTA-6 GPU Wind-Swaying Wheat Field & Meadow Grass Tufts (0 KB GLB cost!)
   const floraMat = createPocketShaderMaterial("pocket.flora", {
     uniforms: {
       uTime: { value: 0 },
@@ -431,7 +415,6 @@ export function buildPocketTerrain(
     return seed / 4294967296;
   };
   for (let i = 0; i < wheatCount; i++) {
-    // Exact wheat field bounds in Three.js Y-up (Blender yb in [-0.82,-0.18] => z in [0.18,0.82])
     const wx = 0.28 + nextRand() * 0.64;
     const wz = 0.19 + nextRand() * 0.62;
     const wy = islandGroundY(wx, wz) - 0.008;
@@ -459,11 +442,9 @@ export function buildPocketTerrain(
   let attempts = 0;
   while (placedGrass < grassCount && attempts < grassCount * 6) {
     attempts++;
-    // Feather meadow tufts cleanly right up to the 1.24 sanctuary perimeter envelope.
     const gx = (nextRand() * 2 - 1) * 1.20;
     const gz = (nextRand() * 2 - 1) * 1.20;
     if (Math.hypot(gx, gz) > 1.24) continue;
-    // Avoid cottage footprint, tilled soil, wheat patch, brook bed & Gate terrace
     const brookCx = 0.18 * Math.sin(-gz * 2.1 + 0.4) - 0.06;
     if (Math.abs(gx - brookCx) < 0.145) continue;
     if (gx > 0.24 && gx < 0.96 && gz > 0.14 && gz < 0.86) continue;
@@ -478,7 +459,6 @@ export function buildPocketTerrain(
     dummy.scale.set(gs, gs * (0.82 + nextRand() * 0.34), gs);
     dummy.updateMatrix();
     grassInstanced.setMatrixAt(placedGrass, dummy.matrix);
-    // Subtle warm buttercup/cream wildflowers woven naturally through deep olive-emerald turf (zero silvery glare)
     const flowerRoll = nextRand();
     if (flowerRoll > 0.972) {
       tmpCol.setHSL(0.125 + nextRand() * 0.02, 0.68, 0.54); // warm buttercup
@@ -497,7 +477,6 @@ export function buildPocketTerrain(
   if (grassInstanced.instanceColor) grassInstanced.instanceColor.needsUpdate = true;
   sanctuaryGroup.add(grassInstanced);
 
-  // 4b. Photorealistic GPU-Instanced Backlit Botanical Oak-Leaf Canopy, Orchard Boughs & Kitchen Garden Foliage (0 KB GLB!)
   const leafSprayTex = createOakLeafSprayTexture();
   const oakFoliageMat = createPocketShaderMaterial("pocket.oakFoliage", {
     uniforms: {
@@ -542,7 +521,6 @@ export function buildPocketTerrain(
     const crownCenterY = gz + h * 0.78;
     const crownCenterZ = -(tyB + leanYB);
 
-    // 4 primary forked bough lobes + 1 sunlit apex lobe matching Blender's connected add_bm_limb tips
     const lobes: [number, number, number, number][] = [
       [tx + leanX * 1.2, gz + h * 0.88, -(tyB + leanYB * 1.2), h * 0.19],
     ];
@@ -557,7 +535,6 @@ export function buildPocketTerrain(
 
     for (const [lx, ly, lz, lRad] of lobes) {
       for (let k = 0; k < perLobe; k++) {
-        // Volumetric shell distribution biased slightly toward outer sunlit twigs
         const u = nextRand() * 2 - 1;
         const phi = nextRand() * Math.PI * 2;
         const rShell = Math.pow(0.25 + 0.75 * nextRand(), 0.58) * lRad;
@@ -577,7 +554,6 @@ export function buildPocketTerrain(
         dummy.updateMatrix();
         oakFoliageInstanced.setMatrixAt(fIdx, dummy.matrix);
 
-        // Spherical foliage-proxy normal from whole tree crown center for smooth cinema lighting
         normTmp.set(px - crownCenterX, (py - crownCenterY) * 1.25 + 0.04, pz - crownCenterZ);
         const distFromCenter = normTmp.length();
         if (distFromCenter > 1e-4) normTmp.divideScalar(distFromCenter);
@@ -590,7 +566,6 @@ export function buildPocketTerrain(
         const heightAo = Math.min(1, Math.max(0.12, (py - (gz + h * 0.46)) / (h * 0.62)));
         canopyAoArr[fIdx] = Math.min(1, radialAo * 0.55 + heightAo * 0.45);
 
-        // Rich natural deciduous palette: deep moss-olive shadows -> warm golden-green sunlit crown tips
         const hueBase = variant === 0 ? 0.255 : 0.215;
         const hueShift = (nextRand() - 0.5) * 0.045 - canopyAoArr[fIdx] * 0.025;
         const sat = 0.25 + nextRand() * 0.12;
@@ -602,7 +577,6 @@ export function buildPocketTerrain(
     }
   }
 
-  // Cultivated leafy vegetable/herb rows growing inside the raised timber kitchen garden bed (x=-0.60, z=+0.52)
   for (let r = 0; r < 4; r++) {
     const rz = 0.52 + 0.135 - r * 0.090;
     for (let c = 0; c < 16; c++) {
@@ -624,7 +598,6 @@ export function buildPocketTerrain(
     }
   }
 
-  // Soft pastoral shrubs & ferns tucking the cottage plinth, bridge abutments & square island perimeter into the hills
   const bushCenters: [number, number, number][] = [
     [-1.08, -0.48, 0.10],
     [-1.08, 0.68, 0.10],
@@ -664,7 +637,6 @@ export function buildPocketTerrain(
 
   const oakFoliageSanctuaryCount = fIdx;
 
-  // Grounded distant woodland copses: short tapered trunks anchored into terrain + dark ground shadows + lush broad 3-tier crowns
   const totalValleyTrees = valleyGroves * valleyTreesPerGrove;
   const trunkGeo = new THREE.CylinderGeometry(0.008, 0.020, 0.16, 7);
   trunkGeo.translate(0, 0.055, 0);
@@ -696,14 +668,12 @@ export function buildPocketTerrain(
       const groundY = pastoralTerrainY(x, z);
       const scale = 1.05 + nextRand() * 0.55;
 
-      // Short tapered trunk anchored -0.04 below pastoralTerrainY beneath the broad overhanging oak canopy
       dummy.position.set(x, groundY - 0.04, z);
       dummy.rotation.set((nextRand() - 0.5) * 0.08, angle + tree * 1.1, (nextRand() - 0.5) * 0.08);
       dummy.scale.set(scale, scale * (0.90 + nextRand() * 0.28), scale);
       dummy.updateMatrix();
       valleyTrunks.setMatrixAt(tIdx, dummy.matrix);
 
-      // Grounded dark contact shadow disc hugging terrain slope under each woodland tree
       const gxPlus = pastoralTerrainY(x + 0.15, z) - groundY;
       const gzPlus = pastoralTerrainY(x, z + 0.15) - groundY;
       dummy.position.set(x - 0.05 * scale, groundY + 0.008, z + 0.04 * scale);
@@ -713,7 +683,6 @@ export function buildPocketTerrain(
       valleyShadows.setMatrixAt(tIdx, dummy.matrix);
       tIdx++;
 
-      // Broad overlapping 3-tier deciduous oak copse silhouette (dense shaded base -> wide mid canopy -> sunlit dome)
       const tierSpecs: readonly [number, number, number, number, number][] = [
         [0.095, 2.20, 1.48, 0.26, 0.22],
         [0.155, 1.88, 1.38, 0.56, 0.29],
@@ -753,14 +722,12 @@ export function buildPocketTerrain(
   if (oakFoliageInstanced.instanceColor) oakFoliageInstanced.instanceColor.needsUpdate = true;
   sanctuaryGroup.add(oakFoliageInstanced);
 
-  // Sunlit drifting pollen / blossom motes & gentle curling cottage hearth smoke
   const pollenN = 72;
   const pollenPos = new Float32Array(pollenN * 3);
   for (let i = 0; i < pollenN; i++) {
     let px = (nextRand() * 2 - 1) * 1.15;
     pollenPos[i * 3 + 1] = 0.12 + nextRand() * 0.75;
     const pz = (nextRand() * 2 - 1) * 1.15;
-    // Keep motes out of the obsidian Gate aperture corridor so no bright speck floats in front of it.
     if (Math.abs(px) < 0.36 && pz < -0.35 && pz > -0.88) {
       px = (px < 0 ? -1 : 1) * (0.36 + 0.04 + Math.abs(px) * 0.5);
     }

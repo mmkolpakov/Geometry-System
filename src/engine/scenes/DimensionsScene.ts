@@ -63,7 +63,6 @@ export class DimensionsScene implements ISceneController {
   readonly slice4DGroup = new THREE.Group();
   readonly flatten2DGroup = new THREE.Group();
 
-  // Polytope wireframe + exact hyperplane crystal slice
   polytopeStruts!: THREE.InstancedMesh;
   polytopeBeads!: THREE.InstancedMesh;
   sliceSolidGeo!: THREE.BufferGeometry;
@@ -73,11 +72,9 @@ export class DimensionsScene implements ISceneController {
   sliceEdgeLines!: THREE.LineSegments;
   sliceRefRing!: THREE.Mesh;
 
-  // Hopf fibration S^1 -> S^3 -> S^2 linked fibers (batched single draw call)
   readonly hopfGroup = new THREE.Group();
   hopfSegments!: THREE.LineSegments;
 
-  // Blue Space 4D Droplet Ambush 3-sphere vault
   readonly vaultGroup = new THREE.Group();
   vaultOuterShell!: THREE.Mesh;
   vaultMat!: THREE.ShaderMaterial;
@@ -95,7 +92,6 @@ export class DimensionsScene implements ISceneController {
   beltPts!: THREE.Points;
   disposed = false;
 
-  // Unified y=0 Dual-Vector Foil 2D projection collapse
   flatSunMesh!: THREE.Mesh;
   readonly haloEscapeShip = new THREE.Group();
   haloCoils: THREE.MeshBasicMaterial[] = [];
@@ -263,7 +259,6 @@ export class DimensionsScene implements ISceneController {
     ui: (typeof UI_STRINGS)[ObservatoryState["locale"]],
     labelsOut: ScreenLabel[],
   ): void {
-    // Blue Space 4D Droplet Ambush Vault
     if (state.dimPlaying) this.vaultPhase += dt;
     this.vaultMat.uniforms.uSliceW.value = state.sliceW;
     const sliceR = hypersphereSliceRadius(1.05, state.sliceW);
@@ -277,7 +272,6 @@ export class DimensionsScene implements ISceneController {
       this.vaultSliceRing.scale.setScalar(sliceR);
       this.sliceMotes.scale.setScalar(sliceR);
       this.sliceMotes.rotation.y = -this.vaultPhase * 0.25;
-      // Bound 4D droplet strictly inside shrinking S^3 vault slice so hull never pokes through
       this.droplet4DHull.scale.setScalar(Math.min(0.75 + sliceR * 0.28, sliceR * 0.62));
       this.droplet4DHull.rotation.y = this.vaultPhase * 0.35;
       this.droplet4DHull.rotation.x = 0.25 + state.sliceW * 0.6;
@@ -290,7 +284,6 @@ export class DimensionsScene implements ISceneController {
     this.vaultCore.rotation.x = this.vaultPhase * 0.45;
     this.vaultCore.scale.setScalar(Math.min(1.0, sliceR * 0.62));
     this.tombRing.rotation.z = this.vaultPhase * 0.08;
-    // 4D Tomb evaporating puddle horizon contracts smoothly as |w| approaches the 3D boundary
     const puddleScale = 1.0 - Math.min(0.46, Math.abs(state.sliceW) * 0.44);
     this.tombEvapRing.scale.setScalar(puddleScale);
     this.tombEvapRing.rotation.z = -this.vaultPhase * 0.12;
@@ -349,13 +342,11 @@ export class DimensionsScene implements ISceneController {
     ui: (typeof UI_STRINGS)[ObservatoryState["locale"]],
     labelsOut: ScreenLabel[],
   ): void {
-    // Unified y = 0 Dual-Vector Foil 2D dimensional collapse (canonical Act-01 Solar System scale)
     const aspect = ctx.viewportW / Math.max(1, ctx.viewportH);
     const scale = THREE.MathUtils.clamp(aspect * 0.49, 0.21, 0.47);
     this.flatten2DGroup.scale.setScalar(scale);
     this.flatten2DGroup.position.x = -scale * 0.95;
     const f = this.localFlatten;
-    // Anchor dual-vector foil slip outside Pluto while the 2D collapse horizon sweeps cleanly across all orbits
     const foilX = FOIL_ORIGIN_X;
     this.flattenPlane.position.set(foilX, 0.0, 0);
     this.foilCard.position.set(foilX, 0.18, 0);
@@ -492,7 +483,6 @@ export class DimensionsScene implements ISceneController {
         priority: 92,
       });
     }
-    // 3 entry orientation labels for first-time observers: Sun/3D volume (uncollapsed) -> wavefront -> flat 2D plane
     const foilLabels: Record<ObservatoryState["locale"], readonly [string, string, string]> = {
       ru: ["3D-объём (ещё не сплющен)", "Фронт 2D-фольги (R³ → R²)", "Сплющенная плоскость (2D)"],
       en: ["3D volume (still 3D)", "2D foil front (R³ → R²)", "Flattened plane (2D)"],

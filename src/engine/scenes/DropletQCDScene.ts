@@ -1,3 +1,5 @@
+import { DROPLET_BEAM_VERTEX, DROPLET_BEAM_FRAGMENT } from "../shaders/actSupportShaders";
+import { createShaderMaterial } from "../shaders/factories";
 /**
  * Act 04 — Strong-Interaction Droplet (analytical ray-traced liquid-chrome mirror shader),
  * Industrial PBR Stellar-Class Dreadnought Fleet, Doomsday Interceptors, and QCD Nuclear Pasta.
@@ -117,7 +119,7 @@ export class DropletQCDScene implements ISceneController {
     this.jupTex = assets.loadImageTexture("./textures/jupiter.webp");
     this.earthTex = assets.loadImageTexture("./textures/earth.webp");
 
-    this.dropletMat = new THREE.ShaderMaterial({
+    this.dropletMat = createShaderMaterial({
       vertexShader: DROPLET_MIRROR_VERTEX,
       fragmentShader: DROPLET_MIRROR_FRAGMENT,
       uniforms: {
@@ -139,10 +141,9 @@ export class DropletQCDScene implements ISceneController {
     });
     this.dropletMesh = new THREE.Mesh(dropGeo, this.dropletMat);
 
-    // Tapered volumetric plasma wake snugged cleanly to the aft hull tip (DoubleSide = zero aft-angle clip)
     this.dropletTail = new THREE.Mesh(
       new THREE.CylinderGeometry(0.022, 0.004, 0.78, 24, 1, true),
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: MACH_WAKE_VERTEX,
         fragmentShader: MACH_WAKE_FRAGMENT,
         uniforms: {
@@ -172,7 +173,6 @@ export class DropletQCDScene implements ISceneController {
     });
     this.exteriorGroup.add(this.dropletGroup);
 
-    // Ding Yi's Mantis capture shuttle (human-scale reference craft hovering beside Waterdrop in inspect mode)
     const mantisHullMat = new THREE.MeshStandardMaterial({
       color: "#b4c0cf",
       roughness: 0.34,
@@ -207,7 +207,6 @@ export class DropletQCDScene implements ISceneController {
     const mantisGlow = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), mantisThrusterMat);
     mantisGlow.position.set(0.095, 0, 0);
     this.mantisShuttle.add(mantisBody, mantisPod, mantisCanopy, mantisNozzle, mantisGlow);
-    // Iconic twin articulated Mantis grappling arms reaching toward the Waterdrop
     for (const side of [-1, 1] as const) {
       const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.009, 0.010), mantisDarkMat);
       upperArm.position.set(-0.075, -0.004, side * 0.036);
@@ -226,11 +225,10 @@ export class DropletQCDScene implements ISceneController {
     this.fleet = new DropletFleetBuilder(ctx, this.exteriorGroup, this.jupTex, () => this.disposed, this.tmpDummy);
     this.impact = new DropletImpactDynamics(this.fleet, this.dropletGroup, this.tmpDummy, this.tmpAxisX, wake);
 
-    // Swordholder Handover Scenario: Earth limb + atmosphere + clouds + 3 orbital GW-Antenna Transmitters
     const swordSunPos = new THREE.Vector3(-60, 45, 35);
     this.earthLimb = new THREE.Mesh(
       new THREE.SphereGeometry(8.4, 48, 32),
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: EARTH_SURFACE_VERTEX,
         fragmentShader: EARTH_SURFACE_FRAGMENT,
         uniforms: {
@@ -253,7 +251,7 @@ export class DropletQCDScene implements ISceneController {
     this.earthLimb.add(
       new THREE.Mesh(
         new THREE.SphereGeometry(8.62, 40, 28),
-        new THREE.ShaderMaterial({
+        createShaderMaterial({
           vertexShader: EARTH_CLOUDS_VERTEX,
           fragmentShader: EARTH_CLOUDS_FRAGMENT,
           uniforms: {
@@ -314,34 +312,9 @@ export class DropletQCDScene implements ISceneController {
       beamGeo.translate(0, 1.3, 0);
       const beam = new THREE.Mesh(
         beamGeo,
-        new THREE.ShaderMaterial({
-          vertexShader: `
-            varying vec2 vUv;
-            varying vec3 vNormal;
-            varying vec3 vViewDir;
-            void main() {
-              vUv = uv;
-              vec4 mv = modelViewMatrix * vec4(position, 1.0);
-              vNormal = normalize(normalMatrix * normal);
-              vViewDir = normalize(-mv.xyz);
-              gl_Position = projectionMatrix * mv;
-            }
-          `,
-          fragmentShader: `
-            uniform float uTime;
-            uniform float uPhase;
-            varying vec2 vUv;
-            varying vec3 vNormal;
-            varying vec3 vViewDir;
-            void main() {
-              float axial = smoothstep(0.0, 0.16, vUv.y) * (1.0 - vUv.y > 1e-4 ? pow(1.0 - vUv.y, 2.1) : 0.0);
-              float ndvBeam = abs(dot(normalize(vNormal), normalize(vViewDir)));
-              float edge = ndvBeam > 1e-4 ? pow(ndvBeam, 2.2) : 0.0;
-              float pulse = 0.78 + 0.22 * sin(vUv.y * 14.0 - uTime * 3.2 + uPhase);
-              vec3 col = vec3(0.48, 0.84, 1.02) * pulse;
-              gl_FragColor = vec4(col, axial * edge * 0.13);
-            }
-          `,
+        createShaderMaterial({
+          vertexShader: DROPLET_BEAM_VERTEX,
+          fragmentShader: DROPLET_BEAM_FRAGMENT,
           uniforms: { uTime: ctx.uGlobalTime, uPhase: { value: i * 1.4 } },
           transparent: true,
           blending: THREE.AdditiveBlending,
@@ -420,7 +393,6 @@ export class DropletQCDScene implements ISceneController {
   }
 
   onExit(_ctx: EngineContext): void {
-    // Analytical mirror shader requires no PMREM teardown.
   }
 
   private isJupiterOccluded(target: THREE.Vector3): boolean {
@@ -534,7 +506,6 @@ export class DropletQCDScene implements ISceneController {
         this.impact.wakePoints.visible = false;
         const fh = this.fleet.fleetHandle;
 
-        // Only intact/undestroyed warships fire interceptors and laser lances (zero zombie fire!)
         const activeFireSources = this.activeFireSources;
         activeFireSources.length = 0;
         for (let h = 1; h < fh.heroGroups.length; h++) {
@@ -550,7 +521,6 @@ export class DropletQCDScene implements ISceneController {
         const liveAnchLen = activeFireSources.length;
 
         this.effects.interceptorMesh.visible = liveAnchLen > 0;
-        // Lead target slightly ahead of droplet trajectory
         this.tmpLeadPos.copy(this.impact.tmpDropletPos).addScaledVector(this.impact.tmpDir, 0.36);
         for (let i = 0; i < 44; i++) {
           if (liveAnchLen === 0) {
@@ -601,7 +571,6 @@ export class DropletQCDScene implements ISceneController {
             );
             det.fireballMat.uniforms.uProgress.value = p;
             det.fireballMat.uniforms.uOpacity.value = 0.96 * Math.sin(Math.pow(p, 0.48) * Math.PI) * (1 - p * 0.46);
-            // Brief sub-second ionization ring only at hull-breach onset (eliminates floating blue sticker discs).
             det.shockRing.visible = p < 0.34;
             if (det.shockRing.visible) {
               const rp = p / 0.34;
@@ -625,7 +594,6 @@ export class DropletQCDScene implements ISceneController {
             const ny = slot.normal.y;
             const nz = slot.normal.z;
             for (let s = 0; s < det.sparkDirs.length / 3; s++) {
-              // Oriented hull-breach debris cone jetting along impact normal + lateral radial bloom
               const jetBias = 1.65 * p;
               det.sparkPos[3 * s] = (det.sparkDirs[3 * s] * 0.58 + nx * jetBias) * p;
               det.sparkPos[3 * s + 1] = (det.sparkDirs[3 * s + 1] * 0.58 + ny * jetBias) * p;
@@ -643,7 +611,6 @@ export class DropletQCDScene implements ISceneController {
         (this.dropletTail.material as THREE.ShaderMaterial).uniforms.uOpacity.value =
           this.lastPeakBreachLight > 0.25 ? 0.36 : 0.22;
 
-        // Short pulsed close-range dreadnought laser lances (only within 8.5 units, zero per-frame array allocation)
         const beamPulse = Math.max(0, Math.sin(elapsed * 4.4));
         const inRangeSources = this.inRangeFireSources;
         inRangeSources.length = 0;
@@ -671,7 +638,6 @@ export class DropletQCDScene implements ISceneController {
             }
             const shipIdx = (Math.floor(elapsed * 1.4) + b) % inRangeSources.length;
             const src = inRangeSources[shipIdx];
-            // Incident beam: dreadnought -> exact ellipsoidal hull surface contact point
             this.tmpNextPos.copy(this.impact.tmpDropletPos).sub(src);
             const rawLen = Math.max(semiAxisA + 0.05, this.tmpNextPos.length());
             this.tmpNextPos.divideScalar(rawLen);
@@ -687,12 +653,9 @@ export class DropletQCDScene implements ISceneController {
             this.tmpDummy.updateMatrix();
             this.effects.battleBeams.setMatrixAt(b * 2, this.tmpDummy.matrix);
 
-            // True outward specular ricochet originating slightly outside exact outer hull surface
-            // Guarantees laser ricochets NEVER pierce through the Droplet silhouette from any 360° angle
             const hitX = this.impact.tmpDropletPos.x - this.tmpNextPos.x * (surfClear + 0.03);
             const hitY = this.impact.tmpDropletPos.y - this.tmpNextPos.y * (surfClear + 0.03);
             const hitZ = this.impact.tmpDropletPos.z - this.tmpNextPos.z * (surfClear + 0.03);
-            // Outward surface normal on the ellipsoidal Droplet hull at impact point
             const relX = hitX - this.impact.tmpDropletPos.x;
             const relY = hitY - this.impact.tmpDropletPos.y;
             const relZ = hitZ - this.impact.tmpDropletPos.z;
@@ -785,7 +748,6 @@ export class DropletQCDScene implements ISceneController {
               );
               det.fireballMat.uniforms.uProgress.value = p;
               det.fireballMat.uniforms.uOpacity.value = 0.54 * Math.sin(Math.pow(p, 0.55) * Math.PI) * (1 - p * 0.35);
-              // Compact sub-second ionization flash only at impact onset (matches battle mode, zero giant blue donut)
               det.shockRing.visible = p < 0.28;
               if (det.shockRing.visible) {
                 const rp = p / 0.28;
@@ -834,7 +796,6 @@ export class DropletQCDScene implements ISceneController {
         for (const det of this.fleet.detonations) det.root.visible = false;
       }
 
-      // Update analytical liquid-chrome mirror uniforms (identical across HW & SW WebGL, zero bloom orbs)
       const u = this.dropletMat.uniforms;
       const activeTex = isSword ? this.earthTex : this.jupTex;
       const activeTexReady = Boolean((activeTex.image as { width?: number } | undefined)?.width);
@@ -863,12 +824,9 @@ export class DropletQCDScene implements ISceneController {
           const probeScr = ctx.projectToScreen(this.tmpLeadPos);
           labelsOut.push(this.labels.project("droplet-probe", ui.sceneLabels.dropletProbe, probeScr, true, undefined, 100));
         }
-        // Keep the armada chip on the upper-left fleet centroid, clear of the
-        // Waterdrop probe chip and stable across the battle camera framing.
         this.tmpLeadPos.set(-5.2, 2.55, -8.8);
         const fleetScr = ctx.projectToScreen(this.tmpLeadPos);
         labelsOut.push(this.labels.project("droplet-fleet", ui.sceneLabels.doomsdayFleet, fleetScr, true, undefined, 92));
-        // Diegetic continuity anchor: Natural Selection (heroGroups[0] escape flagship) breaking free during battle
         if (
           this.impact.battleSeconds > FIRST_STRIKE * 0.6 &&
           this.impact.battleSeconds < LAST_STRIKE &&
@@ -879,8 +837,6 @@ export class DropletQCDScene implements ISceneController {
           const nsScr = ctx.projectToScreen(this.tmpLeadPos);
           labelsOut.push(this.labels.project("droplet-natural-selection", ui.sceneLabels.naturalSelectionEscape, nsScr, true, undefined, 95));
         }
-        // Keep the Jupiter label on the lower-right terminator rim (near-zero anti-solar
-        // component + occlusion gate) so it never sits over bright clouds or behind the limb.
         this.fleet.jupiterLimb.getWorldPosition(this.tmpJupiterCenter);
         this.impact.tmpDir.copy(this.tmpJupiterCenter).sub(BATTLE_SUN_POS).normalize();
         this.tmpAxisY.set(0, 1, 0);

@@ -209,7 +209,6 @@ export class PocketUniverseScene implements ISceneController {
   private readonly rMax = 2.75;
 
   constructor(ctx: EngineContext) {
-    // 1. Morris–Thorne Flamm Paraboloid embedding sheet (shown in `embedding` mode)
     const geo = new THREE.BufferGeometry();
     const pos = new Float32Array(VERT_COUNT * 3);
     const norm = new Float32Array(VERT_COUNT * 3);
@@ -286,7 +285,6 @@ export class PocketUniverseScene implements ISceneController {
       skyVaultMat: this.skyVaultMat, hillsMat: this.hillsMat,
     } = buildPastoralValley(ctx, this.group, this.pastoralWorldGroup, this.sunDirVec));
 
-    // 3. Canonical Universe 647 Pastoral Sanctuary (Blender 4.5 PBR GLB)
     this.group.add(this.sanctuaryGroup);
     this.structures.build(ctx);
 
@@ -303,7 +301,6 @@ export class PocketUniverseScene implements ISceneController {
       this.portalApertureMesh,
     } = buildPocketPortal(ctx, this.sanctuaryGroup));
 
-    // 6. Orbiting miniature artificial sun casting warm golden-hour shadows across cottage & furrows
     this.miniSunMesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.054, 20, 14),
       new THREE.MeshBasicMaterial({
@@ -311,8 +308,6 @@ export class PocketUniverseScene implements ISceneController {
         fog: false,
       }),
     );
-    // Pure additive warm-gold radial glare (depthWrite:false, fog:false inside
-    // createCoronaSprite) — zero opaque/alpha grey mud can ever smear the canopy.
     const sunHalo = ctx.createCoronaSprite(2900, 1.12, 0.76);
     sunHalo.renderOrder = 6;
     this.miniSunMesh.add(sunHalo);
@@ -323,22 +318,17 @@ export class PocketUniverseScene implements ISceneController {
     configurePocket647SunShadow(this.miniSunLight, shSize);
     this.sanctuaryGroup.add(this.miniSunLight, this.miniSunLight.target);
 
-    // Deep twilight fill balanced against the warm grazing key for crisp chiaroscuro.
     this.hemiLight = new THREE.HemisphereLight("#182246", "#1d2612", 0.15);
     this.sanctuaryGroup.add(this.hemiLight);
 
-    // Warm golden porch lantern glow illuminating the recessed cottage veranda & oak doorway
     const porchLight = new THREE.PointLight("#ffad48", 0.38, 1.05, 2.0);
     porchLight.position.set(-0.56, islandGroundY(-0.56, -0.04) + 0.19, -0.02);
     this.sanctuaryGroup.add(porchLight);
 
-    // Subtle cool-champagne Einstein-rim illumination near the sanctuary gate (zero reddish halo glare)
     const portalLight = new THREE.PointLight("#e8e4d8", 0.42, 2.15, 2.0);
     portalLight.position.set(0.0, 0.36, -0.44);
     this.sanctuaryGroup.add(portalLight);
 
-    // 7. Human-tabletop-scale 5-kg sealed crystal aquatic ecosphere resting on its obsidian/brass plinth beside the Gate
-    // (Scale is CONSTANT — proportionate to the cottage doorway, never inflated by macro-universe mass withdrawal!)
     const pedX = 0.44;
     const pedZ = -0.40;
     const pedTopY = islandGroundY(pedX, pedZ) - 0.01 + 0.118;
@@ -410,7 +400,6 @@ export class PocketUniverseScene implements ISceneController {
     this.ecoFishTail = builtFish.tail;
     this.ecoFishPivot.add(builtFish.group);
 
-    // Rising micro oxygen bubbles produced by photosynthetic Vallisneria inside the sealed glass orb
     const bubGeo = new THREE.BufferGeometry();
     bubGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(16 * 3), 3));
     this.ecoBubbles = new THREE.Points(
@@ -609,20 +598,17 @@ export class PocketUniverseScene implements ISceneController {
       this.updateSheetColors(recollapsePreserved);
     }
 
-    // Orbiting miniature artificial sun casting warm golden-hour shadows across cottage, orchard & wheat
     const sx = POCKET647_SUN_DIRECTION.x;
     const sy = POCKET647_SUN_DIRECTION.y;
     const sz = POCKET647_SUN_DIRECTION.z;
     this.miniSunMesh.visible = isPortal;
     this.sunDirVec.set(sx, sy, sz);
-    // Placed cleanly in the upper-right golden sky horizon band above the distant hillside.
     const mSunLift = 1.92;
     this.miniSunMesh.position.set(sx * mSunLift, sy * mSunLift + 0.50, sz * mSunLift);
     this.miniSunLight.position.copy(this.sunDirVec).multiplyScalar(3.6);
     this.miniSunLight.castShadow = isPortal;
     this.miniSunLight.intensity = recollapsePreserved ? 4.35 : 2.04;
     this.hemiLight.intensity = recollapsePreserved ? 0.15 : 0.13;
-    // Cool the sealed 5-kg ecosphere glow when withdrawn mass pushes the cosmos toward heat death
     this.ecoShellMat.emissiveIntensity = recollapsePreserved ? 0.12 : 0.03;
     this.ecoWaterMat.emissiveIntensity = recollapsePreserved ? 0.32 : 0.08;
     this.ecoMeniscusMat.emissiveIntensity = recollapsePreserved ? 0.22 : 0.04;
@@ -649,7 +635,6 @@ export class PocketUniverseScene implements ISceneController {
       ctx.renderer.shadowMap.needsUpdate = true;
     }
 
-    // Update pastoral world, brook water & wind-swaying wheat uniforms
     this.skyVaultMat.uniforms.uTime.value = elapsed;
     this.skyVaultMat.uniforms.uSunDir.value.copy(this.sunDirVec);
     this.skyVaultMat.uniforms.uRecollapse.value = recollapsePreserved ? 1.0 : 0.0;
@@ -671,7 +656,6 @@ export class PocketUniverseScene implements ISceneController {
     this.oakFoliageMat.uniforms.uTime.value = elapsed;
     this.oakFoliageMat.uniforms.uSunDir.value.copy(this.sunDirVec);
 
-    // Living goldfish with organic tail-wag + rising photosynthetic oxygen micro-bubbles (portal3d only)
     if (isPortal) {
       this.ecoFishPivot.rotation.y = elapsed * 0.88;
       this.ecoFishPivot.position.y = Math.sin(elapsed * 1.55) * 0.016;
@@ -686,15 +670,11 @@ export class PocketUniverseScene implements ISceneController {
       bubAttr.needsUpdate = true;
     }
 
-    // Sunlit pollen drift (portal3d only; hearth chimney smoke is advected purely on GPU via uTime)
     if (isPortal) {
       this.pollenPoints.rotation.y = elapsed * 0.03;
       this.pollenPoints.position.y = Math.sin(elapsed * 0.45) * 0.025;
     }
 
-    // Grounded sanctuary in portal3d (ZERO toy turntable wobble or underground flip!);
-    // in Flamm embedding mode hide sanctuaryGroup cleanly so the doorway never bleeds behind the sheet,
-    // and float only the sealed 5-kg crystal ecosphere beneath the lower throat mouth.
     if (isPortal) {
       this.sanctuaryGroup.position.set(0, 0, 0);
       this.sanctuaryGroup.scale.setScalar(1.0);
@@ -735,7 +715,6 @@ export class PocketUniverseScene implements ISceneController {
     this.sanctuaryGroup.updateMatrixWorld();
     this.ecoGroup.updateMatrixWorld();
 
-    // Update Morris–Thorne portal aperture shader & mirror portal position onto brook water
     this.portalApertureMesh.getWorldPosition(this.gateWorldPos);
     (this.brookMat.uniforms.uPortalPos.value as THREE.Vector3).copy(this.gateWorldPos);
     this.portalMat.uniforms.uTime.value = elapsed;

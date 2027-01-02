@@ -139,7 +139,6 @@ export class DropletImpactDynamics {
     const f = this.fleet.fleetHandle;
     const opening = this.attackCumDist[1];
     const speed = (this.attackTotalDist - opening) / (LAST_STRIKE - FIRST_STRIKE);
-    // Continue straight out past the last rank until the loop resets.
     let arc = opening + speed * (seconds - FIRST_STRIKE);
     if (seconds < FIRST_STRIKE) arc = opening * seconds / FIRST_STRIKE;
     if (seconds >= LAST_STRIKE) arc = this.attackTotalDist + speed * (seconds - LAST_STRIKE);
@@ -161,8 +160,6 @@ export class DropletImpactDynamics {
     const f = this.fleet.fleetHandle;
     const points = f.sweepWaypoints;
     const drives = f.farDrives.geometry.getAttribute("color");
-    // nextTarget is the first vertex beyond the previously swept arc. Consume
-    // every center crossing in order, even across multiple turns in one frame.
     while (this.nextTarget < f.sweepTargets.length) {
       const { pool, index, waypoint } = f.sweepTargets[this.nextTarget];
       const distance = this.attackCumDist[waypoint];
@@ -193,7 +190,6 @@ export class DropletImpactDynamics {
         }
       }
     }
-    // Synchronize the 1,476 rear wedge hulls & their drives with the Doomsday destruction sweep
     const wedgeCount = f.wedgeHulls.count;
     const targetWedges =
       f.sweepTargets.length > 0
@@ -221,7 +217,6 @@ export class DropletImpactDynamics {
     const seg = this.attackSegment;
     this.tmpDir.subVectors(points[seg + 1], points[seg]).normalize();
     this.tmpDropletPos.copy(points[seg]).addScaledVector(this.tmpDir, arc - this.attackCumDist[seg]);
-    // Reconstruct from actual vertices, preserving every corner even after a seek.
     const count = Math.min(this.wakeCapacity, seg + 2);
     for (let i = 0; i < count; i++) {
       const p = i === count - 1 ? this.tmpDropletPos : points[seg + 2 - count + i];
@@ -322,7 +317,6 @@ export function buildBattleWake(
   exteriorGroup: THREE.Group,
 ) {
   const wakeCapacity = 72;
-  // Camera-angle-independent short ionized plasma wake behind the Droplet tail
   const wakePosArr = new Float32Array(wakeCapacity * 3);
   const wakeColArr = new Float32Array(wakeCapacity * 3);
   const wakeGeo = new THREE.BufferGeometry();

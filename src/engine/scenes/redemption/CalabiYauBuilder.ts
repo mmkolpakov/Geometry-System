@@ -1,3 +1,5 @@
+import { CALABI_YAU_FRAGMENT } from "../../shaders/actSupportShaders";
+import { createShaderMaterial } from "../../shaders/factories";
 import * as THREE from "three";
 import { calabiYauQuinticPoint4D } from "../../../domain/sagaPhysics";
 import { PALETTE } from "../../palette";
@@ -30,41 +32,7 @@ export function sampleAeonEpochRadius(y: number): number {
   return THREE.MathUtils.lerp(rPast, rNext, smooth);
 }
 
-const CY_FRAGMENT = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vViewDir;
-  varying float vHiddenW;
-  varying vec2 vPatchUv;
-  ${GLSL_SAFE_MATH}
-  void main() {
-    vec3 n = safeNormalize(vNormal, vec3(0.0, 0.0, 1.0));
-    if (!gl_FrontFacing) n = -n;
-    vec3 v = safeNormalize(vViewDir, vec3(0.0, 0.0, 1.0));
-    float ndv = clamp(dot(n, v), 0.0, 1.0);
-    float fresnel = safePow(1.0 - ndv, 2.4);
-    float w01 = clamp(vHiddenW * 0.48 + 0.5, 0.0, 1.0);
-    vec3 glassDeep = vec3(0.018, 0.050, 0.150);
-    vec3 glassCyan = vec3(0.045, 0.28, 0.60);
-    vec3 moltenGold = vec3(1.00, 0.58, 0.15);
-    vec3 body = w01 < 0.5 ? mix(glassDeep, glassCyan, w01 * 2.0) : mix(glassCyan, moltenGold, (w01 - 0.5) * 1.55);
-    float key = 0.28 + 0.72 * safePow(max(0.0, dot(n, safeNormalize(vec3(0.45, 0.85, 0.4), vec3(0.0, 1.0, 0.0)))), 1.5);
-    float backLit = safePow(max(0.0, dot(-v, safeNormalize(vec3(0.45, 0.85, 0.4), vec3(0.0, 1.0, 0.0)))), 2.6) * (0.22 + 0.78 * fresnel);
-    float patchEdge = min(min(vPatchUv.x, 1.0 - vPatchUv.x), min(vPatchUv.y, 1.0 - vPatchUv.y));
-    float seamSoft = smoothstep(0.0, 0.16, patchEdge);
-    float pinchFade = 1.0 - smoothstep(0.10, 0.55, clamp(fwidth(ndv) * 5.0, 0.0, 1.0));
-    vec2 gCoord = vPatchUv * 4.0;
-    vec2 gridFw = clamp(fwidth(gCoord), vec2(0.004), vec2(0.25));
-    vec2 gridDist = abs(fract(gCoord - 0.5) - 0.5) / gridFw;
-    float gridLine = (1.0 - min(min(gridDist.x, gridDist.y), 1.0)) * seamSoft * pinchFade;
-    float fiberGlow = pow(gridLine, 1.6) * (0.60 + 0.40 * sin(vPatchUv.x * 44.0 + vPatchUv.y * 37.0 + vHiddenW * 6.0));
-    vec3 fiberCol = mix(vec3(0.28, 0.78, 1.30), vec3(1.22, 0.74, 0.26), w01);
-    vec3 rimCol = mix(vec3(0.30, 0.80, 1.32), vec3(1.28, 0.78, 0.28), w01);
-    vec3 col = body * (0.30 + 0.85 * key) * (0.55 + 0.45 * seamSoft) + fiberCol * fiberGlow * 1.20 + rimCol * fresnel * 0.90 * seamSoft + vec3(0.30, 0.52, 0.78) * backLit * 0.38;
-    col = min(col / (vec3(1.0) + col * 0.38), vec3(1.42));
-    float alpha = clamp(0.60 + fresnel * 0.36 + fiberGlow * 0.10, 0.0, 0.95);
-    gl_FragColor = vec4(col, alpha);
-  }
-`;
+const CY_FRAGMENT = CALABI_YAU_FRAGMENT.replace("__GLSL_SAFE_MATH__", GLSL_SAFE_MATH);
 
 type CompactNodeSlot = { x: number; y: number; z: number; rx: number; ry: number; hx: number; hz: number; isCenter: boolean };
 
@@ -119,7 +87,7 @@ export class CalabiYauBuilder {
     sGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3.2);
     this.cyMesh = new THREE.Mesh(
       sGeo,
-      new THREE.ShaderMaterial({
+      createShaderMaterial({
         vertexShader: CALABI_YAU_VERTEX,
         fragmentShader: CY_FRAGMENT,
         side: THREE.DoubleSide,
@@ -133,7 +101,6 @@ export class CalabiYauBuilder {
     this.cyGroup.add(this.cyMesh);
     
 
-    // Delicate graduated antique-brass astrolabe arcs framing the Calabi-Yau quintic (zero harsh bisecting 1px CAD axes)
     const astroR = 1.78;
     const astroBrassMat = new THREE.MeshBasicMaterial({
       color: "#d4a85e",
@@ -161,7 +128,6 @@ export class CalabiYauBuilder {
       astroSubMat,
     );
     astroMeridianB.rotation.set(-0.52, -0.78, 0.46);
-    // Fine radial astrolabe graduation ticks strictly outside the manifold perimeter
     const tickPts: number[] = [];
     for (let i = 0; i < 36; i++) {
       const a = (i / 36) * Math.PI * 2;
@@ -179,7 +145,6 @@ export class CalabiYauBuilder {
     this.cyFrameGroup.add(astroEqRing, astroMeridianA, astroMeridianB, astroTicks);
     
 
-    // M^4 x CY_6 Compactification lattice: 27 genuine instanced Fermat quintic Calabi-Yau manifolds (1 draw call)
     const latticeSpacing = 1.65;
     const miniSteps = 5;
     const miniStride = miniSteps + 1;
@@ -224,7 +189,7 @@ export class CalabiYauBuilder {
     nodeGeo.setAttribute("aPatchUv", new THREE.BufferAttribute(miniUv, 2));
     nodeGeo.setIndex(miniIndices);
     nodeGeo.computeVertexNormals();
-    const nodeMat = new THREE.ShaderMaterial({
+    const nodeMat = createShaderMaterial({
       vertexShader: CALABI_YAU_VERTEX,
       fragmentShader: CY_FRAGMENT,
       side: THREE.DoubleSide,
@@ -257,7 +222,6 @@ export class CalabiYauBuilder {
     }
     this.updateCompactFibers(0.5);
     this.compactGroup.add(this.compactNodesInst, this.compactHalosInst);
-    // Golden magnifier reticle around the center node (0, 0, 0): 1 point of 3D space = 1 curled 6D fiber
     this.compactMagnifierGroup.add(
       new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.017, 12, 64), new THREE.MeshBasicMaterial({ color: PALETTE.amberBright, transparent: true, opacity: 0.88, depthWrite: false })),
       new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.008, 8, 64), new THREE.MeshBasicMaterial({ color: PALETTE.amber, transparent: true, opacity: 0.42, depthWrite: false })),

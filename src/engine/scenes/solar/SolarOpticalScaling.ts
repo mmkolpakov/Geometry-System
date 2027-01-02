@@ -1,3 +1,4 @@
+import { createShaderMaterial } from "../../shaders/factories";
 /** Fixed-radius solar rendering and screen-space beacons.
  *
  * Geometry is deliberately rigid in both scale modes. Camera motion, selection and
@@ -105,7 +106,7 @@ export class PlanetBeaconLayer {
     geo.setAttribute("aColor", this.col);
     geo.setAttribute("aSize", this.size);
     geo.setAttribute("aAlpha", this.alpha); geo.setAttribute("aDepthBias", this.bias);
-    this.mat = new THREE.ShaderMaterial({
+    this.mat = createShaderMaterial({
       vertexShader: PLANET_BEACON_VERTEX, fragmentShader: PLANET_BEACON_FRAGMENT,
       uniforms: { uPixelRatio: { value: 1 } }, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending });
     this.points = new THREE.Points(geo, this.mat);
