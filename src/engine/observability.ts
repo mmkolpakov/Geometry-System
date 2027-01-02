@@ -2,11 +2,9 @@
  * Live runtime & DOM clarity observability for AI visual verification and Playwright QA (`v15.5+`).
  * Exposes `window.__EPHEMERIS_OBS__()` with zero heavy frame overhead unless queried.
  */
-
 import type { AssetTelemetrySnapshot } from "./assetRegistry";
 import type { SceneDiagnostics } from "./types";
 import type { TraceCounters, TraceQueryOptions, TraceSnapshot } from "./tracing/traceRing";
-
 export interface DomClarityMetrics {
   katexCount: number;
   katexClippedCount: number;
@@ -16,7 +14,6 @@ export interface DomClarityMetrics {
   labelOverlapCount: number;
   hudViewportCoveragePct: number;
 }
-
 export interface EphemerisObsSnapshot {
   version: string;
   timestamp: string;
@@ -66,7 +63,6 @@ export interface EphemerisObsSnapshot {
   assets: AssetTelemetrySnapshot;
   hud: DomClarityMetrics;
 }
-
 function rectsOverlap(a: DOMRect, b: DOMRect, pad = 1): boolean {
   return !(
     a.right <= b.left + pad ||
@@ -75,12 +71,10 @@ function rectsOverlap(a: DOMRect, b: DOMRect, pad = 1): boolean {
     b.bottom <= a.top + pad
   );
 }
-
 function isClippedByAnyAncestor(el: Element): boolean {
   const rect = el.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return false;
   if (el.scrollWidth > el.clientWidth + 2) return true;
-
   let insideVerticalScroller = false;
   let cur: Element | null = el.parentElement;
   while (cur && cur !== document.body && cur !== document.documentElement) {
@@ -112,7 +106,6 @@ function isClippedByAnyAncestor(el: Element): boolean {
   }
   return false;
 }
-
 export function collectDomClarityMetrics(): DomClarityMetrics {
   if (typeof document === "undefined") {
     return {
@@ -125,7 +118,6 @@ export function collectDomClarityMetrics(): DomClarityMetrics {
       hudViewportCoveragePct: 0,
     };
   }
-
   const katexNodes = Array.from(document.querySelectorAll(".katex-display"));
   let katexClippedCount = 0;
   for (const el of katexNodes) {
@@ -133,7 +125,6 @@ export function collectDomClarityMetrics(): DomClarityMetrics {
       katexClippedCount++;
     }
   }
-
   const chartNodes = Array.from(document.querySelectorAll(".obs-card svg"));
   let chartClippedCount = 0;
   for (const el of chartNodes) {
@@ -141,7 +132,6 @@ export function collectDomClarityMetrics(): DomClarityMetrics {
       chartClippedCount++;
     }
   }
-
   const labelRects: DOMRect[] = [];
   for (const el of document.querySelectorAll(".obs-label")) {
     const r = el.getBoundingClientRect();
@@ -157,7 +147,6 @@ export function collectDomClarityMetrics(): DomClarityMetrics {
       }
     }
   }
-
   let hudViewportCoveragePct = 0;
   const inspector = document.querySelector('[data-testid="observatory-inspector"]');
   if (inspector) {
@@ -166,7 +155,6 @@ export function collectDomClarityMetrics(): DomClarityMetrics {
     const vh = Math.max(1, window.innerHeight);
     hudViewportCoveragePct = Number((((ir.width * ir.height) / (vw * vh)) * 100).toFixed(1));
   }
-
   return {
     katexCount: katexNodes.length,
     katexClippedCount,
@@ -177,7 +165,6 @@ export function collectDomClarityMetrics(): DomClarityMetrics {
     hudViewportCoveragePct,
   };
 }
-
 declare global {
   interface Window {
       __EPHEMERIS_OBS__?: () => EphemerisObsSnapshot;
@@ -220,13 +207,33 @@ declare global {
     };
   }
 }
-
 export function installObservabilityHook(provider: () => EphemerisObsSnapshot): () => void {
   if (typeof window === "undefined") return () => {};
+  const owner = {};
+  activeObservabilityOwner = owner;
   window.__EPHEMERIS_OBS__ = provider;
+  const snapshot = provider();
+  const audit = {
+    version: snapshot.version,
+    act: snapshot.act,
+    drawCalls: snapshot.render.drawCalls,
+    triangles: snapshot.render.triangles,
+    geometries: snapshot.render.geometries,
+    textures: snapshot.render.textures,
+    cameraPos: snapshot.camera.position,
+    cameraTarget: snapshot.camera.target,
+    visibleLabelCount: 0,
+  };
+  Object.defineProperty(window, "__EPHEMERIS_AUDIT__", {
+    configurable: true,
+    value: audit,
+  });
   return () => {
-    if (window.__EPHEMERIS_OBS__ === provider) {
+    if (activeObservabilityOwner === owner && window.__EPHEMERIS_OBS__ === provider) {
       delete window.__EPHEMERIS_OBS__;
+      Reflect.deleteProperty(window, "__EPHEMERIS_AUDIT__");
+      activeObservabilityOwner = null;
     }
   };
 }
+let activeObservabilityOwner: object | null = null;

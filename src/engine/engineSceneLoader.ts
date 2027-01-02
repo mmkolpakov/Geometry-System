@@ -3,21 +3,18 @@ import { ACT_ORDER, type ActId } from "../state/observatoryStore";
 import { runtimeTrace } from "./tracing/traceRing";
 import { SolarSystemScene } from "./scenes/SolarSystemScene";
 import type { EngineContext, ISceneController } from "./types";
-
 export function hideNonActiveScenes(
   controllers: ReadonlyMap<ActId, Pick<ISceneController, "group">>,
   activeAct: ActId,
 ): void {
   for (const [id, ctrl] of controllers.entries()) ctrl.group.visible = id === activeAct;
 }
-
 export function createStartupController(
   act: ActId,
   ctx: EngineContext,
 ): ISceneController | null {
   return act === "red-coast" ? new SolarSystemScene(ctx) : null;
 }
-
 // Both activation and idle work resolve the same constructor. Only activation calls new.
 type SceneConstructor = new (ctx: EngineContext) => ISceneController;
 const chunks: Record<Exclude<ActId, "red-coast">, () => Promise<SceneConstructor>> = {
@@ -31,11 +28,9 @@ const chunks: Record<Exclude<ActId, "red-coast">, () => Promise<SceneConstructor
   "pocket-universe": () => import("./scenes/PocketUniverseScene").then(m => m.PocketUniverseScene),
   "redemption-time": () => import("./scenes/RedemptionCCCScene").then(m => m.RedemptionCCCScene),
 };
-
 /** Bounded GPU VRAM residency: keep startup + Gaia + active + neighbor + 1 recent scene warm. */
 export const MAX_RESIDENT_SCENES = 5;
 const PINNED_SCENE_ACTS: ReadonlySet<ActId> = new Set(["red-coast", "dark-forest"]);
-
 /** Pure LRU selector shared by the engine and its lifecycle tests. */
 export function selectEvictableSceneAct(
   residentActs: readonly ActId[],
@@ -58,7 +53,6 @@ export function selectEvictableSceneAct(
   }
   return oldestAct;
 }
-
 interface SceneLoaderOptions {
   ctx: EngineContext;
   scene: THREE.Scene;
@@ -69,7 +63,12 @@ interface SceneLoaderOptions {
   setPendingGaiaPoints: (points: THREE.Points | null) => void;
   loadChunk?: (act: ActId) => Promise<unknown>;
 }
-
+export interface EngineSceneLoaderState {
+  status: "idle" | "loading" | "ready" | "error";
+  loading: boolean;
+  chunkError: unknown | null;
+  activeAct: ActId | null;
+}
 /** Owns scene construction, bounded residency, and import-only idle prefetch. */
 export class EngineSceneLoader {
   readonly controllers = new Map<ActId, ISceneController>();
@@ -78,9 +77,20 @@ export class EngineSceneLoader {
   private readonly loadingActs = new Map<ActId, Promise<ISceneController | null>>();
   private cancelIdle: (() => void) | null = null;
   private frameSettled = false;
-
+  private activationSeq = 0;
+  private lifecycle: EngineSceneLoaderState = {
+    status: "idle",
+    loading: false,
+    chunkError: null,
+    activeAct: null,
+  };
   constructor(private readonly options: SceneLoaderOptions) {}
-
+  getState(): EngineSceneLoaderState {
+    return { ...this.lifecycle };
+  }
+  get state(): EngineSceneLoaderState {
+    return this.getState();
+  }
   registerController(act: ActId, ctrl: ISceneController): ISceneController {
     const existing = this.controllers.get(act);
     if (existing) {
@@ -99,7 +109,6 @@ export class EngineSceneLoader {
     this.evictStaleScenes(this.options.getActiveAct());
     return ctrl;
   }
-
   evictStaleScenes(activeAct: ActId): void {
     const maxSteps = this.controllers.size;
     for (let step = 0; step < maxSteps && this.controllers.size > MAX_RESIDENT_SCENES; step++) {
@@ -124,11 +133,9 @@ export class EngineSceneLoader {
       });
     }
   }
-
   markUsed(act: ActId): void {
     this.actLastUsedTick.set(act, ++this.actUseCounter);
   }
-
   preloadAct(act: ActId): Promise<ISceneController | null> {
     if (this.options.isDisposed()) return Promise.resolve(null);
     const existing = this.controllers.get(act);
@@ -137,8 +144,12 @@ export class EngineSceneLoader {
     if (pending) return pending;
     if (act === "red-coast") return Promise.resolve(this.registerController(act, new SolarSystemScene(this.options.ctx)));
     const loadStart = performance.now();
-    const promise: Promise<ISceneController | null> = chunks[act]().then((Scene) => {
+    const load = this.options.loadChunk
+      ? () => this.options.loadChunk!(act)
+      : chunks[act];
+    const promise: Promise<ISceneController | null> = load().then((loaded) => {
       if (this.options.isDisposed()) return null;
+      const Scene = loaded as SceneConstructor;
       const ctrl = new Scene(this.options.ctx);
       if (this.options.isDisposed()) {
         ctrl.dispose(this.options.ctx);
@@ -150,7 +161,44 @@ export class EngineSceneLoader {
     this.loadingActs.set(act, promise);
     return promise;
   }
-
+  async activateAct(act: ActId): Promise<ISceneController | null> {
+    if (this.options.isDisposed()) return null;
+    const seq = ++this.activationSeq;
+    const previousAct = this.lifecycle.activeAct ?? this.options.getActiveAct();
+    const existing = this.controllers.get(act);
+    this.lifecycle = {
+      status: "loading",
+      loading: !existing,
+      chunkError: null,
+      activeAct: previousAct,
+    };
+    try {
+      const active = existing ?? await this.preloadAct(act);
+      if (seq !== this.activationSeq) return null;
+      if (!active) throw new Error(`Unable to activate act ${act}`);
+      hideNonActiveScenes(this.controllers, act);
+      active.group.visible = true;
+      this.markUsed(act);
+      this.lifecycle = {
+        status: "ready",
+        loading: false,
+        chunkError: null,
+        activeAct: act,
+      };
+      return active;
+    } catch (error) {
+      if (seq !== this.activationSeq) return null;
+      const fallback = previousAct ? this.controllers.get(previousAct) : undefined;
+      if (fallback) fallback.group.visible = true;
+      this.lifecycle = {
+        status: "error",
+        loading: false,
+        chunkError: error,
+        activeAct: previousAct ?? null,
+      };
+      throw error;
+    }
+  }
   /** Call only after the active act has rendered a frame; imports its next chunk, never its controller. */
   onActiveFrameRendered(act: ActId): void {
     if (this.options.isDisposed() || this.frameSettled || !this.controllers.has(act)) return;
@@ -160,18 +208,16 @@ export class EngineSceneLoader {
     if (!nextAct || nextAct === "red-coast" || this.controllers.has(nextAct) || this.loadingActs.has(nextAct)) return;
     this.scheduleImportPrefetch(act, nextAct);
   }
-
   onActSwitch(): void {
     this.cancelIdle?.();
     this.cancelIdle = null;
     this.frameSettled = false;
   }
-
   dispose(): void {
+    this.activationSeq++;
     this.onActSwitch();
     this.loadingActs.clear();
   }
-
   private scheduleImportPrefetch(activeAct: ActId, nextAct: Exclude<ActId, "red-coast">): void {
     const start = () => {
       if (this.cancelIdle !== cancel) return;
