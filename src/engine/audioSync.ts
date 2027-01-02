@@ -9,9 +9,85 @@ import {
 } from "../state/liveConsequence";
 import { useObservatoryStore, type ActId, type ObservatoryState } from "../state/observatoryStore";
 import { cosmicAudio, type AudioNarrativeContext } from "./cosmicAudio";
+import { CUE_SHEET_V1 } from "./audio/motifs";
 
 const clamp = (v: number, lo: number, hi: number): number =>
   Math.max(lo, Math.min(hi, v));
+
+interface PhysicsCurve {
+  input: [number, number];
+  cutoffHz: [number, number];
+  layerGain: [number, number];
+}
+
+function curveValue(
+  curve: PhysicsCurve,
+  value: number,
+): { cutoffHz: number; layerGain: number } {
+  const [inputMin, inputMax] = curve.input;
+  const span = Math.max(Number.EPSILON, inputMax - inputMin);
+  const ratio = clamp((Number.isFinite(value) ? value : inputMin) - inputMin, 0, span) / span;
+  return {
+    cutoffHz: curve.cutoffHz[0] + (curve.cutoffHz[1] - curve.cutoffHz[0]) * ratio,
+    layerGain: curve.layerGain[0] + (curve.layerGain[1] - curve.layerGain[0]) * ratio,
+  };
+}
+
+export function computePhysicsAudioModulation(
+  state: ObservatoryState,
+  tension = 0.35,
+): {
+  cutoffHz: number;
+  tensionLayerGain: number;
+  headroomGain: number;
+} {
+  const curves = CUE_SHEET_V1.physics as Record<string, PhysicsCurve>;
+  let curve = curves.tension;
+  let input = clamp(tension, 0, 1);
+  if (state.act === "photoid-time") {
+    if (state.photoidMode === "dilation") {
+      curve = curves.dilationSpeedNines;
+      input = state.dilationSpeedNines;
+    } else {
+      curve = curves.photoidSpeedNines;
+      input = state.photoidSpeedNines;
+    }
+    const rs = curveValue(curves.dilationRsRatio, state.dilationRsRatio);
+    const speed = curveValue(curve, input);
+    speed.cutoffHz = speed.cutoffHz * 0.7 + rs.cutoffHz * 0.3;
+    speed.layerGain = speed.layerGain * 0.7 + rs.layerGain * 0.3;
+    return modulationResult(speed.cutoffHz, speed.layerGain, tension);
+  }
+  if (state.act === "dimensions") {
+    const result = curveValue(curves.flattenProgress, state.flattenProgress);
+    return modulationResult(result.cutoffHz, result.layerGain, tension);
+  }
+  if (state.act === "pocket-universe") {
+    const result = curveValue(curves.pocketMassWithdrawnPct, state.pocketMassWithdrawnPct);
+    return modulationResult(result.cutoffHz, result.layerGain, tension);
+  }
+  if (state.act === "geometry-cosmos") {
+    const result = curveValue(curves.curvatureK, state.curvatureK);
+    return modulationResult(result.cutoffHz, result.layerGain, tension);
+  }
+  const result = curveValue(curve, input);
+  return modulationResult(result.cutoffHz, result.layerGain, tension);
+}
+
+function modulationResult(
+  cutoffHz: number,
+  tensionLayerGain: number,
+  tension: number,
+): {
+  cutoffHz: number;
+  tensionLayerGain: number;
+  headroomGain: number;
+} {
+  const safeCutoff = clamp(Number.isFinite(cutoffHz) ? cutoffHz : 320, 320, 6400);
+  const safeLayer = clamp(Number.isFinite(tensionLayerGain) ? tensionLayerGain : 0, 0, 1);
+  const headroomGain = clamp(1 - safeLayer * 0.3 - clamp(tension, 0, 1) * 0.15, 0, 1);
+  return { cutoffHz: safeCutoff, tensionLayerGain: safeLayer, headroomGain };
+}
 
 let prevTension = 0.25;
 let lastClimaxMs = -Infinity;
@@ -188,6 +264,7 @@ export function syncAudioFromState(state: ObservatoryState): void {
     entropy,
     curvature: state.curvatureK,
     redCoastTransmitting: state.lightPulseActive,
+    physicsModulation: computePhysicsAudioModulation(state, tension),
   };
 
   maybeTriggerClimax(state.act, tension, climaxKey);

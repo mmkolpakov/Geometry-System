@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "cueSheet.v1",
+  "themes": {
+    "interstellar": { "bpm": 92, "stepMs": 325, "meterSteps": 6, "cutoffBase": 1420, "organLevel": 0.72 },
+    "vangelis-cosmos": { "bpm": 71, "stepMs": 420, "meterSteps": 8, "cutoffBase": 1580, "organLevel": 0.22 },
+    "kino-pulse": { "bpm": 124, "stepMs": 242, "meterSteps": 8, "cutoffBase": 1750, "organLevel": 0 },
+    "solaris-80s": { "bpm": 82, "stepMs": 365, "meterSteps": 8, "cutoffBase": 1360, "organLevel": 0.38 },
+    "glass-minimal": { "bpm": 144, "stepMs": 208, "meterSteps": 8, "cutoffBase": 1840, "organLevel": 0 },
+    "red-coast-elegy": { "bpm": 66, "stepMs": 455, "meterSteps": 8, "cutoffBase": 1240, "organLevel": 0 },
+    "droplet-menace": { "bpm": 128, "stepMs": 234, "meterSteps": 6, "cutoffBase": 1620, "organLevel": 0.18 },
+    "bunker-requiem": { "bpm": 92, "stepMs": 326, "meterSteps": 7, "cutoffBase": 1120, "organLevel": 0.64 },
+    "arrival-eternity": { "bpm": 74, "stepMs": 405, "meterSteps": 8, "cutoffBase": 1460, "organLevel": 0.22 }
+  },
+  "acts": {
+    "red-coast": "red-coast-elegy",
+    "three-suns": "glass-minimal",
+    "surface-sky": "solaris-80s",
+    "droplet-qcd": "droplet-menace",
+    "dark-forest": "bunker-requiem",
+    "photoid-time": "interstellar",
+    "geometry-cosmos": "vangelis-cosmos",
+    "dimensions": "glass-minimal",
+    "pocket-universe": "solaris-80s",
+    "redemption-time": "arrival-eternity"
+  },
+  "mastering": { "targetLufs": -14, "voiceTargetLufs": -16, "truePeakCeilingDb": -1 },
+  "quantization": { "subdivisionBeats": 1, "maxWaitSec": 0.8 },
+  "physics": {
+    "photoidSpeedNines": { "input": [0, 14], "cutoffHz": [700, 6400], "layerGain": [0, 1] },
+    "dilationRsRatio": { "input": [0, 1], "cutoffHz": [900, 5200], "layerGain": [0, 1] },
+    "dilationSpeedNines": { "input": [0, 14], "cutoffHz": [700, 5600], "layerGain": [0, 1] },
+    "flattenProgress": { "input": [0, 1], "cutoffHz": [6400, 480], "layerGain": [0, 1] },
+    "pocketMassWithdrawnPct": { "input": [0, 100], "cutoffHz": [1800, 320], "layerGain": [0, 1] },
+    "curvatureK": { "input": [-1, 1], "cutoffHz": [900, 5200], "layerGain": [0, 1] },
+    "tension": { "input": [0, 1], "cutoffHz": [700, 6400], "layerGain": [0, 1] }
+  }
+}

@@ -280,7 +280,7 @@ def _synth_drum_hits(kind: str) -> list[np.ndarray]:
     sos = signal.butter(3, [400, 4800], btype="bandpass", fs=SR_GEN, output="sos")
     s = signal.sosfilt(sos, noise, axis=0)
     t_s = np.arange(n, dtype=np.float32) / SR_GEN
-    body = np.sin(2.0 * np.pi * 185.0 * t_s)[:, None] * np.exp(-t_s / 0.04) * 0.45
+    body = np.sin(2.0 * np.pi * 185.0 * t_s)[:, None] * np.exp(-t_s / 0.04)[:, None] * 0.45
     return [(s * np.exp(-t_s / 0.065)[:, None] + body).astype(np.float32)]
 
 

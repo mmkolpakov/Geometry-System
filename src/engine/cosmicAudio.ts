@@ -1,8 +1,10 @@
 import type { ActId, AudioThemeId } from "../state/observatoryStore";
 import { ACT_DEFAULT_TRACK } from "../content/acts.manifest";
 import {
+  CUE_SHEET_V1,
   ACT_MOTIFS,
   THEME_MOTIFS,
+  quantizeCueTransitionSec,
   type AudioTrackId,
   type MotifProfile,
   type MusicFlavor,
@@ -38,6 +40,11 @@ export interface AudioNarrativeContext {
   entropy?: number;
   curvature?: number;
   redCoastTransmitting?: boolean;
+  physicsModulation?: {
+    cutoffHz: number;
+    tensionLayerGain: number;
+    headroomGain: number;
+  };
 }
 const MAX_ACTIVE_SFX = 18;
 const MAX_CACHED_STUDIO_TRACKS = 3;
@@ -85,6 +92,7 @@ export class CosmicAudioEngine {
   private master: GainNode | null = null;
   private duck: GainNode | null = null;
   private vacuum: GainNode | null = null;
+  private physicsGain: GainNode | null = null;
   private filter: BiquadFilterNode | null = null;
   private analyser: AnalyserNode | null = null;
   private bins = new Float32Array(2048);
@@ -144,11 +152,14 @@ export class CosmicAudioEngine {
     this.duck.connect(this.master);
     this.vacuum = ctx.createGain();
     this.vacuum.connect(this.duck);
+    this.physicsGain = ctx.createGain();
+    this.physicsGain.gain.value = 1;
+    this.physicsGain.connect(this.vacuum);
     this.filter = ctx.createBiquadFilter();
     this.filter.type = "lowpass";
     this.filter.frequency.value = 15100;
     this.filter.Q.value = 0;
-    this.filter.connect(this.vacuum);
+    this.filter.connect(this.physicsGain);
     voiceDuckListeners.add(this.onVoiceDuck);
     document.addEventListener("visibilitychange", this.syncState);
     window.addEventListener("focus", this.syncState);
@@ -290,7 +301,12 @@ export class CosmicAudioEngine {
     } else {
       sources.push(...this.drone(ctx, gain));
     }
-    const now = ctx.currentTime;
+    const now = ctx.currentTime + quantizeCueTransitionSec(
+      ctx.currentTime,
+      this.profile().bpm,
+      CUE_SHEET_V1.quantization.subdivisionBeats,
+      CUE_SHEET_V1.quantization.maxWaitSec,
+    );
     const previous = this.active;
     const fade = previous?.studio ? 0.85 : 0.12;
     if (previous) {
@@ -322,12 +338,32 @@ export class CosmicAudioEngine {
       + Math.min(1.5, Math.abs(context?.curvature ?? 0)) * 750;
     const damping = (this.currentAct === "black-domain" ? 7800 : 0)
       + entropy ** 2 * 9200 + Math.log10(Math.max(1, dilationFactor)) * 1100;
-    const hz = Math.max(1800, Math.min(18000, 14400 + tension * 2800 + boost - damping));
+    const proceduralHz = Math.max(1800, Math.min(18000, 14400 + tension * 2800 + boost - damping));
+    const modulation = context?.physicsModulation;
+    const modulationCutoff = modulation
+      ? Math.max(320, Math.min(6400, modulation.cutoffHz))
+      : 6400;
+    const mod01 = (modulationCutoff - 320) / (6400 - 320);
+    const hz = modulation
+      ? this.active?.studio === true
+        ? Math.max(1800, Math.min(18000, proceduralHz * (0.62 + 0.38 * mod01)))
+        : modulationCutoff
+      : proceduralHz;
+    const now = this.audioCtx.currentTime;
     if (Math.abs(hz - this.lastHz) > 25) {
       this.lastHz = hz;
-      const now = this.audioCtx.currentTime;
       cancelAndHoldParam(this.filter.frequency, now);
       this.filter.frequency.setTargetAtTime(hz, now, 0.35);
+    }
+    if (modulation) {
+      const targetGain = Math.max(
+        0.78,
+        Math.min(1, 0.78 + modulation.headroomGain * 0.14 + modulation.tensionLayerGain * 0.08),
+      );
+      if (this.physicsGain) {
+        cancelAndHoldParam(this.physicsGain.gain, now);
+        this.physicsGain.gain.setTargetAtTime(targetGain, now, 0.25);
+      }
     }
   }
 
@@ -434,7 +470,7 @@ export class CosmicAudioEngine {
     this.loading.clear();
     this.lastHz = -1;
     this.active = this.audioCtx = null;
-    this.master = this.duck = this.vacuum = this.filter = this.analyser = null;
+    this.master = this.duck = this.vacuum = this.physicsGain = this.filter = this.analyser = null;
     void ctx.close().catch(() => {});
   }
 }
