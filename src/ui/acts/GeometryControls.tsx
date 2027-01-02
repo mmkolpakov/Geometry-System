@@ -16,8 +16,8 @@ import {
   type DepthLevel,
   type GeometryProbeId,
 } from "../../state/observatoryStore";
-import { SegmentedControl } from "../components/SegmentedControl";
-import { SliderControl } from "../components/SliderControl";
+import { SegmentedControl } from "../primitives/PlatformPrimitives";
+import { SliderControl } from "../primitives/PlatformPrimitives";
 import { CosmologyPlot, GWBenchmarkChart } from "../ScientificPlots";
 
 type GeomMode = "curvature" | "gw" | "warp";

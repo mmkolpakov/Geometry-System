@@ -412,7 +412,7 @@
   }
 
   .obs-panel[data-slider-dragging="true"] {
-    background: color-mix(in oklab, var(--color-panel-bar) 54%, transparent);
+    background: color-mix(in oklab, var(--color-panel-bar) 92%, transparent);
   }
 
   .obs-bar {

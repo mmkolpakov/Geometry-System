@@ -9,6 +9,8 @@ const ROD_DEPTH = 10;
 const ROD_WIDTH_PX = 480;
 const ROD_CENTER_X_PX = 330;
 const ROD_CENTER_Y_PX = 285;
+const VIEWPORT_MARGIN_PX = 9;
+const MOBILE_ROD_INSET_PX = 48;
 
 export function computeAuRodTicks(
   scaleFn: (au: number, physical: boolean) => number,
@@ -97,8 +99,20 @@ export function updateAuRod(
   const aspect = viewportW / Math.max(1, viewportH);
   const halfHeight = ROD_DEPTH * Math.tan(THREE.MathUtils.degToRad(fovDeg * 0.5));
   const pixelsPerWorld = viewportH / (2 * halfHeight);
-  const worldWidth = ROD_WIDTH_PX / pixelsPerWorld;
-  const localX = ((ROD_CENTER_X_PX / viewportW) * 2 - 1) * halfHeight * aspect;
+  const rodWidthPx = Math.min(ROD_WIDTH_PX, Math.max(80, viewportW - MOBILE_ROD_INSET_PX * 2));
+  const centerPx = viewportW < 600 ? viewportW * 0.5 : ROD_CENTER_X_PX;
+  const unitWidthPx = 140;
+  const zeroWidthPx = 24;
+  const zeroCenterPx = Math.max(
+    VIEWPORT_MARGIN_PX + zeroWidthPx * 0.5,
+    centerPx - rodWidthPx * 0.5,
+  );
+  const unitCenterPx = Math.min(
+    viewportW - VIEWPORT_MARGIN_PX - unitWidthPx * 0.5,
+    centerPx + rodWidthPx * 0.5,
+  );
+  const worldWidth = rodWidthPx / pixelsPerWorld;
+  const localX = ((centerPx / viewportW) * 2 - 1) * halfHeight * aspect;
   const localY = (1 - (ROD_CENTER_Y_PX / viewportH) * 2) * halfHeight;
 
   root.position.copy(cameraPosition);
@@ -111,6 +125,12 @@ export function updateAuRod(
   root.translateZ(-ROD_DEPTH);
   root.userData.ticks = computeAuRodTicks(solarScaleRadius, physical);
   root.userData.primaryValue = AU_LIGHT_SECONDS;
+  root.userData.rodWidthPx = rodWidthPx;
+  root.userData.labelCenters = {
+    zero: (zeroCenterPx - centerPx) / rodWidthPx,
+    unit: (unitCenterPx - centerPx) / rodWidthPx,
+  };
+  ensureAuRodLabels(root, rodWidthPx, zeroWidthPx, unitWidthPx);
   root.updateMatrixWorld(true);
 }
 
@@ -150,7 +170,11 @@ function syncAuRodLabels(root: THREE.Object3D, locale: Locale): void {
     if (!sprite) {
       sprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
       sprite.name = name;
-      sprite.position.set(spec.x, AU_LABEL_Y, 0);
+       sprite.position.set(
+         (root.userData.labelCenters as Record<string, number> | undefined)?.[spec.id] ?? spec.x,
+         AU_LABEL_Y,
+         0,
+       );
       sprite.renderOrder = 1001;
       root.add(sprite);
     }
@@ -164,7 +188,15 @@ function syncAuRodLabels(root: THREE.Object3D, locale: Locale): void {
     canvas.height = Math.ceil(height * AU_LABEL_PIXEL_RATIO);
     context.scale(AU_LABEL_PIXEL_RATIO, AU_LABEL_PIXEL_RATIO);
     context.font = font;
-    context.fillStyle = color;
+     context.fillStyle = "#06090f";
+     context.fillStyle = "rgba(6, 9, 15, 0.84)";
+     if (typeof context.roundRect === "function") {
+       context.roundRect(0, 0, width, height, 3);
+       context.fill();
+     } else {
+       context.fillRect(0, 0, width, height);
+     }
+     context.fillStyle = color;
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillText(spec.text, width / 2, height / 2);
@@ -174,8 +206,32 @@ function syncAuRodLabels(root: THREE.Object3D, locale: Locale): void {
     material.map?.dispose();
     material.map = texture;
     material.needsUpdate = true;
-    sprite.scale.set(width / ROD_WIDTH_PX, height / ROD_WIDTH_PX, 1);
+     const rodWidthPx = Number(root.userData.rodWidthPx ?? ROD_WIDTH_PX);
+     sprite.scale.set(width / rodWidthPx, height / rodWidthPx, 1);
     sprite.userData.text = spec.text;
+  }
+}
+
+function ensureAuRodLabels(
+  root: THREE.Object3D,
+  rodWidthPx: number,
+  zeroWidthPx: number,
+  unitWidthPx: number,
+): void {
+  const centers = root.userData.labelCenters as Record<string, number> | undefined;
+  for (const [id, widthPx] of [["zero", zeroWidthPx], ["unit", unitWidthPx]] as const) {
+    const name = `metrology:auRodLabel:${id}`;
+    let sprite = root.getObjectByName(name) as THREE.Sprite | undefined;
+    if (!sprite) {
+      sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false }),
+      );
+      sprite.name = name;
+      sprite.renderOrder = 1001;
+      root.add(sprite);
+    }
+    sprite.position.set(centers?.[id] ?? (id === "zero" ? -0.5 : 0.5), AU_LABEL_Y, 0);
+    sprite.scale.set(widthPx / rodWidthPx, 24 / rodWidthPx, 1);
   }
 }
 
@@ -206,6 +262,7 @@ export function measureAuRodScreenBounds(
     }
   });
   root.userData.screenBounds = bounds;
+  measureAuRodLabelBounds(root, project);
   return bounds;
 }
 

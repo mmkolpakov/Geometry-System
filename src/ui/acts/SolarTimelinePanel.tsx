@@ -28,7 +28,7 @@ import {
   type DepthLevel,
   type SolarEra,
 } from "../../state/observatoryStore";
-import { SliderControl } from "../components/SliderControl";
+import { SliderControl } from "../primitives/PlatformPrimitives";
 
 type SolarLocale = "ru" | "en" | "zh-CN";
 

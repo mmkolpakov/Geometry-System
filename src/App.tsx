@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { OBSERVATORY_ACT_META } from "./content/actMeta";
 import { UI_STRINGS } from "./content/uiStrings";
 import { cosmicAudio, type PulseSoundKind } from "./engine/cosmicAudio";
@@ -31,7 +31,6 @@ export default function App() {
   const engineRef = useRef<ObservatoryEngine | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [sceneLabels, setSceneLabels] = useState<ScreenLabel[]>([]);
-  const [cutCurtainPhase, setCutCurtainPhase] = useState<"idle" | "flash" | "fade">("idle");
   const prevActRef = useRef(useObservatoryStore.getState().act);
 
   const locale = useObservatoryStore((s) => s.locale);
@@ -39,41 +38,14 @@ export default function App() {
   const testMode = useObservatoryStore((s) => s.testMode);
   const physics = usePhysicsWorker();
 
-  // Gate P5: synchronous pre-paint 260ms warm-obsidian cinema cut curtain on cross-act switches
-  // (bypassed & cleared immediately under testMode or prefers-reduced-motion; zero stuck states).
-  useLayoutEffect(() => {
-    if (testMode) {
-      prevActRef.current = act;
-      setCutCurtainPhase("idle");
-      return;
-    }
+  useEffect(() => {
     if (prevActRef.current === act) return;
     prevActRef.current = act;
-    const reduced =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      setCutCurtainPhase("idle");
-      return;
-    }
-    setCutCurtainPhase("flash");
-    let raf2 = 0;
-    let timer: number | null = null;
-    const raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        setCutCurtainPhase("fade");
-        timer = window.setTimeout(() => {
-          timer = null;
-          setCutCurtainPhase("idle");
-        }, 260);
-      });
-    });
-    return () => {
-      window.cancelAnimationFrame(raf1);
-      if (raf2) window.cancelAnimationFrame(raf2);
-      if (timer !== null) window.clearTimeout(timer);
+    if (testMode || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const documentWithTransitions = document as Document & {
+      startViewTransition?: (update: () => void) => unknown;
     };
+    documentWithTransitions.startViewTransition?.(() => undefined);
   }, [act, testMode]);
 
   // Deterministic runs never show the onboarding tour, even when storage is stale.
@@ -214,11 +186,11 @@ export default function App() {
     let pendingReattachRaf: number | null = null;
     const scheduleReattachAndRefresh = () => {
       if (pendingReattachRaf !== null) return;
-      pendingReattachRaf = window.requestAnimationFrame(() => {
+      pendingReattachRaf = window.setTimeout(() => {
         pendingReattachRaf = null;
         attachObservers();
         refreshBounds();
-      });
+      }, 0);
     };
     const matchesHudRoleNode = (node: Node): boolean => {
       if (node.nodeType !== 1) return false;
@@ -305,7 +277,7 @@ export default function App() {
         pendingBoundsRaf = null;
       }
       if (pendingReattachRaf !== null) {
-        window.cancelAnimationFrame(pendingReattachRaf);
+        window.clearTimeout(pendingReattachRaf);
         pendingReattachRaf = null;
       }
       hudMutationObserver?.disconnect();
@@ -430,22 +402,6 @@ export default function App() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
       />
-
-      {cutCurtainPhase !== "idle" && (
-        <div
-          data-testid="act-transition-curtain"
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-20"
-          style={{
-            backgroundColor: "var(--color-canvas)",
-            opacity: cutCurtainPhase === "flash" ? 0.82 : 0,
-            transition:
-              cutCurtainPhase === "fade"
-                ? "opacity 240ms cubic-bezier(0.22, 1, 0.36, 1)"
-                : "none",
-          }}
-        />
-      )}
 
       {webglUnavailable && (
         <div className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center p-6">

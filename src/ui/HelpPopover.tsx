@@ -2,8 +2,8 @@ import { Compass } from "lucide-react";
 import { UI_STRINGS } from "../content/uiStrings";
 import { useObservatoryStore } from "../state/observatoryStore";
 import { AudioControls } from "./components/AudioControls";
-import { CloseButton } from "./components/CloseButton";
-import { ModalDialog } from "./components/ModalDialog";
+import { CloseButton } from "./primitives/PlatformPrimitives";
+import { ModalDialog } from "./primitives/PlatformPrimitives";
 
 export function HelpPopover({
   open,

@@ -24,7 +24,7 @@ import {
   type DepthLevel,
   type SolarFramePreset,
 } from "../../state/observatoryStore";
-import { AdvancedDetails } from "../components/AdvancedDetails";
+import { AdvancedDetails } from "../primitives/PlatformPrimitives";
 import { DeepSpaceProbeCards, SolarTimelinePanel } from "./SolarTimelinePanel";
 
 export { formatSolarEraHeader, SOLAR_REFERENCE_ANCHOR } from "./SolarTimelinePanel";

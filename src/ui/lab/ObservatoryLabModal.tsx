@@ -35,7 +35,7 @@ import {
   type LabTabId,
   type Locale,
 } from "../../state/observatoryStore";
-import { ModalDialog } from "../components/ModalDialog";
+import { ModalDialog } from "../primitives/PlatformPrimitives";
 import { CinemaRecorderTab } from "./CinemaRecorderTab";
 import { StarShareTab } from "./StarShareTab";
 

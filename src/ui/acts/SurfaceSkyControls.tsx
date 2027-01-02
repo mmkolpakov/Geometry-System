@@ -13,8 +13,8 @@ import {
   type Locale,
   type SurfaceAimTarget,
 } from "../../state/observatoryStore";
-import { SegmentedControl } from "../components/SegmentedControl";
-import { SliderControl } from "../components/SliderControl";
+import { SegmentedControl } from "../primitives/PlatformPrimitives";
+import { SliderControl } from "../primitives/PlatformPrimitives";
 
 function SurfaceSkyHeaderReadout() {
   const { locale, surfaceSkyAltOffsetDeg, sim } = useObservatoryStore(

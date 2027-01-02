@@ -19,7 +19,7 @@ import {
 } from "../domain/sagaPhysics";
 import type { HRStarSample, LandmarkStar, Locale } from "../state/observatoryStore";
 import { PlotCard } from "./components/PlotCard";
-import { SliderControl } from "./components/SliderControl";
+import { SliderControl } from "./primitives/PlatformPrimitives";
 
 function svgPolyline<T>(
   points: readonly T[],

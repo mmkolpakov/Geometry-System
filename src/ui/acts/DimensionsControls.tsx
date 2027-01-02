@@ -9,9 +9,9 @@ import {
   type DepthLevel,
   type DimObjectId,
 } from "../../state/observatoryStore";
-import { AdvancedDetails } from "../components/AdvancedDetails";
-import { SegmentedControl } from "../components/SegmentedControl";
-import { SliderControl } from "../components/SliderControl";
+import { AdvancedDetails } from "../primitives/PlatformPrimitives";
+import { SegmentedControl } from "../primitives/PlatformPrimitives";
+import { SliderControl } from "../primitives/PlatformPrimitives";
 
 export function DimensionsControls({ depth }: { depth: DepthLevel }) {
   const {

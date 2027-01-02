@@ -3,7 +3,7 @@ import { UI_STRINGS } from "../../content/uiStrings";
 import { ASTRO } from "../../domain/constants";
 import { darkForestLatency } from "../../domain/frontier";
 import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
-import { SliderControl } from "../components/SliderControl";
+import { SliderControl } from "../primitives/PlatformPrimitives";
 import { GaiaHRDiagram, NoCommPanel } from "../ScientificPlots";
 
 export function DarkForestControls({ depth }: { depth: DepthLevel }) {

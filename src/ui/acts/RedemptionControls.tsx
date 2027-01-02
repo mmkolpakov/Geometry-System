@@ -8,8 +8,8 @@ import {
   type DepthLevel,
   type Locale,
 } from "../../state/observatoryStore";
-import { SegmentedControl } from "../components/SegmentedControl";
-import { SliderControl } from "../components/SliderControl";
+import { SegmentedControl } from "../primitives/PlatformPrimitives";
+import { SliderControl } from "../primitives/PlatformPrimitives";
 import { CCCEntropyPlot } from "../ScientificPlots";
 
 /** Concise plain-language 1-row labels so the 3-column Act 10 segmented control never wraps or jumps. */

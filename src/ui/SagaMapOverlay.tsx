@@ -15,8 +15,8 @@ import {
   type ActId,
   type Locale,
 } from "../state/observatoryStore";
-import { CloseButton } from "./components/CloseButton";
-import { ModalDialog } from "./components/ModalDialog";
+import { CloseButton } from "./primitives/PlatformPrimitives";
+import { ModalDialog } from "./primitives/PlatformPrimitives";
 import { applyStoryBeatQuery } from "./hud/actPhenomenon";
 import { SAGA_RING_LABEL_DY } from "./saga/paintSpiralGalaxy";
 import {

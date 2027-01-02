@@ -12,9 +12,9 @@ import {
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import type { PhysicsController } from "../../hooks/usePhysicsWorker";
 import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
-import { AdvancedDetails } from "../components/AdvancedDetails";
-import { SegmentedControl } from "../components/SegmentedControl";
-import { SliderControl } from "../components/SliderControl";
+import { AdvancedDetails } from "../primitives/PlatformPrimitives";
+import { SegmentedControl } from "../primitives/PlatformPrimitives";
+import { SliderControl } from "../primitives/PlatformPrimitives";
 import { EnergyDriftPlot, PoincarePlot, ShapeSpherePlot, StoneLeighChart } from "../ScientificPlots";
 
 function ThreeSunsCsvButton({

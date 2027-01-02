@@ -7,8 +7,8 @@ import {
   type DepthLevel,
   type WormholeViewId,
 } from "../../state/observatoryStore";
-import { SegmentedControl } from "../components/SegmentedControl";
-import { SliderControl } from "../components/SliderControl";
+import { SegmentedControl } from "../primitives/PlatformPrimitives";
+import { SliderControl } from "../primitives/PlatformPrimitives";
 import { PocketMassChart } from "../ScientificPlots";
 
 export function getPocketCriticalityKey(omegaTot: number): "almost" | "closed" | "open" {
