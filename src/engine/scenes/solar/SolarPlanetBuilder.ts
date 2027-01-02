@@ -72,8 +72,9 @@ import {
   type MoonVisualSpec,
   type TargetEntry,
 } from "./solarConfig";
+import type { SolarBuilderContext } from "./SolarBuilderContext";
 
-export class SolarPlanetBuilder {
+export class SolarPlanetBuilder implements SolarBuilderContext {
   readonly planetRoots = new Map<string, THREE.Group>();
   private readonly planetTiltPivots = new Map<string, THREE.Group>();
   readonly planetSurfaces = new Map<string, THREE.Mesh>();
@@ -83,7 +84,7 @@ export class SolarPlanetBuilder {
    * (group space) instead of 15 per-moon `THREE.Line` draws. Per-moon loop points stay in
    * `moonOrbitLocal` (parent-local) and are re-offset by their parent root every position update.
    */
-  private moonOrbitBatch: THREE.LineSegments | null = null;
+  moonOrbitBatch: THREE.LineSegments | null = null;
   readonly moonOrbitSlots = new Map<string, number>();
   moonOrbitParents: (THREE.Object3D | null)[] = [];
   moonOrbitLocal = new Float32Array(0);
@@ -102,9 +103,9 @@ export class SolarPlanetBuilder {
     }
   >();
 
-  private readonly group: THREE.Group;
+  readonly group: THREE.Group;
   readonly ctx: EngineContext;
-  private readonly targets: Map<string, TargetEntry>;
+  readonly targets: Map<string, TargetEntry>;
   readonly bodyPositionsAu = new Map<string, AuVec3>();
   readonly planetBeacons: PlanetBeaconLayer;
 
@@ -114,7 +115,7 @@ export class SolarPlanetBuilder {
   private readonly sunSyncedMats: THREE.ShaderMaterial[] = [];
   private earthCloudsMesh: THREE.Mesh | null = null;
   private jupiterSurfaceMat: THREE.ShaderMaterial | null = null;
-  private moonMats = new Map<string, THREE.ShaderMaterial>();
+  moonMats = new Map<string, THREE.ShaderMaterial>();
   private saturnSurfaceMat: THREE.ShaderMaterial | null = null;
   private saturnRingMat: THREE.ShaderMaterial | null = null;
   private saturnRingMesh: THREE.Mesh | null = null;
@@ -122,19 +123,19 @@ export class SolarPlanetBuilder {
   private tmpParentWorld = new THREE.Vector3();
   private tmpBestShadowPos = new THREE.Vector3();
 
-  private hildaBeltMesh: THREE.InstancedMesh | null = null;
-  private trojanBeltMesh: THREE.InstancedMesh | null = null;
+  hildaBeltMesh: THREE.InstancedMesh | null = null;
+  trojanBeltMesh: THREE.InstancedMesh | null = null;
   hildaSeeds: { aAu: number; relAngle: number; yOff: number; scale: number }[] = [];
   trojanSeeds: { aAu: number; lAngleOffset: number; libAmp: number; libPhase: number; yOff: number; scale: number }[] = [];
   /** Batched heliocentric orbit trails: ONE `THREE.LineSegments` replaces 9 per-body draws. */
-  private solarOrbitBatch: THREE.LineSegments | null = null;
-  private readonly solarOrbitHeadIndex = new Map<string, number>();
-  private solarOrbitHeads: THREE.Vector3[] = [];
+  solarOrbitBatch: THREE.LineSegments | null = null;
+  readonly solarOrbitHeadIndex = new Map<string, number>();
+  solarOrbitHeads: THREE.Vector3[] = [];
   /** Batched comet orbit loops: ONE `THREE.LineSegments` replaces 4 per-comet draws. */
-  private cometOrbitBatch: THREE.LineSegments | null = null;
+  cometOrbitBatch: THREE.LineSegments | null = null;
   private cometOrbitsVisible = true;
   /** Instanced comet nuclei: ONE `InstancedMesh` replaces 4 per-comet nucleus draws. */
-  private cometNuclei: THREE.InstancedMesh | null = null;
+  cometNuclei: THREE.InstancedMesh | null = null;
   /**
    * Batched comet ion + dust tails: 8 per-comet additive draws collapse into ONE mesh whose
    * vertices are re-baked from the per-comet tail transforms every ephemeris update.
@@ -159,11 +160,11 @@ export class SolarPlanetBuilder {
   readonly tmpTailNrm = new THREE.Matrix3();
   readonly tmpTailVec = new THREE.Vector3();
   readonly tmpTailOrigin = new THREE.Vector3(0, 0, 0);
-  private orbitsVisible = true;
-  private orbitOpacityFactor = 1.0;
-  private secondaryOrbitsVisible = true;
+  orbitsVisible = true;
+  orbitOpacityFactor = 1.0;
+  secondaryOrbitsVisible = true;
   private physicalScale = false;
-  private readonly beltUniforms = {
+  readonly beltUniforms = {
     uDeltaYr: { value: 0 },
     uPhysical: { value: 0 },
     uScaleLaw: { value: new THREE.Vector4(
@@ -186,7 +187,7 @@ export class SolarPlanetBuilder {
   private lastOuterMoonOrbitRebuildYr: number = ASTRO.SOLAR_DEFAULT_YEARS;
   private lastMoonOrbitPhysical: boolean | null = null;
 
-  private dummy = new THREE.Object3D();
+  dummy = new THREE.Object3D();
   private tmpPos = new THREE.Vector3();
   private tmpNext = new THREE.Vector3();
   private tmpDir = new THREE.Vector3();
@@ -215,14 +216,14 @@ export class SolarPlanetBuilder {
   }
   private buildMoons(): void { buildMoonsInModule(this); }
   buildMoonOrbitBatch(): void { buildMoonOrbitBatchInModule(this); }
-  private writeMoonOrbitLoop(
+  writeMoonOrbitLoop(
     ms: MoonVisualSpec,
     radius: number,
     epochYr: number = ASTRO.SOLAR_DEFAULT_YEARS,
   ): void {
     writeMoonOrbitLoopInModule(this, ms, radius, epochYr);
   }
-  private syncMoonOrbitBatch(): void { syncMoonOrbitBatchInModule(this); }
+  syncMoonOrbitBatch(): void { syncMoonOrbitBatchInModule(this); }
   buildCometTailBatch(ionGeo: THREE.BufferGeometry, dustGeo: THREE.BufferGeometry): boolean {
     return buildCometTailBatchInModule(this, ionGeo, dustGeo);
   }

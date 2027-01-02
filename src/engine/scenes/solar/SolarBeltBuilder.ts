@@ -5,11 +5,11 @@ import { COMET_TAIL_FRAGMENT, COMET_TAIL_VERTEX } from "../../shaders/planetAtmo
 import { solarScalePoint, solarScaleRadius } from "./solarConfig";
 import { GLSL_SAFE_MATH } from "../../shaders/common";
 import { SYSTEM_BODIES, systemTrails, plutoTrailAu } from "../../../domain/systems";
+import type { SolarBuilderContext } from "./SolarBuilderContext";
 
-export interface SolarBuilderInternals { [key: string]: any }
 const COMET_ORBIT_STEPS = 256;
 
-export function buildCometTailBatch(builder: SolarBuilderInternals, ionGeo: THREE.BufferGeometry, dustGeo: THREE.BufferGeometry): boolean {
+export function buildCometTailBatch(builder: SolarBuilderContext, ionGeo: THREE.BufferGeometry, dustGeo: THREE.BufferGeometry): boolean {
     const baseMat = new THREE.ShaderMaterial({
       vertexShader: COMET_TAIL_VERTEX,
       fragmentShader: COMET_TAIL_FRAGMENT,
@@ -123,7 +123,7 @@ export function buildCometTailBatch(builder: SolarBuilderInternals, ionGeo: THRE
   }
 
   /** Re-bakes every comet tail's world-space vertices/normals/opacity into the batched mesh. */
-export function syncCometTailBatch(builder: SolarBuilderInternals): void {
+export function syncCometTailBatch(builder: SolarBuilderContext): void {
     const batch = builder.cometTailBatch;
     if (!batch) return;
     const posAttr = batch.geometry.getAttribute("position") as THREE.BufferAttribute;
@@ -164,7 +164,7 @@ export function syncCometTailBatch(builder: SolarBuilderInternals): void {
     opaAttr.needsUpdate = true;
   }
 
-export function buildCeresAndBelts(builder: SolarBuilderInternals): void {
+export function buildCeresAndBelts(builder: SolarBuilderContext): void {
     const { assets } = builder.ctx;
     builder.ceresMesh = new THREE.Mesh(
       assets.sphereLow,
@@ -481,7 +481,7 @@ export function buildCeresAndBelts(builder: SolarBuilderInternals): void {
   }
 
 
-export function createBelt(builder: SolarBuilderInternals, template: THREE.BufferGeometry, count: number, roughness: number, metalness: number) {
+export function createBelt(builder: SolarBuilderContext, template: THREE.BufferGeometry, count: number, roughness: number, metalness: number) {
     const geometry = template.clone();
     const elements = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4);
     const motion = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4);
@@ -536,7 +536,7 @@ export function createBelt(builder: SolarBuilderInternals, template: THREE.Buffe
     return { mesh, elements, motion };
   }
 
-export function layoutTrojans(builder: SolarBuilderInternals, physical: boolean, jupAngle: number, deltaYr = 0): void {
+export function layoutTrojans(builder: SolarBuilderContext, physical: boolean, jupAngle: number, deltaYr = 0): void {
     const scaleFactor = physical ? 0.22 : 1.0;
     const d = builder.dummy;
     // Authentic ~148-yr libration cycle around Jupiter L4/L5 Lagrange equilibria
@@ -571,7 +571,7 @@ export function layoutTrojans(builder: SolarBuilderInternals, physical: boolean,
   }
 
 
-export function rebuildSolarOrbitBatch(builder: SolarBuilderInternals, physical: boolean): void {
+export function rebuildSolarOrbitBatch(builder: SolarBuilderContext, physical: boolean): void {
     const pTmp = new THREE.Vector3();
     const entries: {
       id: string;

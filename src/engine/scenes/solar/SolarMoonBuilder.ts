@@ -4,11 +4,11 @@ import { MAJOR_MOONS, PLANET_VISUALS, type MoonVisualSpec } from "./solarConfig"
 import { MOON_SURFACE_FRAGMENT, MOON_SURFACE_VERTEX } from "../../shaders/planetSurface";
 import { earthMoonPositionAu, galileanMoonsAu, majorMoonUnitDirectionEcl } from "../../../domain/systems";
 import { createAtmosphereRimMaterial } from "../../shaders/factories";
+import type { SolarBuilderContext } from "./SolarBuilderContext";
 
-export interface SolarBuilderInternals { [key: string]: any }
 const MOON_ORBIT_SEGS = 128;
 
-export function buildMoons(builder: SolarBuilderInternals): void {
+export function buildMoons(builder: SolarBuilderContext): void {
     const { assets } = builder.ctx;
     const potatoGeo = new THREE.IcosahedronGeometry(1, 2);
     const pAttr = potatoGeo.attributes.position as THREE.BufferAttribute;
@@ -97,7 +97,7 @@ export function buildMoons(builder: SolarBuilderInternals): void {
   }
 
   /** Allocates the single batched moon-orbit LineSegments and seeds every loop at overview scale. */
-export function buildMoonOrbitBatch(builder: SolarBuilderInternals): void {
+export function buildMoonOrbitBatch(builder: SolarBuilderContext): void {
     const slotCount = builder.moonOrbitParents.length;
     if (slotCount === 0) return;
     builder.moonOrbitLocal = new Float32Array(slotCount * (MOON_ORBIT_SEGS + 1) * 3);
@@ -126,7 +126,7 @@ export function buildMoonOrbitBatch(builder: SolarBuilderInternals): void {
   }
 
   /** Writes one moon's closed orbit loop (parent-local) into its slot of `moonOrbitLocal`. */
-export function writeMoonOrbitLoop(builder: SolarBuilderInternals, 
+export function writeMoonOrbitLoop(builder: SolarBuilderContext,
     ms: MoonVisualSpec,
     radius: number,
     epochYr: number = ASTRO.SOLAR_DEFAULT_YEARS,
@@ -174,7 +174,7 @@ export function writeMoonOrbitLoop(builder: SolarBuilderInternals,
   }
 
   /** Re-offsets every moon loop by its (moving) parent root and uploads the batched segment buffer. */
-export function syncMoonOrbitBatch(builder: SolarBuilderInternals): void {
+export function syncMoonOrbitBatch(builder: SolarBuilderContext): void {
     const batch = builder.moonOrbitBatch;
     if (!batch) return;
     const posAttr = batch.geometry.getAttribute("position") as THREE.BufferAttribute;
