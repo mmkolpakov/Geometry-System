@@ -16,6 +16,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
+import { getGlossaryForAct } from "../../data/glossary";
 import labCopy from "../../data/lab-copy.v1.json" with { type: "json" };
 import { CANON_VERDICT_LABELS, CANON_VS_REALITY } from "../../content/canonVsReality";
 import {
@@ -39,12 +40,22 @@ import {
 import { ModalDialog } from "../primitives/PlatformPrimitives";
 import { CinemaRecorderTab } from "./CinemaRecorderTab";
 import { StarShareTab } from "./StarShareTab";
-/** Localized ON/OFF toggle label for Lab modal switches. */
-export function formatLabToggleLabel(active: boolean, locale: Locale): string {
-  const arch = UI_STRINGS[locale].archAudit;
-  return active ? arch.labOn : arch.labOff;
-}
+export function formatLabToggleLabel(active: boolean, locale: Locale): string { return active ? UI_STRINGS[locale].archAudit.labOn : UI_STRINGS[locale].archAudit.labOff; }
 const LAB_COPY = labCopy.observatoryLab;
+function importSummary(data: NonNullable<ImportResult["data"]>): string {
+  const entries = [
+    data.orbitals?.length && `orbitals=${data.orbitals.length}`,
+    data.tripleSystem && `nbody=${data.tripleSystem.bodies.length} bodies`,
+    data.landmarks?.length && `stars=${data.landmarks.length}`,
+    data.cosmology && `FLRW Ωm=${data.cosmology.omegaM} w0=${data.cosmology.w0}`,
+    data.missions?.length && `missions=${data.missions.length}`,
+    data.starSystem && `starSystem=${data.starSystem.id} (${data.starSystem.planets.length} pl.)`,
+  ];
+  return entries.filter((entry): entry is string => Boolean(entry)).join(" · ");
+}
+function verdictClass(verdict: (typeof CANON_VS_REALITY)[number]["verdict"]): string {
+  return verdict === "real" ? "border-ok/45 bg-ok/12 text-ok" : verdict === "extrapolated" ? "border-amber/45 bg-amber/12 text-amber-bright" : "border-white/25 bg-white/8 text-ink-primary";
+}
 export function ObservatoryLabModal({
   onCaptureWallpaper,
 }: {
@@ -53,6 +64,7 @@ export function ObservatoryLabModal({
   const state = useObservatoryStore(
     useShallow((s) => ({
       locale: s.locale,
+      act: s.act,
       activeModal: s.activeModal,
       labTab: s.labTab,
       truthOverlay: s.truthOverlay,
@@ -84,6 +96,10 @@ export function ObservatoryLabModal({
   const fileRef = useRef<HTMLInputElement>(null);
   const open = state.activeModal === "lab";
   const copy = LAB_COPY[state.locale];
+  const glossary = useMemo(
+    () => getGlossaryForAct(state.act, state.locale),
+    [state.act, state.locale],
+  );
   const activePresetMeta = useMemo(() => {
     const preset = getStarSystemPreset(state.activeStarSystemId, state.customStarSystem);
     return {
@@ -233,7 +249,6 @@ export function ObservatoryLabModal({
             );
           })}
         </div>
-        {/* TAB 1: Industry-Standard Config Importer & Extension Points */}
         {state.labTab === "import" && (
           <div className="space-y-3.5">
             <p className="text-xs leading-relaxed text-ink-secondary">{copy.importIntro}</p>
@@ -365,28 +380,7 @@ export function ObservatoryLabModal({
                         ✓ {parseResult.data.provenance.sourceFormat} — {parseResult.data.name}
                       </div>
                       <div className="font-mono-tabular text-micro text-ink-primary">
-                        {[
-                          parseResult.data.orbitals?.length
-                            ? `orbitals=${parseResult.data.orbitals.length}`
-                            : null,
-                          parseResult.data.tripleSystem
-                            ? `nbody=${parseResult.data.tripleSystem.bodies.length} bodies`
-                            : null,
-                          parseResult.data.landmarks?.length
-                            ? `stars=${parseResult.data.landmarks.length}`
-                            : null,
-                          parseResult.data.cosmology
-                            ? `FLRW Ωm=${parseResult.data.cosmology.omegaM} w0=${parseResult.data.cosmology.w0}`
-                            : null,
-                          parseResult.data.missions?.length
-                            ? `missions=${parseResult.data.missions.length}`
-                            : null,
-                          parseResult.data.starSystem
-                            ? `starSystem=${parseResult.data.starSystem.id} (${parseResult.data.starSystem.planets.length} pl.)`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+                        {importSummary(parseResult.data)}
                       </div>
                     </div>
                   ) : (
@@ -412,7 +406,6 @@ export function ObservatoryLabModal({
             </div>
           </div>
         )}
-        {/* TAB 2: Classroom 5x15 Missions (isolated subscriber so non-mission tabs skip 41.7Hz sim ticks) */}
         {state.labTab === "missions" && (
           <LabMissionsTab
             missions={allMissions}
@@ -420,20 +413,12 @@ export function ObservatoryLabModal({
             onLaunchStep={state.applyDeepLinkQuery}
           />
         )}
-        {/* TAB 3: Star Finder & Shareable PNG Postcard */}
         {state.labTab === "stars" && (
           <StarShareTab onCaptureWallpaper={onCaptureWallpaper} />
         )}
-        {/* TAB 4: Canon vs 2026 Reality Split-Compare */}
         {state.labTab === "compare" && (
           <div className="space-y-2.5">
             {CANON_VS_REALITY.map((item) => {
-              const badgeCls =
-                item.verdict === "real"
-                  ? "border-ok/45 bg-ok/12 text-ok"
-                  : item.verdict === "extrapolated"
-                    ? "border-amber/45 bg-amber/12 text-amber-bright"
-                    : "border-white/25 bg-white/8 text-ink-primary";
               return (
                 <div
                   key={item.act}
@@ -444,7 +429,7 @@ export function ObservatoryLabModal({
                       {item.title[state.locale]}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`rounded-lg border px-2 py-0.5 text-micro font-medium ${badgeCls}`}>
+                      <span className={`rounded-lg border px-2 py-0.5 text-micro font-medium ${verdictClass(item.verdict)}`}>
                         {CANON_VERDICT_LABELS[state.locale][item.verdict]}
                       </span>
                       <button
@@ -477,8 +462,22 @@ export function ObservatoryLabModal({
             })}
           </div>
         )}
-        {/* TAB 5: Cinema Recorder (16:9 / 9:16 WebM) */}
         {state.labTab === "record" && <CinemaRecorderTab />}
+        <div
+          data-testid="lab-scientific-glossary"
+          className="space-y-1 rounded-xl border border-amber/20 bg-amber/5 px-3 py-2"
+        >
+          <div className="text-micro font-semibold uppercase tracking-wider text-amber-bright">
+            {{ ru: "Научный глоссарий", en: "Scientific glossary", "zh-CN": "科学术语" }[state.locale]}
+          </div>
+          {glossary.map((entry) => (
+            <div key={entry.id} className="text-micro leading-relaxed text-ink-secondary">
+              <span className="font-semibold text-ink-primary">{entry.term}</span>{" "}
+              <span className="font-mono-tabular text-amber-bright">{entry.symbolOrUnit}</span>{" "}
+              <span>{entry.definition}</span>
+            </div>
+          ))}
+        </div>
         <div
           data-testid="lab-runtime-telemetry"
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-inset/70 px-3 py-1.5 font-mono-tabular text-micro text-ink-secondary"

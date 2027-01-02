@@ -88,6 +88,7 @@ export class NativeThreeRunner {
   private contextLost = false;
   private prevFrameMs = performance.now();
   private elapsedSec = 0;
+  private cameraDt = 0;
   private deterministicStepPending = false;
   private renderFrame = 0;
   private lastLabelsEmpty = false;
@@ -270,7 +271,8 @@ export class NativeThreeRunner {
     const rawDt = Math.max(0, (nowMs - this.prevFrameMs) / 1000);
     this.prevFrameMs = nowMs;
     const frameMs = Math.min(rawDt * 1000, 250);
-    const dt = this.deterministicStepPending ? 0 : Math.min(rawDt, 0.05);
+    const dt = state.testMode && state.testFreeze ? 0 : this.deterministicStepPending ? 0 : Math.min(rawDt, 0.05);
+    this.cameraDt = this.deterministicStepPending ? 0 : Math.min(rawDt, 0.05);
     this.deterministicStepPending = false;
     this.elapsedSec += dt;
     this.options.ctx.uGlobalTime.value = this.elapsedSec;
@@ -295,7 +297,7 @@ export class NativeThreeRunner {
     this.projection.beginFrame();
     if (active) {
       this.updateActiveScene(active, state, dt, xrPresenting, labels);
-      this.updateCamera(active, state, dt, xrPresenting);
+      this.updateCamera(active, state, xrPresenting);
     }
     if (state.stereoMode !== "off" && !this.xr.getManager()) this.ensureXR();
     this.xr.update(dt, state);
@@ -344,9 +346,9 @@ export class NativeThreeRunner {
     }
     this.options.cameraRig.applyPreset({ pos: [...preset.position], target: [...preset.target], fov: preset.fov ?? 46 }, false);
   }
-  private updateCamera(active: ISceneController, state: ObservatoryState, dt: number, xrPresenting: boolean): void {
+  private updateCamera(active: ISceneController, state: ObservatoryState, xrPresenting: boolean): void {
     if (xrPresenting) return;
-    this.options.cameraRig.update(dt, active, state);
+    this.options.cameraRig.update(this.cameraDt, active, state);
     const clamp = active as ISceneController & { clampCameraPose?: (camera: THREE.PerspectiveCamera, target: THREE.Vector3, state: ObservatoryState) => void };
     clamp.clampCameraPose?.(this.options.camera, this.options.cameraRig.controls.target, state);
     const invalidCamera = !Number.isFinite(this.options.camera.position.x)
@@ -389,7 +391,7 @@ export class NativeThreeRunner {
     } finally {
       if (prepared !== null) solarRender?.finishTrueScaleRender?.(this.options.camera, target);
     }
-    if (active) {
+    if (active && this.options.sceneLoader.controllers.get(state.act) === active) {
       this.options.setRenderedState(state);
       this.options.sceneLoader.onActiveFrameRendered(state.act);
     }

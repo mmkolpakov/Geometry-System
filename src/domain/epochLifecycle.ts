@@ -1,4 +1,4 @@
-import registry from "../data/epoch-lifecycle.v1.json";
+import registry from "../data/epoch-lifecycle.v1.json" with { type: "json" };
 import { SOLAR_SYSTEM_PRESET } from "../data/starSystems";
 import { ASTRO } from "./constants";
 import type { SolarEra } from "../state/observatoryStore";

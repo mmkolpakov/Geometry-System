@@ -1,7 +1,7 @@
 /** Pocket Universe shader sources. Kept separate from scene orchestration for auditability. */
 import { GLSL_HASH21_VNOISE, GLSL_NOISE_2D_DERIV, GLSL_SAFE_MATH } from "./common";
 import { GLSL_HILLAIRE_ATMO_LUT } from "./planetAtmoRings";
-import rawPocket647Layout from "../../data/layouts/pocket-647.v1.json";
+import rawPocket647Layout from "../../data/layouts/pocket-647.v1.json" with { type: "json" };
 import { WORMHOLE_PORTAL_FRAGMENT, WORMHOLE_PORTAL_VERTEX } from "./cosmosRelativity";
 import { registerShaderSpec } from "./materialRegistry";
 const POCKET647_HORIZON_HAZE_WARM = [0.86, 0.46, 0.22] as const;

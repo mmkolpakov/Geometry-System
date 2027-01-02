@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { EngineContext } from "../../types";
-import rawPocket647Layout from "../../../data/layouts/pocket-647.v1.json";
+import rawPocket647Layout from "../../../data/layouts/pocket-647.v1.json" with { type: "json" };
 import type { Pocket647LayoutV1 } from "../../../data/layoutHash";
 import { createRegisteredShaderMaterial, createRadialPsfPointsMaterial } from "../../shaders/materialRegistry";
 import "../../shaders/pocketUniverse";

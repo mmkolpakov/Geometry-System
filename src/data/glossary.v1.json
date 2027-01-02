@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "glossary.v1",
+  "terms": [
+    {
+      "id": "light-time",
+      "acts": ["red-coast"],
+      "term": {"ru": "Время пролёта света", "en": "Light-time", "zh-CN": "光行时"},
+      "definition": {"ru": "Время, за которое электромагнитный сигнал проходит расстояние между телами.", "en": "Time taken by an electromagnetic signal to cross the distance between bodies.", "zh-CN": "电磁信号穿过天体间距离所需的时间。"},
+      "symbolOrUnit": "t = d/c"
+    },
+    {
+      "id": "lyapunov-time",
+      "acts": ["three-suns"],
+      "term": {"ru": "Время Ляпунова", "en": "Lyapunov time", "zh-CN": "李雅普诺夫时间"},
+      "definition": {"ru": "Характерное время экспоненциального роста малой разности траекторий.", "en": "Characteristic time for a small trajectory separation to grow exponentially.", "zh-CN": "微小轨道差异呈指数增长的特征时间。"},
+      "symbolOrUnit": "τL = 1/λ"
+    },
+    {
+      "id": "irradiance",
+      "acts": ["surface-sky"],
+      "term": {"ru": "Облучённость", "en": "Irradiance", "zh-CN": "辐照度"},
+      "definition": {"ru": "Поток излучения, падающий на единицу площади поверхности.", "en": "Radiant power incident on a unit area of a surface.", "zh-CN": "入射到单位表面积上的辐射功率。"},
+      "symbolOrUnit": "E [W/m²]"
+    },
+    {
+      "id": "qcd-density",
+      "acts": ["droplet-qcd"],
+      "term": {"ru": "Барионная плотность", "en": "Baryon density", "zh-CN": "重子密度"},
+      "definition": {"ru": "Число барионов в единице объёма ядерной материи.", "en": "Number of baryons per unit volume in nuclear matter.", "zh-CN": "核物质单位体积内的重子数。"},
+      "symbolOrUnit": "nB [fm⁻³]"
+    },
+    {
+      "id": "stellar-parallax",
+      "acts": ["dark-forest"],
+      "term": {"ru": "Параллакс звезды", "en": "Stellar parallax", "zh-CN": "恒星视差"},
+      "definition": {"ru": "Угловое смещение звезды при наблюдении с противоположных точек орбиты Земли.", "en": "Angular displacement of a star observed from opposite points of Earth's orbit.", "zh-CN": "从地球轨道相对两点观测恒星产生的角位移。"},
+      "symbolOrUnit": "p [mas]"
+    },
+    {
+      "id": "lorentz-factor",
+      "acts": ["photoid-time"],
+      "term": {"ru": "Фактор Лоренца", "en": "Lorentz factor", "zh-CN": "洛伦兹因子"},
+      "definition": {"ru": "Множитель релятивистского замедления времени и роста энергии.", "en": "Relativistic multiplier for time dilation and energy increase.", "zh-CN": "描述相对论时间膨胀和能量增大的乘数。"},
+      "symbolOrUnit": "γ = (1−β²)⁻¹ᐟ²"
+    },
+    {
+      "id": "gaussian-curvature",
+      "acts": ["geometry-cosmos"],
+      "term": {"ru": "Гауссова кривизна", "en": "Gaussian curvature", "zh-CN": "高斯曲率"},
+      "definition": {"ru": "Произведение главных кривизн поверхности в данной точке.", "en": "Product of the principal curvatures of a surface at a point.", "zh-CN": "曲面一点处两个主曲率的乘积。"},
+      "symbolOrUnit": "K [m⁻²]"
+    },
+    {
+      "id": "dimension",
+      "acts": ["dimensions"],
+      "term": {"ru": "Размерность пространства", "en": "Spatial dimension", "zh-CN": "空间维数"},
+      "definition": {"ru": "Число независимых координат, необходимых для задания положения.", "en": "Number of independent coordinates needed to specify a position.", "zh-CN": "确定位置所需的独立坐标数。"},
+      "symbolOrUnit": "n ∈ ℕ"
+    },
+    {
+      "id": "hubble-parameter",
+      "acts": ["pocket-universe"],
+      "term": {"ru": "Параметр Хаббла", "en": "Hubble parameter", "zh-CN": "哈勃参数"},
+      "definition": {"ru": "Мгновенная скорость расширения масштаба Вселенной относительно самого масштаба.", "en": "Instantaneous expansion rate of the cosmic scale relative to that scale.", "zh-CN": "宇宙尺度相对于自身的瞬时膨胀率。"},
+      "symbolOrUnit": "H(t) [km·s⁻¹·Mpc⁻¹]"
+    },
+    {
+      "id": "conformal-time",
+      "acts": ["redemption-time"],
+      "term": {"ru": "Конформное время", "en": "Conformal time", "zh-CN": "共形时间"},
+      "definition": {"ru": "Временная координата, при которой световые конусы имеют наклон 45°.", "en": "Time coordinate in which null light cones have 45-degree slopes.", "zh-CN": "使光的零测地线呈45度斜率的时间坐标。"},
+      "symbolOrUnit": "dη = dt/a(t)"
+    },
+    {
+      "id": "redshift",
+      "acts": ["red-coast", "dark-forest"],
+      "term": {"ru": "Красное смещение", "en": "Redshift", "zh-CN": "红移"},
+      "definition": {"ru": "Относительное увеличение длины волны принятого излучения.", "en": "Relative increase in the wavelength of received radiation.", "zh-CN": "接收辐射波长的相对增加。"},
+      "symbolOrUnit": "z = Δλ/λ"
+    },
+    {
+      "id": "escape-velocity",
+      "acts": ["photoid-time", "pocket-universe"],
+      "term": {"ru": "Вторая космическая скорость", "en": "Escape velocity", "zh-CN": "逃逸速度"},
+      "definition": {"ru": "Минимальная скорость для ухода из гравитационного потенциала без дальнейшей тяги.", "en": "Minimum speed required to leave a gravitational potential without further propulsion.", "zh-CN": "无需继续推进即可离开引力势阱所需的最低速度。"},
+      "symbolOrUnit": "vesc = √(2GM/r)"
+    },
+    {
+      "id": "phase-space",
+      "acts": ["three-suns", "geometry-cosmos", "dimensions"],
+      "term": {"ru": "Фазовое пространство", "en": "Phase space", "zh-CN": "相空间"},
+      "definition": {"ru": "Пространство всех координат и импульсов, задающих состояние системы.", "en": "Space of all coordinates and momenta that specify a system state.", "zh-CN": "由确定系统状态的全部坐标和动量构成的空间。"},
+      "symbolOrUnit": "(q, p)"
+    }
+  ]
+}

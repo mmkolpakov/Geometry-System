@@ -45,14 +45,14 @@ function setTestNumber(out: Partial<ObservatoryState>, key: "testSeed" | "testTi
 
 export function parseObservatoryQuery(search: string): Partial<ObservatoryState> {
   if (!search) return {};
-  const q = new URLSearchParams(search);
+  const q = new URLSearchParams(search.replace(/^\?+/, "?"));
   const out: Partial<ObservatoryState> = {};
   if (q.get("testMode") === "1") {
     out.testMode = true;
     setTestNumber(out, "testSeed", q.get("seed"), -2147483648, 2147483647);
     setTestNumber(out, "testTime", q.get("t"), -1_000_000_000, 1_000_000_000);
     setTestNumber(out, "clarityTimeSec", q.get("clarityTimeSec"), 0, 5);
-    out.testFreeze = q.get("freeze") === "1";
+    out.testFreeze = q.get("freeze") === "1" || q.get("testFreeze") === "1";
     if (q.get("clean") === "1") out.presentationMode = true;
   }
   for (const [key, spec] of rules) {

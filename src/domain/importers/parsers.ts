@@ -1,12 +1,3 @@
-/**
- * Pure TypeScript industry-standard configuration parsers & validators for Ephemeris Observatory:
- *   1. CCSDS 502.0-B-3 OMM JSON (Orbit Mean-Elements Message — Space-Track / CelesTrak)
- *   2. NORAD 2LE / 3LE (Two-Line Elements with strict modulo-10 checksum & 1957–2056 epoch pivot)
- *   3. REBOUND / AMUSE-compatible N-body JSON & CSV (barycenter recentering + collision/finite guards)
- *   4. IVOA / Gaia DR3 CSV & JSON (parallax->distLy, p <= 0 guard, ICRS 3D projection)
- *   5. Cobaya / DESI / Planck FLRW+CPL Cosmology JSON (w0/wa/Omega_m/Omega_L/H0/Omega_k)
- *   6. EphemerisConfigV1 Envelope & Classroom MissionPackV1 JSON (+ exporter)
- */
 
 import {
   boolean, check, fallback, finite, maxValue, minValue, number, object, optional,
@@ -131,10 +122,9 @@ function parseCsvRows(trimmed: string): Record<string, string>[] {
   const lines = trimmed.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
   if (lines.length < 2) return [];
   const cols = lines[0].split(",").map((c) => c.trim().toLowerCase());
-  return lines.slice(1).map((row) => {
-    const vals = row.split(",").map((v) => v.trim());
-    return Object.fromEntries(cols.map((c, idx) => [c, vals[idx] ?? ""]));
-  });
+  return lines.slice(1).map((row) => Object.fromEntries(
+    cols.map((c, idx) => [c, row.split(",")[idx]?.trim() ?? ""]),
+  ));
 }
 
 function parseJsonObject(
@@ -142,22 +132,18 @@ function parseJsonObject(
   maxBytes?: number,
 ): { ok: true; value: Record<string, unknown> } | { ok: false; error: string } {
   const parsed = safeParseJson(rawText, maxBytes);
-  return parsed.ok && isRecord(parsed.value)
-    ? { ok: true, value: parsed.value }
-    : { ok: false, error: parsed.ok ? "Expected JSON object." : parsed.error };
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  return isRecord(parsed.value) ? { ok: true, value: parsed.value } : { ok: false, error: "Expected JSON object." };
 }
 
-/** Exact semi-major axis in km from mean motion (rev/day): a = (mu / n^2)^(1/3). */
 export function semiMajorAxisKmFromMeanMotion(meanMotionRevDay: number): number {
   const nRadS = (meanMotionRevDay * Math.PI * 2) / 86400;
-  return Math.cbrt(EARTH_MU_KM3_S2 / (nRadS * nRadS));
+  return Math.cbrt(EARTH_MU_KM3_S2 / nRadS ** 2);
 }
 
-/** Compute NORAD TLE modulo-10 checksum over characters 0..67. */
 export function computeTleChecksum(line: string): number {
   let sum = 0;
-  for (let i = 0; i < Math.min(68, line.length); i++) {
-    const ch = line[i];
+  for (const ch of line.slice(0, 68)) {
     if (ch >= "0" && ch <= "9") sum += ch.charCodeAt(0) - 48;
     else if (ch === "-") sum += 1;
   }
@@ -168,8 +154,7 @@ function tleEpochToIso(yyStr: string, dayFracStr: string): string | null {
   const yy = Number.parseInt(yyStr, 10);
   const dayFrac = Number.parseFloat(dayFracStr);
   if (!Number.isFinite(yy) || !Number.isFinite(dayFrac) || dayFrac < 1 || dayFrac > 367) return null;
-  const year = yy >= 57 ? 1900 + yy : 2000 + yy;
-  return new Date(Date.UTC(year, 0, 1, 0, 0, 0) + (dayFrac - 1) * 86400_000).toISOString();
+  return new Date(Date.UTC(yy >= 57 ? 1900 + yy : 2000 + yy, 0, 1) + (dayFrac - 1) * 86400_000).toISOString();
 }
 
 function normalizeOrbitalElement(
@@ -212,7 +197,6 @@ function normalizeOrbitalElement(
   };
 }
 
-/** 1. NORAD 2LE / 3LE Importer */
 export const noradTleImporter: ConfigImporter = {
   id: "norad-tle",
   label: "NORAD TLE / 3LE",
@@ -299,7 +283,6 @@ export const noradTleImporter: ConfigImporter = {
   },
 };
 
-/** 2. CCSDS 502.0-B-3 OMM JSON Importer */
 export const ccsdsOmmImporter: ConfigImporter = {
   id: "ccsds-omm-json",
   label: "CCSDS OMM JSON",
@@ -440,7 +423,6 @@ function normalizeNBodyPayload(raw: Record<string, unknown>, errors: ImportIssue
   };
 }
 
-/** 3. REBOUND / AMUSE-compatible N-body JSON & CSV Importer */
 export const reboundNBodyImporter: ConfigImporter = {
   id: "rebound-nbody",
   label: "REBOUND / AMUSE N-Body",
@@ -501,7 +483,6 @@ function raDecDistToScenePos(raDeg: number, decDeg: number, distLy: number): [nu
   return [+(distLy * cosD * Math.cos(ra)).toFixed(4), +(distLy * Math.sin(dec)).toFixed(4), +(-distLy * cosD * Math.sin(ra)).toFixed(4)];
 }
 
-/** 4. IVOA / Gaia DR3 CSV & JSON Importer */
 export const gaiaIvoaImporter: ConfigImporter = {
   id: "gaia-ivoa",
   label: "IVOA / Gaia DR3 CSV",
@@ -592,7 +573,6 @@ export const gaiaIvoaImporter: ConfigImporter = {
   },
 };
 
-/** 5. Cobaya / DESI / Planck Cosmology CPL JSON Importer */
 export const cosmologyCplImporter: ConfigImporter = {
   id: "cosmology-cpl",
   label: "FLRW / CPL Cosmology JSON",
@@ -669,7 +649,6 @@ function normalizeMissions(rawList: unknown, errors: ImportIssue[]): ClassroomMi
   return out;
 }
 
-/** 6. EphemerisConfigV1 Envelope & MissionPackV1 Importer */
 export const ephemerisBundleImporter: ConfigImporter = {
   id: "ephemeris-config-v1",
   label: "Ephemeris Config v1 / Mission Pack",
@@ -746,7 +725,6 @@ export const ephemerisBundleImporter: ConfigImporter = {
   },
 };
 
-/** Export current active observatory configuration as a clean EphemerisConfigV1 JSON document. */
 export function exportObservatoryConfigV1(snapshot: {
   name?: string | undefined;
   orbitals?: OrbitalElement[] | undefined;

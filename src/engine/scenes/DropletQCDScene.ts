@@ -494,7 +494,7 @@ export class DropletQCDScene implements ISceneController {
 
       if (isBattle && this.impact.attackWaypoints.length >= 2) {
         if (this.impact.battleSeconds < 0) this.battleStart = state.testMode ? 0 : elapsed - dt;
-        const seconds = THREE.MathUtils.euclideanModulo(elapsed - this.battleStart, BATTLE_PERIOD);
+        const seconds = state.testMode && state.testFreeze && state.testTime === null ? 2.6 : THREE.MathUtils.euclideanModulo(elapsed - this.battleStart, BATTLE_PERIOD);
         this.impact.advanceBattle(seconds);
         syncDropletConsequence(seconds, BATTLE_PERIOD, scenario, view, state.testMode);
         this.dropletGroup.scale.setScalar(0.88);
