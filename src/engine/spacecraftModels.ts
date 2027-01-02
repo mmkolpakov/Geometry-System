@@ -1,17 +1,11 @@
-/**
- * Hard-sci-fi engineering assemblies for Ephemeris Observatory:
- *  - Stellar-Class D-He3 Fusion Dreadnoughts (Natural Selection / Blue Space / Gravity)
- *  - Doomsday Battle: four instanced warship classes and their vanguard
- *  - Curvature-Drive Starship ("Halo"), Voyager, and New Horizons probes
- */
-
 import * as THREE from "three";
-import { createRadialPsfPointsMaterial } from "./shaders/materialRegistry";
 import { hashIndex, mulberry32 } from "../domain/random";
 import type { EngineContext } from "./types";
-import { createMetalMaterial, mergeParts, pushPart, tagObjectTree } from "./modelUtils";
+import { buildCadAssembly, type CadAssemblyOptions } from "./cadAssemblyInterpreter";
+import { createMetalMaterial, tagObjectTree } from "./modelUtils";
 import { PALETTE } from "./palette";
 import type { HullTrimPBRTextures } from "./proceduralTextures";
+import { createRadialPsfPointsMaterial } from "./shaders/materialRegistry";
 import { FUSION_PLUME_FRAGMENT, FUSION_PLUME_VERTEX } from "./shaders/sky";
 
 function createFusionPlumeMaterial(
@@ -36,221 +30,11 @@ function createFusionPlumeMaterial(
   });
 }
 
-/**
- * Hero Stellar-Class Dreadnought ("Natural Selection" / "Blue Space" Book II canon silhouette):
- *  - Broad faceted octagonal forward armored prow disc + tiered bridge superstructure + deck bays
- *  - Open axial space-frame truss spine, 6 clustered D-He3 cryo propellant spheres
- *  - Twin centrifugal habitation rings with lit equatorial city-strip viewports
- *  - X-angled (+/-35 deg) corrugated cherry-amber radiator wings (visible from every camera angle)
- *  - Heavy cylindrical aft engine bay with quad magnetic-mirror fusion bells & nav beacons
- */
-function buildStellarDreadnought(
-  hullPbrMat: THREE.MeshStandardMaterial,
-  cleanAlloyMat: THREE.MeshStandardMaterial,
-  darkArmorMat: THREE.MeshStandardMaterial,
-  radiatorMat: THREE.MeshStandardMaterial,
-  plumeMat: THREE.ShaderMaterial,
-): THREE.Group {
-  const ship = new THREE.Group();
-  const plumes: THREE.Mesh[] = [];
-
-  const hullParts: THREE.BufferGeometry[] = [];
-  const alloyParts: THREE.BufferGeometry[] = [];
-  const darkParts: THREE.BufferGeometry[] = [];
-  const radParts: THREE.BufferGeometry[] = [];
-  const hotPipeParts: THREE.BufferGeometry[] = [];
-  const bridgeGlowParts: THREE.BufferGeometry[] = [];
-
-  // 1. Broad octagonal/disc forward armored prow + recessed bridge fortress (+X forward)
-  const prowDisc = new THREE.CylinderGeometry(0.24, 0.27, 0.14, 8);
-  pushPart(hullParts, prowDisc, 0.62, 0, 0, 0, 0, Math.PI / 2, 1.24, 0.44, 1.38);
-  prowDisc.dispose();
-
-  const innerCoreCitadel = new THREE.BoxGeometry(0.54, 0.19, 0.26);
-  pushPart(hullParts, innerCoreCitadel, 0.42, 0, 0);
-  innerCoreCitadel.dispose();
-
-  const whippleCone = new THREE.ConeGeometry(0.22, 0.30, 8);
-  pushPart(darkParts, whippleCone, 0.94, 0, 0, 0, 0, -Math.PI / 2, 1, 0.56, 1.28);
-  whippleCone.dispose();
-
-  const prowStem = new THREE.CylinderGeometry(0.024, 0.034, 0.36, 8);
-  pushPart(darkParts, prowStem, 0.78, 0, 0, 0, 0, Math.PI / 2);
-  prowStem.dispose();
-
-  const shieldBaffle = new THREE.CylinderGeometry(0.18, 0.18, 0.024, 8);
-  for (const bx of [0.80, 0.72]) {
-    pushPart(darkParts, shieldBaffle, bx, 0, 0, 0, 0, Math.PI / 2, 1, 0.58, 1.34);
-  }
-  shieldBaffle.dispose();
-
-  // Port & Starboard armored weapon sponsons breaking the silhouette horizontally
-  const sponsonGeo = new THREE.BoxGeometry(0.44, 0.11, 0.11);
-  const sponsonCap = new THREE.ConeGeometry(0.068, 0.14, 4);
-  for (const sgn of [-1, 1]) {
-    pushPart(darkParts, sponsonGeo, 0.42, 0, sgn * 0.21);
-    pushPart(alloyParts, sponsonCap, 0.68, 0, sgn * 0.21, 0, 0, -Math.PI / 2);
-  }
-  sponsonGeo.dispose();
-  sponsonCap.dispose();
-
-  // Command superstructure island & warm CIC/deck viewport strips
-  const bridgeBox = new THREE.BoxGeometry(0.26, 0.095, 0.16);
-  pushPart(hullParts, bridgeBox, 0.36, 0.155, 0);
-  bridgeBox.dispose();
-  const slitBox = new THREE.BoxGeometry(0.018, 0.022, 0.125);
-  pushPart(bridgeGlowParts, slitBox, 0.495, 0.168, 0);
-  slitBox.dispose();
-  const hangarBayGlow = new THREE.BoxGeometry(0.18, 0.026, 0.29);
-  pushPart(bridgeGlowParts, hangarBayGlow, 0.54, -0.04, 0);
-  hangarBayGlow.dispose();
-
-  // 2. Open axial space-frame truss spine + 6 spherical D-He3 cryo propellant tanks (midship)
-  const longeronGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.68, 6);
-  const ringStrutGeo = new THREE.TorusGeometry(0.082, 0.008, 6, 12);
-  const tankGeo = new THREE.SphereGeometry(0.072, 14, 10);
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-    pushPart(
-      darkParts,
-      longeronGeo,
-      -0.25,
-      Math.cos(a) * 0.084,
-      Math.sin(a) * 0.084,
-      0,
-      0,
-      Math.PI / 2,
-    );
-  }
-  for (const rx of [-0.50, -0.34, -0.18, -0.02]) {
-    pushPart(darkParts, ringStrutGeo, rx, 0, 0, 0, Math.PI / 2, 0);
-  }
-  for (const tx of [-0.36, -0.12]) {
-    for (let k = 0; k < 3; k++) {
-      const a = (k / 3) * Math.PI * 2 + (tx > -0.2 ? 0.5 : 0);
-      pushPart(alloyParts, tankGeo, tx, Math.cos(a) * 0.086, Math.sin(a) * 0.086);
-    }
-  }
-  longeronGeo.dispose();
-  ringStrutGeo.dispose();
-  tankGeo.dispose();
-
-  // Twin broad centrifugal habitation rings + radial spokes + lit deck window bands
-  const centrifugeRing = new THREE.TorusGeometry(0.225, 0.028, 10, 28);
-  const habLightBand = new THREE.TorusGeometry(0.244, 0.007, 6, 28);
-  const spokeGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.165, 6);
-  for (const [hx, sc] of [[0.06, 1.0], [-0.14, 0.88]] as const) {
-    pushPart(hullParts, centrifugeRing, hx, 0, 0, 0, Math.PI / 2, 0, sc, sc, sc);
-    pushPart(bridgeGlowParts, habLightBand, hx, 0, 0, 0, Math.PI / 2, 0, sc, sc, sc);
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * Math.PI * 2;
-      pushPart(darkParts, spokeGeo, hx, Math.cos(a) * 0.14 * sc, Math.sin(a) * 0.14 * sc, a, 0, 0, 1, sc, 1);
-    }
-  }
-  centrifugeRing.dispose();
-  habLightBand.dispose();
-  spokeGeo.dispose();
-
-  // 3. Dorsal & Ventral electromagnetic railgun turrets (dedicated gunmetal alloyParts)
-  const tBaseGeo = new THREE.CylinderGeometry(0.032, 0.042, 0.034, 10);
-  const tBarrelGeo = new THREE.CylinderGeometry(0.007, 0.009, 0.19, 6);
-  for (const [tx, ty, sign] of [
-    [0.52, 0.135, 1],
-    [0.64, -0.115, -1],
-  ] as const) {
-    pushPart(darkParts, tBaseGeo, tx, ty, 0);
-    for (const tz of [-0.016, 0.016]) {
-      pushPart(alloyParts, tBarrelGeo, tx + 0.078, ty + sign * 0.018, tz, 0, 0, -Math.PI / 2 + sign * 0.08);
-    }
-  }
-  tBaseGeo.dispose();
-  tBarrelGeo.dispose();
-
-  // Sensor radar dish & comms mast
-  const dishGeo = new THREE.ConeGeometry(0.048, 0.018, 16, 1, true);
-  const mastGeo = new THREE.CylinderGeometry(0.006, 0.009, 0.16, 6);
-  pushPart(alloyParts, dishGeo, 0.25, 0.24, 0.065, 0, 0, -Math.PI * 0.35);
-  pushPart(darkParts, mastGeo, 0.28, 0.22, 0);
-  dishGeo.dispose();
-  mastGeo.dispose();
-
-  // 4. X-angled (+/-35 deg) corrugated thermal radiator wings + cherry-orange manifold cooling loops
-  const boomGeo = new THREE.CylinderGeometry(0.012, 0.016, 0.64, 8);
-  const panelSlatGeo = new THREE.BoxGeometry(0.11, 0.010, 0.56);
-  const manifoldGeo = new THREE.BoxGeometry(0.50, 0.018, 0.026);
-  for (const wingAngle of [0.62, -0.62, Math.PI - 0.62, -Math.PI + 0.62]) {
-    const cy = Math.sin(wingAngle);
-    const cz = Math.cos(wingAngle);
-    pushPart(darkParts, boomGeo, -0.68, cy * 0.34, cz * 0.34, Math.PI / 2 - wingAngle, 0, 0);
-    for (let sl = 0; sl < 3; sl++) {
-      pushPart(
-        radParts,
-        panelSlatGeo,
-        -0.54 - sl * 0.125,
-        cy * 0.36,
-        cz * 0.36,
-        -wingAngle,
-        0,
-        0,
-      );
-    }
-    pushPart(hotPipeParts, manifoldGeo, -0.67, cy * 0.21, cz * 0.21, -wingAngle, 0, 0);
-  }
-  boomGeo.dispose();
-  panelSlatGeo.dispose();
-  manifoldGeo.dispose();
-
-  // 5. Aft Cylindrical Engine Bay + Quad Magnetic-Pinch D-He3 Fusion Drive Bells + Throat Cores
-  const aftCollar = new THREE.CylinderGeometry(0.165, 0.145, 0.26, 12);
-  pushPart(hullParts, aftCollar, -0.68, 0, 0, 0, 0, Math.PI / 2);
-  aftCollar.dispose();
-
-  const bellGeo = new THREE.CylinderGeometry(0.042, 0.068, 0.16, 14, 1, true);
-  const coilRingGeo = new THREE.TorusGeometry(0.064, 0.009, 8, 18);
-  const throatGeo = new THREE.SphereGeometry(0.036, 10, 8);
-  const plumeGeo = new THREE.CylinderGeometry(0.034, 0.068, 0.56, 14, 1, true);
-  plumeGeo.rotateZ(-Math.PI / 2);
-
-  for (const dy of [-0.072, 0.072]) {
-    for (const dz of [-0.072, 0.072]) {
-      pushPart(darkParts, bellGeo, -0.86, dy, dz, 0, 0, -Math.PI / 2);
-      pushPart(alloyParts, coilRingGeo, -0.89, dy, dz, 0, Math.PI / 2, 0);
-      pushPart(bridgeGlowParts, throatGeo, -0.80, dy, dz, 0, 0, 0, 0.65, 1, 1);
-
-      const plume = new THREE.Mesh(plumeGeo, plumeMat);
-      plume.position.set(-1.18, dy, dz);
-      plumes.push(plume);
-      ship.add(plume);
-    }
-  }
-  bellGeo.dispose();
-  coilRingGeo.dispose();
-  throatGeo.dispose();
-
-  ship.add(
-    new THREE.Mesh(mergeParts(hullParts), hullPbrMat),
-    new THREE.Mesh(mergeParts(alloyParts), cleanAlloyMat),
-    new THREE.Mesh(mergeParts(darkParts), darkArmorMat),
-    new THREE.Mesh(mergeParts(radParts), radiatorMat),
-    new THREE.Mesh(
-      mergeParts(hotPipeParts),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.18, 0.19, 0.025) }),
-    ),
-    new THREE.Mesh(
-      mergeParts(bridgeGlowParts),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 1.48, 0.96) }),
-    ),
-  );
-
-  const navGeo = new THREE.SphereGeometry(0.014, 8, 6);
-  const portBeacon = new THREE.Mesh(navGeo, new THREE.MeshBasicMaterial({ color: "#ff4b3a" }));
-  portBeacon.position.set(0.62, 0.04, -0.27);
-  const stbdBeacon = new THREE.Mesh(navGeo, new THREE.MeshBasicMaterial({ color: "#32e8a0" }));
-  stbdBeacon.position.set(0.62, 0.04, 0.27);
-  ship.add(portBeacon, stbdBeacon);
-  ship.userData.plumes = plumes;
-
-  return ship;
+function cadMesh(name: string, normal: THREE.Texture | null, env: THREE.Texture | null): THREE.Mesh {
+  const group = buildCadAssembly(name, { metalNormalTex: normal, envMap: env });
+  const mesh = group.children.find((child): child is THREE.Mesh => child instanceof THREE.Mesh);
+  if (!mesh) throw new Error(`${name} CAD assembly has no mesh`);
+  return mesh;
 }
 
 interface SweepTarget {
@@ -258,91 +42,20 @@ interface SweepTarget {
   index: number;
   waypoint: number;
 }
-
-const files = 20;
-const ranks = 26;
-
-/** 6-triangle arrowhead wedge (top/bottom/left/right facets + 2-triangle rear face). */
-function buildWedgeHullGeometry(): THREE.BufferGeometry {
-  const nose = [0.5, 0, 0];
-  const tl = [-0.5, 0.07, -0.12];
-  const tr = [-0.5, 0.07, 0.12];
-  const bl = [-0.5, -0.05, -0.12];
-  const br = [-0.5, -0.05, 0.12];
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute([
-    ...nose, ...tl, ...tr,
-    ...nose, ...bl, ...tl,
-    ...nose, ...tr, ...br,
-    ...nose, ...br, ...bl,
-    ...tl, ...bl, ...br,
-    ...tl, ...br, ...tr,
-  ], 3));
-  geo.computeVertexNormals();
-  return geo;
+interface HeroBaseTransform {
+  pos: THREE.Vector3;
+  rot: THREE.Euler;
+  scale: number;
 }
 
-function orbitalPoint(file: number, rank: number): THREE.Vector3 {
-  const fileT = (file - (files - 1) * 0.5) / ((files - 1) * 0.5);
-  const tier = ranks > 1 ? rank / (ranks - 1) : 0;
-  const tierArch = Math.sin(tier * Math.PI);
-  const crescentArch = 1.0 - fileT * fileT;
-  const edgeWeight = Math.abs(fileT) * Math.abs(fileT);
-  const slot = file + rank * files;
-  const featherAngle = hashIndex(slot, 72) * Math.PI * 2;
-  const featherRadius = hashIndex(slot, 71);
-  const feather = (0.08 + 0.48 * edgeWeight) * (0.52 + featherRadius * 0.48);
-  const radialX = Math.cos(featherAngle) * feather;
-  const radialY = Math.sin(featherAngle) * feather * 0.72;
-  const rankStep = rank * 0.31 * 1.22;
-  const baseX = 1.8 + file - (files - 1) * 0.5;
-  const baseY = 2.22 + rankStep + fileT * 2.18;
-  const baseZ = -12 - rank * 1.22;
-
-  return new THREE.Vector3(
-    baseX + fileT * 0.48 * (0.35 + 0.65 * crescentArch) + radialX,
-    baseY + crescentArch * 0.65 + radialY + tierArch * 0.22,
-    baseZ + fileT * (0.58 + 0.95 * tierArch) + (tierArch - 0.5) * 0.42,
-  );
-}
-
-/** Each target is an exact arc vertex, including collinear interior hulls. */
-function buildDoomsdaySweep(
-  heroes: readonly THREE.Vector3[],
-  pools: readonly THREE.Vector3[][],
-  classes: readonly number[],
-) {
-  // Establish the Waterdrop in open black sky above Jupiter's projected limb.
-  // The path remains clear of the planet while preserving the exact fleet sweep.
-  const sweepWaypoints = [new THREE.Vector3(-4.1, 2.55, 1.2)];
-  const sweepTargets: SweepTarget[] = [];
-  function visit(pool: SweepTarget["pool"], index: number, pos: THREE.Vector3) {
-    sweepTargets.push({ pool, index, waypoint: sweepWaypoints.length });
-    sweepWaypoints.push(pos);
-  }
-  // Zhang Beihai has already taken Natural Selection out of formation.
-  for (let h = 1; h < heroes.length; h++) visit("hero", h, heroes[h]);
-  const next = pools.map(() => 0);
-  for (let rank = 0; rank < ranks; rank++) {
-    const row = classes.slice(rank * files, (rank + 1) * files).map((pool) => ({ pool, index: next[pool]++ }));
-    if (rank % 2) row.reverse();
-    for (const { pool, index } of row) visit(pool, index, pools[pool][index]);
-    if (rank + 1 < ranks) {
-      // A single sharp reversal beyond the edge between consecutive ranks.
-      sweepWaypoints.push(orbitalPoint(rank % 2 ? -1.6 : files + 0.6, rank + 0.5));
-    }
-  }
-  return { sweepWaypoints, sweepTargets };
-}
-
-export interface DoomsdayFleetHandle extends ReturnType<typeof buildDoomsdaySweep> {
+export interface DoomsdayFleetHandle {
   escapeHeading: THREE.Vector3;
   group: THREE.Group;
   shipAnchors: THREE.Vector3[];
   shipAnchorNearIndices: number[];
   heroGroups: THREE.Group[];
   heroPlumes: THREE.Mesh[][];
-  heroBaseTransforms: { pos: THREE.Vector3; rot: THREE.Euler; scale: number }[];
+  heroBaseTransforms: HeroBaseTransform[];
   fleetHulls: THREE.InstancedMesh;
   farHulls: THREE.InstancedMesh;
   carrierHulls: THREE.InstancedMesh;
@@ -359,23 +72,66 @@ export interface DoomsdayFleetHandle extends ReturnType<typeof buildDoomsdaySwee
   farBaseQuats: THREE.Quaternion[];
   carrierBaseQuats: THREE.Quaternion[];
   frigateBaseQuats: THREE.Quaternion[];
+  sweepWaypoints: THREE.Vector3[];
+  sweepTargets: SweepTarget[];
+}
+
+const files = 20;
+const ranks = 26;
+
+function orbitalPoint(file: number, rank: number): THREE.Vector3 {
+  const fileT = (file - (files - 1) * 0.5) / ((files - 1) * 0.5);
+  const tier = rank / (ranks - 1);
+  const tierArch = Math.sin(tier * Math.PI);
+  const crescentArch = 1 - fileT * fileT;
+  const edgeWeight = Math.abs(fileT) * Math.abs(fileT);
+  const slot = file + rank * files;
+  const angle = hashIndex(slot, 72) * Math.PI * 2;
+  const radius = (0.08 + 0.48 * edgeWeight) * (0.52 + hashIndex(slot, 71) * 0.48);
+  return new THREE.Vector3(
+    1.8 + file - (files - 1) * 0.5 + fileT * 0.48 * (0.35 + 0.65 * crescentArch) + Math.cos(angle) * radius,
+    2.22 + rank * 0.31 * 1.22 + fileT * 2.18 + crescentArch * 0.65 + Math.sin(angle) * radius * 0.72 + tierArch * 0.22,
+    -12 - rank * 1.22 + fileT * (0.58 + 0.95 * tierArch) + (tierArch - 0.5) * 0.42,
+  );
 }
 
 export function computeFleetStaggerOffset(
   rank: number,
-  ranks: number,
+  rankCount: number,
   shipSlot: number,
-): { dx: number; dy: number; dz: number } {
-  const tier = ranks > 1 ? rank / (ranks - 1) : 0;
-  const longitudinalStagger = (hashIndex(shipSlot, 73) - 0.5) * (0.075 + tier * 0.12);
-  const verticalStagger = (hashIndex(shipSlot, 74) - 0.5) * (0.055 + tier * 0.10);
-  const corridorBreak =
-    (rank % 6 === 2 ? 0.13 : rank % 6 === 5 ? -0.10 : 0) * (0.65 + tier * 0.35);
+): {
+  dx: number;
+  dy: number;
+  dz: number;
+} {
+  const tier = rankCount > 1 ? rank / (rankCount - 1) : 0;
   return {
-    dx: longitudinalStagger + corridorBreak,
-    dy: verticalStagger,
+    dx: (hashIndex(shipSlot, 73) - 0.5) * (0.075 + tier * 0.12) + (rank % 6 === 2 ? 0.13 : rank % 6 === 5 ? -0.10 : 0) * (0.65 + tier * 0.35),
+    dy: (hashIndex(shipSlot, 74) - 0.5) * (0.055 + tier * 0.10),
     dz: (hashIndex(shipSlot, 75) - 0.5) * (0.045 + tier * 0.09),
   };
+}
+
+function buildSweep(
+  heroes: readonly THREE.Vector3[],
+  pools: readonly THREE.Vector3[][],
+  classes: readonly number[],
+): { sweepWaypoints: THREE.Vector3[]; sweepTargets: SweepTarget[] } {
+  const sweepWaypoints = [new THREE.Vector3(-4.1, 2.55, 1.2)];
+  const sweepTargets: SweepTarget[] = [];
+  const visit = (pool: SweepTarget["pool"], index: number, position: THREE.Vector3): void => {
+    sweepTargets.push({ pool, index, waypoint: sweepWaypoints.length });
+    sweepWaypoints.push(position);
+  };
+  for (let index = 1; index < heroes.length; index++) visit("hero", index, heroes[index]!);
+  const next = pools.map(() => 0);
+  for (let rank = 0; rank < ranks; rank++) {
+    const row = classes.slice(rank * files, (rank + 1) * files).map((pool) => ({ pool, index: next[pool]!++ }));
+    if (rank % 2) row.reverse();
+    for (const entry of row) visit(entry.pool, entry.index, pools[entry.pool]![entry.index]!);
+    if (rank + 1 < ranks) sweepWaypoints.push(orbitalPoint(rank % 2 ? -1.6 : files + 0.6, rank + 0.5));
+  }
+  return { sweepWaypoints, sweepTargets };
 }
 
 export function buildDoomsdayFleet(
@@ -432,7 +188,7 @@ export function buildDoomsdayFleet(
   }
 
   // Keep the pools empty and hidden until their respective Blender LODs load.
-  const hullGeo = new THREE.BufferGeometry();
+  const hullGeo = cadMesh("fleet-wedge", metalNormalTex, envMap).geometry.clone();
   const plumeGeo = new THREE.CylinderGeometry(0.014, 0.032, 0.22, 8, 1, true);
   plumeGeo.rotateZ(-Math.PI / 2);
   const alloy = createMetalMaterial("#e0ecf8", 0.72, 0.24, hullPBR?.normalMap ?? metalNormalTex, envMap);
@@ -445,7 +201,7 @@ export function buildDoomsdayFleet(
   // Deep-rear ultra-low-poly wedge hulls: one 6-triangle geometry instanced in a single draw call,
   // extending the 520 Blender-LOD slots into an authentic 2,000-ship formation.
   const WEDGE_HULL_COUNT = 1476;
-  const wedgeHulls = new THREE.InstancedMesh(buildWedgeHullGeometry(), alloy, WEDGE_HULL_COUNT);
+  const wedgeHulls = new THREE.InstancedMesh(cadMesh("fleet-wedge", metalNormalTex, envMap).geometry.clone(), alloy, WEDGE_HULL_COUNT);
   wedgeHulls.frustumCulled = false;
   const fleetPlumes = new THREE.InstancedMesh(plumeGeo, plumeMat, fleetHulls.count);
   fleetPlumes.visible = false;
@@ -591,83 +347,43 @@ export function buildDoomsdayFleet(
     nearBaseQuats: quats[0], farBaseQuats: quats[1],
     carrierBaseQuats: quats[2], frigateBaseQuats: quats[3],
     escapeHeading,
-    ...buildDoomsdaySweep(heroBaseTransforms.map(({ pos }) => pos), positions, classes),
+    ...buildSweep(heroBaseTransforms.map(({ pos }) => pos), positions, classes),
   };
 }
 
-/**
- * Gravity & Blue Space Deep-Space Pair (Act 01):
- *  - Gravity: integrated axial superconducting GW quadrupole antenna resonator boom
- *  - Blue Space: sleek forward sensor mast + subtle 4D refraction field aura
- */
 export function buildGravityBlueSpacePair(
   metalNormalTex: THREE.Texture | null,
   envMap: THREE.Texture | null,
-  hullPBR?: HullTrimPBRTextures | null,
+  _hullPBR?: HullTrimPBRTextures | null,
   tagId?: string,
 ): THREE.Group {
   const root = new THREE.Group();
-  const hullMat = createMetalMaterial(
-    hullPBR ? "#b9c7da" : PALETTE.hullAlloy,
-    0.84,
-    0.34,
-    hullPBR ? hullPBR.normalMap : metalNormalTex,
-    envMap,
-    {
-      map: hullPBR?.map ?? null,
-      roughnessMap: hullPBR?.roughnessMap ?? null,
-      normalScale: hullPBR ? 0.9 : 0.35,
-    },
-  );
-  const alloyMat = createMetalMaterial("#9aa9bc", 0.86, 0.28, metalNormalTex, envMap);
-  const darkArmor = createMetalMaterial("#1b2432", 0.72, 0.42, metalNormalTex, envMap);
-  const radiatorMat = createMetalMaterial("#1c212a", 0.36, 0.74, metalNormalTex, envMap, {
-    doubleSide: true,
-  });
-  radiatorMat.emissive.set("#260502");
-  radiatorMat.emissiveIntensity = 0.45;
-  const plumeMat = createFusionPlumeMaterial([0.85, 1.65, 2.2], [0.22, 0.58, 1.5], 0.82);
-
-  // Gravity: dorsal superconducting GW array resonator boom with quadrupole rings
-  const gravity = buildStellarDreadnought(hullMat, alloyMat, darkArmor, radiatorMat, plumeMat);
+  const options: CadAssemblyOptions = { metalNormalTex, envMap };
+  if (tagId !== undefined) options.tagId = tagId;
+  const gravity = buildCadAssembly("gravity-blue-space", options);
   gravity.scale.setScalar(0.32);
   gravity.position.set(0.38, 0.16, 0.28);
-  const gwBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.36, 8), alloyMat);
-  gwBoom.rotation.z = Math.PI / 2;
-  gwBoom.position.set(-0.08, 0.19, 0);
-  gravity.add(gwBoom);
-  for (const gx of [-0.20, -0.08, 0.04]) {
-    const coil = new THREE.Mesh(
-      new THREE.TorusGeometry(0.09, 0.009, 8, 24),
-      new THREE.MeshBasicMaterial({ color: "#f0b458" }),
-    );
-    coil.rotation.y = Math.PI / 2;
-    coil.position.set(gx, 0.19, 0);
-    gravity.add(coil);
+  const blue = buildCadAssembly("gravity-blue-space", { metalNormalTex, envMap });
+  blue.scale.setScalar(0.28);
+  blue.position.set(-0.38, -0.14, -0.28);
+  blue.rotation.y = 0.16;
+  const plumeMaterial = createFusionPlumeMaterial([0.85, 1.65, 2.2], [0.22, 0.58, 1.5], 0.82);
+  const plumeGeometry = new THREE.CylinderGeometry(0.034, 0.068, 0.56, 14, 1, true);
+  plumeGeometry.rotateZ(-Math.PI / 2);
+  for (const target of [gravity, blue]) {
+    for (const y of [-1, 1]) {
+      for (const z of [-1, 1]) {
+        const plume = new THREE.Mesh(plumeGeometry.clone(), plumeMaterial);
+        plume.position.set(-1.18, y * 0.072, z * 0.072);
+        target.add(plume);
+      }
+    }
   }
-  root.add(gravity);
-
-  // Blue Space: forward sensor mast + faint translucent 4D refraction shell
-  const blueSpace = buildStellarDreadnought(hullMat, alloyMat, darkArmor, radiatorMat, plumeMat);
-  blueSpace.scale.setScalar(0.28);
-  blueSpace.position.set(-0.38, -0.14, -0.28);
-  blueSpace.rotation.y = 0.16;
-  const sensorMast = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.014, 0.32, 6), alloyMat);
-  sensorMast.rotation.z = -Math.PI / 2;
-  sensorMast.position.set(1.06, 0.02, 0);
-  blueSpace.add(sensorMast);
-  root.add(blueSpace);
-
+  root.add(gravity, blue);
   tagObjectTree(root, tagId);
   return root;
 }
 
-/**
- * Hard-sci-fi Curvature-Drive Starship ("Halo", Act 07 / Act 08):
- *  - Ribbed titanium needle fuselage with faceted beryllium Whipple cone
- *  - Exposed truss spine + centrifuge ring + corrugated carbon radiator fins
- *  - Dual segmented superconducting Alcubierre/curvature nacelles + FUSION_PLUME exhaust
- */
 export function buildCurvatureStarship(
   assets: EngineContext["assets"],
 ): {
@@ -675,150 +391,37 @@ export function buildCurvatureStarship(
   coilMaterials: THREE.MeshBasicMaterial[];
   plumeMaterial: THREE.ShaderMaterial;
 } {
-  const { metalNormalTex, envMap, hullPBR } = assets;
-  const ship = new THREE.Group();
-  const titanium = createMetalMaterial(
-    hullPBR ? "#cdd8e8" : PALETTE.titanium,
-    0.84,
-    0.26,
-    hullPBR ? hullPBR.normalMap : metalNormalTex,
-    envMap,
-    {
-      map: hullPBR?.map ?? null,
-      roughnessMap: hullPBR?.roughnessMap ?? null,
-      normalScale: hullPBR ? 0.72 : 0.32,
-      envMapIntensity: 0.9,
-    },
-  );
-  const darkSpine = createMetalMaterial("#1d2635", 0.74, 0.38, metalNormalTex, envMap, {
-    envMapIntensity: 0.75,
+  const ship = buildCadAssembly("curvature-starship", {
+    metalNormalTex: assets.metalNormalTex,
+    envMap: assets.envMap,
+    mergeByMaterial: false,
   });
-  const radiator = createMetalMaterial("#1c212a", 0.36, 0.74, metalNormalTex, envMap, {
-    doubleSide: true,
-    envMapIntensity: 0.65,
-  });
-  radiator.emissive.set("#260502");
-  radiator.emissiveIntensity = 0.45;
-
-  const hullParts: THREE.BufferGeometry[] = [];
-  const pts = [
-    new THREE.Vector2(0.001, -0.48),
-    new THREE.Vector2(0.054, -0.44),
-    new THREE.Vector2(0.082, -0.24),
-    new THREE.Vector2(0.094, 0.04),
-    new THREE.Vector2(0.068, 0.28),
-    new THREE.Vector2(0.022, 0.46),
-    new THREE.Vector2(0.001, 0.58),
+  const coilMaterials = [
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.58, 1.28, 1.65), transparent: true, opacity: 0.88 }),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0.58, 1.28, 1.65), transparent: true, opacity: 0.88 }),
   ];
-  const fuselageGeo = new THREE.LatheGeometry(pts, 18);
-  fuselageGeo.rotateZ(-Math.PI / 2);
-  pushPart(hullParts, fuselageGeo, 0, 0, 0);
-  fuselageGeo.dispose();
-
-  // Midship structural collar & Whipple shield rim
-  const collar = new THREE.TorusGeometry(0.108, 0.012, 8, 24);
-  pushPart(hullParts, collar, 0.02, 0, 0, 0, Math.PI / 2, 0);
-  pushPart(hullParts, collar, 0.28, 0, 0, 0, Math.PI / 2, 0, 0.72, 0.72, 0.72);
-  collar.dispose();
-  ship.add(new THREE.Mesh(mergeParts(hullParts), titanium));
-
-  const spineParts: THREE.BufferGeometry[] = [];
-  const trussBar = new THREE.CylinderGeometry(0.007, 0.007, 0.68, 6);
-  for (const dz of [-0.022, 0.022]) {
-    pushPart(spineParts, trussBar, -0.02, 0.098, dz, 0, 0, Math.PI / 2);
-  }
-  const ablativeNose = new THREE.ConeGeometry(0.056, 0.14, 12);
-  pushPart(spineParts, ablativeNose, 0.54, 0, 0, 0, 0, -Math.PI / 2);
-  const primaryWhipple = new THREE.CylinderGeometry(0.062, 0.088, 0.032, 12);
-  pushPart(spineParts, primaryWhipple, 0.41, 0, 0, 0, 0, -Math.PI / 2);
-  const bowBrace = new THREE.CylinderGeometry(0.005, 0.006, 0.15, 6);
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-    pushPart(
-      spineParts,
-      bowBrace,
-      0.34,
-      Math.cos(a) * 0.068,
-      Math.sin(a) * 0.068,
-      a,
-      0,
-      Math.PI / 2 - 0.18,
-    );
-  }
-  trussBar.dispose();
-  ablativeNose.dispose();
-  primaryWhipple.dispose();
-  bowBrace.dispose();
-
-  const radParts: THREE.BufferGeometry[] = [];
-  const hWing = new THREE.BoxGeometry(0.24, 0.008, 0.48);
-  const vFin = new THREE.BoxGeometry(0.18, 0.24, 0.008);
-  pushPart(radParts, hWing, -0.24, 0, 0, 0.56, 0, 0);
-  pushPart(radParts, hWing, -0.24, 0, 0, -0.56, 0, 0);
-  pushPart(radParts, vFin, -0.26, 0.08, 0);
-  hWing.dispose();
-  vFin.dispose();
-  ship.add(new THREE.Mesh(mergeParts(radParts), radiator));
-
-  const coilMaterials: THREE.MeshBasicMaterial[] = [];
-  const ringCase = new THREE.TorusGeometry(0.23, 0.016, 10, 40);
-  const ringPlasma = new THREE.TorusGeometry(0.214, 0.0085, 8, 40);
-  const pylonGeo = new THREE.CylinderGeometry(0.007, 0.009, 0.145, 6);
-  const strutClamp = new THREE.BoxGeometry(0.042, 0.024, 0.028);
-
-  for (const cx of [-0.15, 0.15]) {
-    pushPart(spineParts, ringCase, cx, 0, 0, 0, Math.PI / 2, 0);
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-      pushPart(spineParts, pylonGeo, cx, Math.cos(a) * 0.148, Math.sin(a) * 0.148, a, 0, 0);
-      pushPart(spineParts, strutClamp, cx, Math.cos(a) * 0.23, Math.sin(a) * 0.23, a, 0, 0);
-    }
-
-    const coreMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0.58, 1.28, 1.65),
-      transparent: true,
-      opacity: 0.88,
-    });
-    coilMaterials.push(coreMat);
-    const plasmaCore = new THREE.Mesh(ringPlasma, coreMat);
-    plasmaCore.rotation.y = Math.PI / 2;
-    plasmaCore.position.x = cx;
-    ship.add(plasmaCore);
-  }
-  ringCase.dispose();
-  pylonGeo.dispose();
-  strutClamp.dispose();
-
-  const nozzleGeo = new THREE.CylinderGeometry(0.044, 0.072, 0.095, 16, 1, true);
-  pushPart(spineParts, nozzleGeo, -0.49, 0, 0, 0, 0, -Math.PI / 2);
-  nozzleGeo.dispose();
-  ship.add(new THREE.Mesh(mergeParts(spineParts), darkSpine));
-
-  const plumeMaterial = createFusionPlumeMaterial([0.62, 1.45, 2.05], [0.22, 0.65, 1.6], 0.86);
-  const plume = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.036, 0.068, 0.42, 16, 1, true),
-    plumeMaterial,
+  const coilMeshes = ship.children.filter(
+    (child): child is THREE.Mesh => child instanceof THREE.Mesh && child.material instanceof THREE.MeshBasicMaterial,
   );
-  plume.rotation.z = -Math.PI / 2;
+  if (coilMeshes[0]) coilMeshes[0].material = coilMaterials[0]!;
+  if (coilMeshes[1]) coilMeshes[1].material = coilMaterials[1]!;
+  const plumeMaterial = createFusionPlumeMaterial([0.62, 1.45, 2.05], [0.22, 0.65, 1.6], 0.86);
+  const plumeGeometry = new THREE.CylinderGeometry(0.036, 0.068, 0.42, 16, 1, true);
+  plumeGeometry.rotateZ(-Math.PI / 2);
+  const plume = new THREE.Mesh(plumeGeometry, plumeMaterial);
   plume.position.x = -0.68;
   ship.add(plume);
-
-  // Share the flight effects, but never mutate the registry's cached flux material.
   void assets.loadNormalizedGLB("./models/curvature_halo.glb", 1.46).then((hero) => {
     if (!hero || !ship.parent) return;
     for (const child of ship.children) child.visible = child === plume;
     hero.traverse((part) => {
-      if (
-        part instanceof THREE.Mesh &&
-        !Array.isArray(part.material) &&
-        (part.material.name === "flux" || part.material.name === "FusionThroat")
-      ) {
-        part.material = coilMaterials[0];
-      }
+      if (!(part instanceof THREE.Mesh) || Array.isArray(part.material)) return;
+      if (part.material.name === "flux" || part.material.name === "FusionThroat") part.material = coilMaterials[0]!;
     });
     plume.position.x = -0.91;
     ship.add(hero);
   });
-
   return { ship, coilMaterials, plumeMaterial };
 }
+
+export { PALETTE };
