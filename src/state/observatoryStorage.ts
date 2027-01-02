@@ -7,11 +7,41 @@ import {
   type CosmicMemory,
   type PerformanceMode,
 } from "./observatoryTypes";
-import {
-  readEnumStorage,
-  readNumberStorage,
-  writeStringStorage,
-} from "./storage";
+function getLocalStorageSafe(): Storage | null {
+  try {
+    return typeof window !== "undefined" ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readStringStorage(key: string): string | null {
+  try {
+    return getLocalStorageSafe()?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeStringStorage(key: string, value: string): void {
+  try {
+    getLocalStorageSafe()?.setItem(key, value);
+  } catch {
+    // Storage may be unavailable in private browsing.
+  }
+}
+
+export function readNumberStorage(key: string, fallback: number, min: number, max: number): number {
+  const raw = readStringStorage(key);
+  if (raw === null || raw.trim() === "") return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : fallback;
+}
+
+export function readEnumStorage<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  const raw = readStringStorage(key);
+  return raw !== null && (allowed as readonly string[]).includes(raw) ? raw as T : fallback;
+}
 
 const TOUR_STORAGE_KEY = "ephemeris:tour:v1:done";
 const AUDIO_VOL_KEY = "ephemeris:audio:vol";

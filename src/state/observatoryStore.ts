@@ -39,6 +39,7 @@ import {
   writeTourDoneStorage,
 } from "./observatoryStorage";
 import { parseObservatoryQuery } from "./observatoryUrlCodec";
+import { clampParam } from "../data/param-schema.v1";
 
 export {
   ACT10_VIEW_IDS,
@@ -162,6 +163,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   landmarks: [],
   spacecraft: [],
   orbitals: null,
+  canonicalOrbitalStations: [],
   hrStars: [],
 
   solarEra: urlInit.solarEra ?? DEFAULT_OBSERVATORY_PARAMS.solarEra,
@@ -316,15 +318,16 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
         importProvenance: imp.provenance,
       };
       if (imp.orbitals?.length) {
+        const canonicalStations = s.canonicalOrbitalStations.length
+          ? s.canonicalOrbitalStations
+          : s.orbitals?.stations ?? [];
+        if (s.customOrbitals.length === 0) next.canonicalOrbitalStations = canonicalStations;
         next.customOrbitals = imp.orbitals;
         if (s.orbitals) {
-          const existingIds = new Set(imp.orbitals.map((o) => o.id));
+          const importedIds = new Set(imp.orbitals.map((o) => o.id));
           next.orbitals = {
             ...s.orbitals,
-            stations: [
-              ...s.orbitals.stations.filter((st) => !existingIds.has(st.id)),
-              ...imp.orbitals,
-            ],
+            stations: [...canonicalStations.filter((station) => !importedIds.has(station.id)), ...imp.orbitals],
           };
         }
         next.act = "red-coast";
@@ -440,6 +443,9 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
       configRevision: s.configRevision + 1,
       importProvenance: null,
       landmarks: s.canonicalLandmarks.length ? s.canonicalLandmarks : s.landmarks,
+      orbitals: s.orbitals
+        ? { ...s.orbitals, stations: s.canonicalOrbitalStations.length ? s.canonicalOrbitalStations : s.orbitals.stations.filter((station) => !s.customOrbitals.some((custom) => custom.id === station.id)) }
+        : s.orbitals,
       ...COSMOLOGY_PRESETS["desi-2026"],
       cosmologyPreset: "desi-2026",
     })),
@@ -464,11 +470,13 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
   closeModal: () => set({ activeModal: "none" }),
   toggleAudio: () => set((s) => ({ audioEnabled: !s.audioEnabled })),
   setAudioVolume: (v) => {
-    const clamped = Math.max(0, Math.min(1, v));
+    const clamped = clampParam("audioVolume", v);
+    if (get().testMode) return;
     writeAudioVolumeStorage(clamped);
     set({ audioVolume: clamped });
   },
   setAudioTheme: (audioTheme) => {
+    if (get().testMode) return;
     writeAudioThemeStorage(audioTheme);
     set({ audioTheme });
   },
@@ -479,16 +487,19 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
       tomokoOpen: stereoMode === "sbs" ? false : s.tomokoOpen,
     })),
   setStereoIpdMm: (mm) => {
-    const clamped = Math.max(56, Math.min(74, Math.round(mm)));
+    const clamped = Math.round(clampParam("stereoIpdMm", mm));
+    if (get().testMode) return;
     writeStereoIpdStorage(clamped);
     set({ stereoIpdMm: clamped });
   },
   setStereoDepthScale: (scale) => {
-    const clamped = Math.max(0.5, Math.min(2.0, Number(scale.toFixed(2))));
+    const clamped = Number(clampParam("stereoDepthScale", scale).toFixed(2));
+    if (get().testMode) return;
     writeStereoDepthScaleStorage(clamped);
     set({ stereoDepthScale: clamped });
   },
   setPerformanceMode: (performanceMode) => {
+    if (get().testMode) return;
     writePerformanceModeStorage(performanceMode);
     set({ performanceMode });
   },
@@ -560,10 +571,10 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
           : s.tomokoOpen,
     })),
   closeTour: (markDone = true) => {
-    if (markDone) writeTourDoneStorage();
+    if (markDone && !get().testMode) writeTourDoneStorage();
     set({ tourOpen: false });
   },
-  setTourStep: (step) => set({ tourStep: Math.max(0, Math.min(3, step)) }),
+  setTourStep: (step) => set({ tourStep: Math.round(clampParam("tourStep", step)) }),
   requestCameraReset: () =>
     set((s) => ({
       cameraResetCounter: s.cameraResetCounter + 1,
@@ -571,7 +582,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     })),
   requestCameraZoom: (delta) =>
     set((s) => ({
-      cameraZoomDelta: delta,
+      cameraZoomDelta: clampParam("cameraZoomDelta", delta),
       cameraZoomCounter: s.cameraZoomCounter + 1,
     })),
   requestFlyToSelected: () =>
@@ -597,11 +608,11 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     set((s) => ({ clarityTimeSec: null, clarityReplayCounter: s.clarityReplayCounter + 1 })),
   setCatalogData: (catalogMeta, landmarks, spacecraft) =>
     set({ catalogMeta, landmarks, canonicalLandmarks: landmarks, spacecraft }),
-  setOrbitals: (orbitals) => set({ orbitals }),
+  setOrbitals: (orbitals) => set((s) => ({ orbitals, canonicalOrbitalStations: s.customOrbitals.length === 0 ? orbitals.stations : s.canonicalOrbitalStations })),
   setHrStars: (hrStars) => set({ hrStars }),
   setSolarTimeline: (years, nextEra, fallbackBody) =>
     set((s) => {
-      const clamped = Math.max(-43, Math.min(420, years));
+      const clamped = clampParam("solarYears", years);
       const era = nextEra ?? s.solarEra;
       return {
         solarYears: clamped,
@@ -610,12 +621,15 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
         ...(fallbackBody ? { selectedSolarBody: fallbackBody, solarFramePreset: null } : {}),
       };
     }),
-  patch: (partial) =>
-    set((s) =>
-      partial.solarYears !== undefined
-        ? { ...partial, solarYearsRev: s.solarYearsRev + 1 }
-        : partial,
-    ),
+  patch: (partial) => set((s) => {
+    const safe: Partial<ObservatoryState> = { ...partial };
+    const mutable = safe as Record<keyof ObservatoryState, unknown>;
+    for (const key of Object.keys(safe) as Array<keyof ObservatoryState>) {
+      const value = safe[key];
+      if (typeof value === "number") mutable[key] = clampParam(key, value as never);
+    }
+    return safe.solarYears !== undefined ? { ...safe, solarYearsRev: s.solarYearsRev + 1 } : safe;
+  }),
   pushSimState: (next, poincare, shapePoint, resetHistory = false) =>
     set((s) => {
       const logDrift = Math.log10(Math.max(1e-12, Math.abs(next.energyDrift)));

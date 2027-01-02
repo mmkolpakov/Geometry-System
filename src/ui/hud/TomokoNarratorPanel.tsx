@@ -9,7 +9,7 @@ import {
 } from "../../content/tomokoGuide";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { useTomokoSpeech } from "../../hooks/useTomokoSpeech";
-import { readStringStorage, writeStringStorage } from "../../state/storage";
+import { readStringStorage, writeStringStorage } from "../../state/observatoryStorage";
 import {
   DEPTH_LEVELS,
   useObservatoryStore,

@@ -122,30 +122,7 @@ export const DEFAULT_COSMIC_MEMORY: CosmicMemory = {
 
 export type SolarFramePreset = "inner" | "earth" | "outer" | "full";
 export type SurfaceAimTarget = "ziggurat" | "colonnade" | "sun-0" | "sun-1" | "sun-2";
-
-export const DEFAULT_OBSERVATORY_PARAMS = {
-  locale: "ru" as Locale,
-  depth: "L1" as DepthLevel,
-  spoilerTier: "redemption" as SpoilerTier,
-  act: "red-coast" as ActId,
-  solarEra: "real-2026" as SolarEra,
-  triplePreset: "chaotic" as TriplePresetId,
-  integrator: "yoshida4" as IntegratorId,
-  perturbationVx: 0,
-  radioYear: 2026,
-  dropletView: "exterior" as const,
-  warpMode: false,
-  dimMode: "flatten2d" as const,
-  cosmologyPreset: "desi-2026" as CosmologyPresetId,
-  curvatureK: 1.0,
-  pocketMassWithdrawnPct: 14,
-  cccProgress: 0.32,
-  audioVolume: 0.72,
-  audioTheme: "auto" as AudioThemeId,
-  stereoMode: "off" as StereoMode,
-  stereoIpdMm: 64,
-  stereoDepthScale: 1.0,
-} as const;
+export { DEFAULT_OBSERVATORY_PARAMS } from "../data/param-schema.v1";
 
 export interface CatalogMeta {
   generatedAt: string;
@@ -290,6 +267,7 @@ export interface ObservatoryState {
   landmarks: LandmarkStar[];
   spacecraft: SpacecraftEntry[];
   orbitals: OrbitalCatalog | null;
+  canonicalOrbitalStations: OrbitalElement[];
   hrStars: HRStarSample[];
 
   // Act 01: Solar System, Real 2026 Orbitals & Three-Body Solar Epochs

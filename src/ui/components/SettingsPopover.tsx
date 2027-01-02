@@ -8,6 +8,7 @@ import {
   PERFORMANCE_MODES,
   SPOILER_TIERS,
   useObservatoryStore,
+  serializeObservatoryQuery,
   type Locale,
   type PerformanceMode,
   type SpoilerTier,
@@ -69,7 +70,9 @@ export function SettingsPopover() {
   const handleCopyShare = async () => {
     try {
       if (!navigator.clipboard?.writeText) return;
-      await navigator.clipboard.writeText(window.location.href);
+      const query = serializeObservatoryQuery(useObservatoryStore.getState());
+      const url = `${window.location.origin}${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+      await navigator.clipboard.writeText(url);
       setCopied(true);
     } catch {
       // Clipboard API may be blocked in restricted contexts

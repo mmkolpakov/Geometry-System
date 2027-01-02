@@ -92,41 +92,17 @@ export default function App() {
     let urlSyncTimer: number | null = null;
     let lastAudioSyncMs = 0;
     const syncState = (st: ObservatoryState, prev?: ObservatoryState) => {
-      const urlFieldsChanged =
-        !prev ||
-        st.locale !== prev.locale ||
-        st.act !== prev.act ||
-        st.depth !== prev.depth ||
-        st.spoilerTier !== prev.spoilerTier ||
-        st.solarEra !== prev.solarEra ||
-        st.solarPhysicalScale !== prev.solarPhysicalScale ||
-        st.triplePreset !== prev.triplePreset ||
-        st.integrator !== prev.integrator ||
-        st.perturbationVx !== prev.perturbationVx ||
-        st.radioYear !== prev.radioYear ||
-        st.dropletView !== prev.dropletView ||
-        st.gwRipples !== prev.gwRipples ||
-        st.warpMode !== prev.warpMode ||
-        st.curvatureK !== prev.curvatureK ||
-        st.cosmologyPreset !== prev.cosmologyPreset ||
-        st.dimMode !== prev.dimMode ||
-        st.pocketMassWithdrawnPct !== prev.pocketMassWithdrawnPct ||
-        st.cccProgress !== prev.cccProgress ||
-        st.stereoMode !== prev.stereoMode;
-
-      if (urlFieldsChanged) {
-        const q = serializeObservatoryQuery(st);
-        if (q !== lastQuery) {
-          lastQuery = q;
-          if (urlSyncTimer !== null) window.clearTimeout(urlSyncTimer);
-          urlSyncTimer = window.setTimeout(() => {
-            urlSyncTimer = null;
-            const target = q
-              ? `?${q}${window.location.hash}`
-              : `${window.location.pathname}${window.location.hash}`;
-            window.history.replaceState(null, "", target);
-          }, 550);
-        }
+      const q = serializeObservatoryQuery(st);
+      if (q !== lastQuery) {
+        lastQuery = q;
+        if (urlSyncTimer !== null) window.clearTimeout(urlSyncTimer);
+        urlSyncTimer = window.setTimeout(() => {
+          urlSyncTimer = null;
+          const target = q
+            ? `?${q}${window.location.hash}`
+            : `${window.location.pathname}${window.location.hash}`;
+          window.history.replaceState(null, "", target);
+        }, 550);
       }
 
       const immediateAudio =

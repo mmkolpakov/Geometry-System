@@ -5,7 +5,7 @@ import {
   serializeObservatoryQuery,
   useObservatoryStore,
 } from "./observatoryStore";
-import { readEnumStorage, readNumberStorage, readStringStorage } from "./storage";
+import { readEnumStorage, readNumberStorage, readStringStorage } from "./observatoryStorage";
 
 describe("observatory storage & URL query parsing", () => {
   it("preserves an explicit Act 08 slice4d deep link", () => {
