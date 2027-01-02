@@ -1,0 +1,544 @@
+{
+  "schemaVersion": "saga-atlas.v1",
+  "spatialNodes": [
+    {
+      "actId": "red-coast",
+      "code": "S01",
+      "x": 280,
+      "y": 176,
+      "ring": 1,
+      "labelAlign": "start",
+      "scaleTag": {
+        "ru": "0,4–170 а.е.",
+        "en": "0.4–170 AU",
+        "zh-CN": "0.4–170 AU"
+      }
+    },
+    {
+      "actId": "three-suns",
+      "code": "T02",
+      "x": 326,
+      "y": 136,
+      "ring": 1,
+      "labelAlign": "start",
+      "scaleTag": {
+        "ru": "α Cen · 4,37 св. года",
+        "en": "α Cen · 4.37 ly",
+        "zh-CN": "半人马α · 4.37 光年"
+      }
+    },
+    {
+      "actId": "surface-sky",
+      "code": "T03",
+      "x": 374,
+      "y": 204,
+      "ring": 2,
+      "labelAlign": "start",
+      "scaleTag": {
+        "ru": "Горизонт",
+        "en": "Horizon",
+        "zh-CN": "行星地表"
+      }
+    },
+    {
+      "actId": "droplet-qcd",
+      "code": "J04",
+      "x": 298,
+      "y": 256,
+      "ring": 2,
+      "labelAlign": "start",
+      "scaleTag": {
+        "ru": "Юпитер · 3,5 м",
+        "en": "Jupiter · 3.5 m",
+        "zh-CN": "木星 · 3.5 米"
+      }
+    },
+    {
+      "actId": "dark-forest",
+      "code": "G05",
+      "x": 196,
+      "y": 252,
+      "ring": 3,
+      "labelAlign": "end",
+      "scaleTag": {
+        "ru": "130 св. лет",
+        "en": "130 ly (Gaia)",
+        "zh-CN": "130 光年"
+      }
+    },
+    {
+      "actId": "photoid-time",
+      "code": "R06",
+      "x": 162,
+      "y": 184,
+      "ring": 3,
+      "labelAlign": "end",
+      "scaleTag": {
+        "ru": "≈ c · ОТО",
+        "en": "≈ c · GR",
+        "zh-CN": "≈ c · 相对论"
+      }
+    },
+    {
+      "actId": "geometry-cosmos",
+      "code": "W07",
+      "x": 182,
+      "y": 102,
+      "ring": 3,
+      "labelAlign": "end",
+      "scaleTag": {
+        "ru": "Метрика · ГВ",
+        "en": "Curvature · GW",
+        "zh-CN": "曲率与引力波"
+      }
+    },
+    {
+      "actId": "dimensions",
+      "code": "D08",
+      "x": 274,
+      "y": 46,
+      "ring": 4,
+      "labelAlign": "start",
+      "scaleTag": {
+        "ru": "4D → 2D",
+        "en": "4D → 2D",
+        "zh-CN": "四维与二向箔"
+      }
+    },
+    {
+      "actId": "pocket-universe",
+      "code": "P09",
+      "x": 378,
+      "y": 84,
+      "ring": 4,
+      "labelAlign": "start",
+      "scaleTag": {
+        "ru": "1 км³ · Ωc",
+        "en": "1 km³ · Ωc",
+        "zh-CN": "647 号小宇宙"
+      }
+    },
+    {
+      "actId": "redemption-time",
+      "code": "C10",
+      "x": 478,
+      "y": 296,
+      "ring": 5,
+      "labelAlign": "end",
+      "scaleTag": {
+        "ru": "10D · Эоны",
+        "en": "10D · CCC",
+        "zh-CN": "十维与共形循环"
+      }
+    }
+  ],
+  "scaleRings": [
+    {
+      "r": 54,
+      "label": "1 AU"
+    },
+    {
+      "r": 108,
+      "label": "4.34 ly"
+    },
+    {
+      "r": 162,
+      "label": "130 ly"
+    },
+    {
+      "r": 222,
+      "label": "10D · CCC"
+    }
+  ],
+  "stars": [
+    {
+      "x": 36,
+      "y": 28,
+      "r": 0.9,
+      "o": 0.45
+    },
+    {
+      "x": 84,
+      "y": 52,
+      "r": 1.1,
+      "o": 0.55
+    },
+    {
+      "x": 142,
+      "y": 34,
+      "r": 0.8,
+      "o": 0.4
+    },
+    {
+      "x": 204,
+      "y": 42,
+      "r": 1,
+      "o": 0.5
+    },
+    {
+      "x": 262,
+      "y": 24,
+      "r": 0.8,
+      "o": 0.35
+    },
+    {
+      "x": 344,
+      "y": 36,
+      "r": 1.2,
+      "o": 0.6
+    },
+    {
+      "x": 418,
+      "y": 28,
+      "r": 0.9,
+      "o": 0.45
+    },
+    {
+      "x": 496,
+      "y": 46,
+      "r": 1.1,
+      "o": 0.55
+    },
+    {
+      "x": 528,
+      "y": 92,
+      "r": 0.9,
+      "o": 0.42
+    },
+    {
+      "x": 46,
+      "y": 128,
+      "r": 1,
+      "o": 0.48
+    },
+    {
+      "x": 76,
+      "y": 196,
+      "r": 0.8,
+      "o": 0.38
+    },
+    {
+      "x": 34,
+      "y": 274,
+      "r": 1.1,
+      "o": 0.52
+    },
+    {
+      "x": 96,
+      "y": 312,
+      "r": 0.9,
+      "o": 0.42
+    },
+    {
+      "x": 186,
+      "y": 306,
+      "r": 1,
+      "o": 0.46
+    },
+    {
+      "x": 244,
+      "y": 318,
+      "r": 0.8,
+      "o": 0.36
+    },
+    {
+      "x": 332,
+      "y": 312,
+      "r": 1.1,
+      "o": 0.52
+    },
+    {
+      "x": 412,
+      "y": 294,
+      "r": 0.9,
+      "o": 0.45
+    },
+    {
+      "x": 478,
+      "y": 256,
+      "r": 1.2,
+      "o": 0.58
+    },
+    {
+      "x": 518,
+      "y": 194,
+      "r": 0.9,
+      "o": 0.44
+    },
+    {
+      "x": 486,
+      "y": 156,
+      "r": 0.8,
+      "o": 0.38
+    },
+    {
+      "x": 426,
+      "y": 186,
+      "r": 1,
+      "o": 0.42
+    },
+    {
+      "x": 148,
+      "y": 162,
+      "r": 0.8,
+      "o": 0.35
+    },
+    {
+      "x": 356,
+      "y": 84,
+      "r": 0.9,
+      "o": 0.45
+    },
+    {
+      "x": 226,
+      "y": 238,
+      "r": 0.8,
+      "o": 0.38
+    }
+  ],
+  "tomokoUi": {
+    "ru": {
+      "name": "Томоко",
+      "subtitle": "Куратор обсерватории · 智子",
+      "openButton": "Томоко",
+      "closeButton": "Скрыть",
+      "controlsHeading": "Пульт",
+      "hintsHeading": "Заметки к сцене",
+      "voiceOn": "Пауза аудиогида",
+      "voiceOff": "Слушать аудиогид",
+      "audioGuideLabel": "Аудиогид",
+      "silentNoteLabel": "Заметка к сцене",
+      "showAction": "Показать"
+    },
+    "en": {
+      "name": "Tomoko",
+      "subtitle": "Observatory Curator · 智子",
+      "openButton": "Tomoko",
+      "closeButton": "Hide",
+      "controlsHeading": "Controls",
+      "hintsHeading": "Scene notes",
+      "voiceOn": "Pause audio guide",
+      "voiceOff": "Play audio guide",
+      "audioGuideLabel": "Audio Guide",
+      "silentNoteLabel": "Scene note",
+      "showAction": "Show"
+    },
+    "zh-CN": {
+      "name": "智子",
+      "subtitle": "天文台导览 · 智子",
+      "openButton": "智子",
+      "closeButton": "收起",
+      "controlsHeading": "控制台",
+      "hintsHeading": "场景注记",
+      "voiceOn": "暂停语音导览",
+      "voiceOff": "播放语音导览",
+      "audioGuideLabel": "语音导览",
+      "silentNoteLabel": "场景注记",
+      "showAction": "演示"
+    }
+  },
+  "abstractClarityActs": [
+    "three-suns",
+    "geometry-cosmos",
+    "dimensions",
+    "pocket-universe",
+    "redemption-time"
+  ],
+  "abstractClaritySpecs": {
+    "three-suns": {
+      "scaleKind": "physical",
+      "phases": {
+        "object": {
+          "ru": "Три солнца",
+          "en": "Three suns",
+          "zh-CN": "三颗太阳"
+        },
+        "process": {
+          "ru": "Орбиты меняются",
+          "en": "Orbits change",
+          "zh-CN": "轨道变化"
+        },
+        "scale": {
+          "ru": "~1–5 а.е. орбит",
+          "en": "~1–5 AU orbits",
+          "zh-CN": "约1–5天文单位轨道"
+        }
+      }
+    },
+    "geometry-cosmos": {
+      "scaleKind": "physical",
+      "phases": {
+        "object": {
+          "ru": "Кривизна пространства",
+          "en": "Curved space",
+          "zh-CN": "弯曲空间"
+        },
+        "process": {
+          "ru": "Геодезики сходятся",
+          "en": "Geodesics converge",
+          "zh-CN": "测地线汇聚"
+        },
+        "scale": {
+          "ru": "Масштаб ~100 Мпк",
+          "en": "~100 Mpc scale",
+          "zh-CN": "约100百万秒差距"
+        }
+      }
+    },
+    "dimensions": {
+      "scaleKind": "topological",
+      "phases": {
+        "object": {
+          "ru": "Мерный срез сцены",
+          "en": "Dimensional space slice",
+          "zh-CN": "高维与二维空间切片"
+        },
+        "process": {
+          "ru": "Схлопывание измерений",
+          "en": "Dimensions collapse",
+          "zh-CN": "空间维度折叠坍缩"
+        },
+        "scale": {
+          "ru": "Проекция 4D → 3D",
+          "en": "4D → 3D topology",
+          "zh-CN": "4D→3D拓扑投影"
+        }
+      }
+    },
+    "pocket-universe": {
+      "scaleKind": "physical",
+      "phases": {
+        "object": {
+          "ru": "Карманная вселенная",
+          "en": "Pocket universe",
+          "zh-CN": "口袋宇宙"
+        },
+        "process": {
+          "ru": "Горло расширяется",
+          "en": "Throat expands",
+          "zh-CN": "喉部膨胀"
+        },
+        "scale": {
+          "ru": "Купол ~10 метров",
+          "en": "~10 m sanctuary",
+          "zh-CN": "约10米庇护空间"
+        }
+      }
+    },
+    "redemption-time": {
+      "scaleKind": "topological",
+      "phases": {
+        "object": {
+          "ru": "Конформный цикл",
+          "en": "Conformal cycle",
+          "zh-CN": "共形循环"
+        },
+        "process": {
+          "ru": "Время замыкается",
+          "en": "Time closes",
+          "zh-CN": "时间闭合"
+        },
+        "scale": {
+          "ru": "Конформная топология",
+          "en": "Conformal topology",
+          "zh-CN": "共形拓扑"
+        }
+      }
+    }
+  },
+  "solarKickers": [
+    {
+      "maxYear": 1964,
+      "labels": {
+        "ru": "Начало космической эры",
+        "en": "Dawn of the Space Age",
+        "zh-CN": "航天时代的开端"
+      }
+    },
+    {
+      "minYear": 1968,
+      "maxYear": 1979,
+      "labels": {
+        "ru": "База «Красный берег»",
+        "en": "Red Coast Base",
+        "zh-CN": "红岸基地"
+      }
+    },
+    {
+      "minYear": 1980,
+      "maxYear": 2001,
+      "labels": {
+        "ru": "Эпоха «Мира» и шаттлов",
+        "en": "Mir & Shuttle Era",
+        "zh-CN": "和平号与航天飞机时代"
+      }
+    },
+    {
+      "minYear": 2333,
+      "labels": {
+        "ru": "Эра бункеров",
+        "en": "Bunker Era",
+        "zh-CN": "掩体纪元"
+      }
+    },
+    {
+      "minYear": 2271,
+      "labels": {
+        "ru": "Эра вещания",
+        "en": "Broadcast Era",
+        "zh-CN": "广播纪元"
+      }
+    },
+    {
+      "minYear": 2070,
+      "labels": {
+        "ru": "Эра кризиса и сдерживания",
+        "en": "Crisis & Deterrence Era",
+        "zh-CN": "危机与威慑纪元"
+      }
+    },
+    {
+      "labels": {
+        "ru": "Солнечная система",
+        "en": "Solar System",
+        "zh-CN": "太阳系"
+      }
+    }
+  ],
+  "mobileTabs": {
+    "ru": {
+      "list": "Главы",
+      "map": "Карта неба"
+    },
+    "en": {
+      "list": "Chapters",
+      "map": "Sky map"
+    },
+    "zh-CN": {
+      "list": "篇章",
+      "map": "星图"
+    }
+  },
+  "directorFrameLabels": {
+    "full": {
+      "ru": "Вся система",
+      "en": "Full system",
+      "zh-CN": "全星系"
+    },
+    "inner": {
+      "ru": "Ближние орбиты",
+      "en": "Inner orbits",
+      "zh-CN": "内层轨道"
+    },
+    "habitable": {
+      "ru": "Обитаемая зона",
+      "en": "Habitable zone",
+      "zh-CN": "宜居带"
+    },
+    "outer": {
+      "ru": "Внешние орбиты",
+      "en": "Outer orbits",
+      "zh-CN": "外层轨道"
+    }
+  }
+}

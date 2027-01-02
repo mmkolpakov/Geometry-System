@@ -7,6 +7,7 @@ import {
   SAGA_ATLAS_STARS,
   SAGA_SCALE_RINGS,
   SAGA_SPATIAL_NODES,
+  MOBILE_TABS,
 } from "../content/sagaAtlasData";
 import { SCENE_CONTRACTS } from "../content/sceneContracts";
 import { UI_STRINGS } from "../content/uiStrings";
@@ -57,12 +58,6 @@ export {
 
 /** Compact sidebar epistemic labels that fit cleanly beside scale tags without mid-word truncation. */
 const SAGA_RAIL_EPISTEMIC: Readonly<Record<string, Record<Locale, string>>> = COMPACT_EPISTEMIC_LABELS;
-
-const MOBILE_TABS: Record<Locale, { list: string; map: string }> = {
-  ru: { list: "Главы", map: "Карта неба" },
-  en: { list: "Chapters", map: "Sky map" },
-  "zh-CN": { list: "篇章", map: "星图" },
-};
 
 let lastSagaRailScrollState: SagaRailScrollState | null = null;
 

@@ -40,7 +40,12 @@
           "preset": "full"
         }
       }
-    ]
+    ],
+    "voice": {
+      "ru": "audio/voices/tomoko-ru-act01.ogg",
+      "en": "audio/voices/tomoko-en-act01.ogg",
+      "zh-CN": "audio/voices/tomoko-zh-CN-act01.ogg"
+    }
   },
   "three-suns": {
     "mood": "warning",
@@ -88,7 +93,12 @@
           }
         }
       }
-    ]
+    ],
+    "voice": {
+      "ru": "audio/voices/tomoko-ru-act02.ogg",
+      "en": "audio/voices/tomoko-en-act02.ogg",
+      "zh-CN": "audio/voices/tomoko-zh-CN-act02.ogg"
+    }
   },
   "surface-sky": {
     "mood": "tea-ceremony",
@@ -132,7 +142,12 @@
           "target": "sun-0"
         }
       }
-    ]
+    ],
+    "voice": {
+      "ru": "audio/voices/tomoko-ru-act03.ogg",
+      "en": "audio/voices/tomoko-en-act03.ogg",
+      "zh-CN": "audio/voices/tomoko-zh-CN-act03.ogg"
+    }
   },
   "droplet-qcd": {
     "mood": "warning",
@@ -177,7 +192,12 @@
           }
         }
       }
-    ]
+    ],
+    "voice": {
+      "ru": "audio/voices/tomoko-ru-act04.ogg",
+      "en": "audio/voices/tomoko-en-act04.ogg",
+      "zh-CN": "audio/voices/tomoko-zh-CN-act04.ogg"
+    }
   },
   "dark-forest": {
     "mood": "warning",
@@ -225,7 +245,12 @@
           }
         }
       }
-    ]
+    ],
+    "voice": {
+      "ru": "audio/voices/tomoko-ru-act05.ogg",
+      "en": "audio/voices/tomoko-en-act05.ogg",
+      "zh-CN": "audio/voices/tomoko-zh-CN-act05.ogg"
+    }
   },
   "photoid-time": {
     "mood": "elegy",
@@ -271,7 +296,12 @@
           }
         }
       }
-    ]
+    ],
+    "voice": {
+      "ru": "audio/voices/tomoko-ru-act06.ogg",
+      "en": "audio/voices/tomoko-en-act06.ogg",
+      "zh-CN": "audio/voices/tomoko-zh-CN-act06.ogg"
+    }
   },
   "geometry-cosmos": {
     "mood": "cosmos",
@@ -320,7 +350,12 @@
           }
         }
       }
-    ]
+    ],
+    "voice": {
+      "ru": "audio/voices/tomoko-ru-act07.ogg",
+      "en": "audio/voices/tomoko-en-act07.ogg",
+      "zh-CN": "audio/voices/tomoko-zh-CN-act07.ogg"
+    }
   },
   "dimensions": {
     "mood": "elegy",
@@ -369,7 +404,12 @@
           }
         }
       }
-    ]
+    ],
+    "voice": {
+      "ru": "audio/voices/tomoko-ru-act08.ogg",
+      "en": "audio/voices/tomoko-en-act08.ogg",
+      "zh-CN": "audio/voices/tomoko-zh-CN-act08.ogg"
+    }
   },
   "pocket-universe": {
     "mood": "tea-ceremony",
@@ -417,7 +457,12 @@
           }
         }
       }
-    ]
+    ],
+    "voice": {
+      "ru": "audio/voices/tomoko-ru-act09.ogg",
+      "en": "audio/voices/tomoko-en-act09.ogg",
+      "zh-CN": "audio/voices/tomoko-zh-CN-act09.ogg"
+    }
   },
   "redemption-time": {
     "mood": "cosmos",
@@ -466,6 +511,11 @@
           }
         }
       }
-    ]
+    ],
+    "voice": {
+      "ru": "audio/voices/tomoko-ru-act10.ogg",
+      "en": "audio/voices/tomoko-en-act10.ogg",
+      "zh-CN": "audio/voices/tomoko-zh-CN-act10.ogg"
+    }
   }
 }

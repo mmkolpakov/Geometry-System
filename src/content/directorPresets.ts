@@ -7,6 +7,7 @@ import {
 } from "../data/starSystems";
 import type { ActId } from "../state/observatoryStore";
 import { CANON_MANIFEST, type DirectorCameraPreset } from "./canonManifest";
+import { DIRECTOR_FRAME_LABELS } from "./sagaAtlasData";
 
 export function isCanonicalSolarSystem(preset: StarSystemPresetV1): boolean {
   return (
@@ -38,19 +39,19 @@ export function getEffectiveDirectorCameraPresets(
   return [
     {
       id: "full",
-      label: { ru: "Вся система", en: "Full system", "zh-CN": "全星系" },
+      label: DIRECTOR_FRAME_LABELS.full,
       position: fp.full.pos,
       target: fp.full.target,
     },
     {
       id: "inner",
-      label: { ru: "Ближние орбиты", en: "Inner orbits", "zh-CN": "内层轨道" },
+      label: DIRECTOR_FRAME_LABELS.inner,
       position: fp.inner.pos,
       target: fp.inner.target,
     },
     {
       id: "habitable",
-      label: { ru: "Обитаемая зона", en: "Habitable zone", "zh-CN": "宜居带" },
+      label: DIRECTOR_FRAME_LABELS.habitable,
       position: fp.earth.pos,
       target: fp.earth.target,
       ...(fp.earth.bodyId
@@ -66,7 +67,7 @@ export function getEffectiveDirectorCameraPresets(
     },
     {
       id: "outer",
-      label: { ru: "Внешние орбиты", en: "Outer orbits", "zh-CN": "外层轨道" },
+      label: DIRECTOR_FRAME_LABELS.outer,
       position: fp.outer.pos,
       target: fp.outer.target,
     },

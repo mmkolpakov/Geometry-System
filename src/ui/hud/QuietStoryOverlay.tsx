@@ -4,6 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 import { OBSERVATORY_ACT_META } from "../../content/actMeta";
 import { CANON_MANIFEST } from "../../content/canonManifest";
 import { isCanonicalSolarSystem } from "../../content/directorPresets";
+import { SOLAR_KICKERS } from "../../content/sagaAtlasData";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { getStarSystemPreset } from "../../data/starSystems";
 import { ASTRO } from "../../domain/constants";
@@ -22,19 +23,11 @@ const loadQuietPostActionTray = () =>
 const QuietPostActionTray = lazy(loadQuietPostActionTray);
 
 function solarKicker(year: number, locale: "ru" | "en" | "zh-CN") {
-  const name = year <= 1964
-    ? { ru: "Начало космической эры", en: "Dawn of the Space Age", "zh-CN": "航天时代的开端" }
-    : year >= 1968 && year <= 1979
-      ? { ru: "База «Красный берег»", en: "Red Coast Base", "zh-CN": "红岸基地" }
-      : year >= 1980 && year <= 2001
-        ? { ru: "Эпоха «Мира» и шаттлов", en: "Mir & Shuttle Era", "zh-CN": "和平号与航天飞机时代" }
-        : year >= 2333
-          ? { ru: "Эра бункеров", en: "Bunker Era", "zh-CN": "掩体纪元" }
-          : year >= 2271
-            ? { ru: "Эра вещания", en: "Broadcast Era", "zh-CN": "广播纪元" }
-            : year >= 2070
-              ? { ru: "Эра кризиса и сдерживания", en: "Crisis & Deterrence Era", "zh-CN": "危机与威慑纪元" }
-              : { ru: "Солнечная система", en: "Solar System", "zh-CN": "太阳系" };
+  const name = SOLAR_KICKERS.find(
+    ({ minYear, maxYear }) =>
+      (minYear === undefined || year >= minYear) && (maxYear === undefined || year <= maxYear),
+  )?.labels ?? SOLAR_KICKERS.at(-1)?.labels;
+  if (!name) return String(year);
   return `${name[locale]} · ${year}`;
 }
 
