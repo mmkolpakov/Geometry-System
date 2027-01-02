@@ -1,12 +1,20 @@
 import type { Locale } from "../state/observatoryStore";
-import { EN_STRINGS } from "./locales/en";
-import { RU_STRINGS } from "./locales/ru";
+import enStrings from "./locales/en.json" with { type: "json" };
+import ruStrings from "./locales/ru.json" with { type: "json" };
 import type { UIStringsSchema } from "./locales/schema";
-import { ZH_CN_STRINGS } from "./locales/zhCN";
-
+import zhCNStrings from "./locales/zh-CN.json" with { type: "json" };
 
 export const UI_STRINGS: Record<Locale, UIStringsSchema> = {
-  ru: RU_STRINGS,
-  en: EN_STRINGS,
-  "zh-CN": ZH_CN_STRINGS,
+  ru: ruStrings,
+  en: enStrings,
+  "zh-CN": zhCNStrings,
 };
+
+export async function loadLocaleStrings(locale: Locale): Promise<UIStringsSchema> {
+  const loaders: Record<Locale, () => Promise<{ default: UIStringsSchema }>> = {
+    ru: () => import("./locales/ru.json", { with: { type: "json" } }),
+    en: () => import("./locales/en.json", { with: { type: "json" } }),
+    "zh-CN": () => import("./locales/zh-CN.json", { with: { type: "json" } }),
+  };
+  return (await loaders[locale]()).default;
+}

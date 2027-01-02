@@ -98,7 +98,7 @@ export function DarkForestControls({ depth }: { depth: DepthLevel }) {
 
       {catalogMeta && (
         <div className="text-xs text-ink-muted">
-          {ui.darkForestScaleFmt(catalogMeta.starCount.toLocaleString())}
+          {ui.darkForestScaleFmt.replace("{n}", catalogMeta.starCount.toLocaleString())}
         </div>
       )}
 
