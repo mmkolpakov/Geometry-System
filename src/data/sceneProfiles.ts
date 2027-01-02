@@ -7,7 +7,8 @@
 import * as v from "valibot";
 import { ACT_IDS } from "../content/acts.manifest";
 import type { ActId } from "../content/actTypes";
-import rawProfiles from "./scene-profiles.v1.json";
+import { getLookProfile } from "./lookProfiles";
+import rawProfiles from "./scene-profiles.v1.json" with { type: "json" };
 
 export type ProfileActId = ActId;
 
@@ -136,7 +137,15 @@ export function getActEnvironmentBase(
   const entry = SCENE_PROFILES_V1.acts[actId];
   const src =
     variant && entry.variants?.[variant] ? entry.variants[variant] : entry.environment;
-  return { ...src, fog: null };
+  const look = getLookProfile(actId);
+  return {
+    ...src,
+    bloomStrength: src.bloomStrength ?? look.lighting.bloomStrength,
+    bloomThreshold: src.bloomThreshold ?? look.lighting.bloomThreshold,
+    toneMappingExposure: src.toneMappingExposure ?? look.lighting.exposure,
+    environmentPreset: src.environmentPreset ?? look.background.environmentPreset,
+    fog: null,
+  };
 }
 
 /** Applies validated runtime overrides on top of a scene's resolved environment config. */

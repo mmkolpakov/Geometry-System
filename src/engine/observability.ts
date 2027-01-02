@@ -186,6 +186,25 @@ declare global {
       invariantsFailed?: number;
       traceCounters?: TraceCounters;
       profileSource?: "bundled" | "imported";
+      lookProfile?: {
+        lighting: {
+          exposure: number;
+          bloomStrength: number;
+          bloomThreshold: number;
+          keyToAmbientRatio: number;
+        };
+        background: {
+          deepSpaceLumaFloor: number;
+          environmentPreset: "cosmic" | "pastoral";
+        };
+        shots: readonly { id: string }[];
+      };
+      temporalStability?: {
+        stable: boolean;
+        flickerSpikes: number;
+        maxLumaStep: number;
+        maxExposureStep: number;
+      };
       clarityBeat?: {
         act: string;
         phase: "object" | "process" | "scale";

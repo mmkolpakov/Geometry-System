@@ -1,0 +1,941 @@
+[
+  {
+    "id": "red-coast",
+    "index": "01",
+    "book": 1,
+    "epistemic": "verified",
+    "shortNav": {
+      "ru": "Красный берег",
+      "en": "Red Coast",
+      "zh-CN": "红岸尺度"
+    },
+    "title": {
+      "ru": "Солнечная система и скорость света",
+      "en": "The Solar System & Speed of Light",
+      "zh-CN": "太阳系与光速的尺度"
+    },
+    "storyMotif": {
+      "cosmos": {
+        "ru": "Движение планет и далёких зондов «Вояджер-1/2» в масштабах Солнечной системы.",
+        "en": "Live positions of planets and deep-space probes Voyager 1/2 across the Solar System.",
+        "zh-CN": "太阳系行星与旅行者1/2号深空探测器的真实位置与光速尺度。"
+      },
+      "book1": {
+        "ru": "База «Красный берег» (1971): Е Вэньцзе усиливает сигнал через Солнце — и через 8 лет (1979; 8,49 года до реальной Проксимы) приходит предупреждение от Альфы Центавра.",
+        "en": "Red Coast Base (1971): Ye Wenjie amplifies a message through the Sun — and 8 years later (1979; 8.49 yr round-trip to real Proxima) the warning returns from Alpha Centauri.",
+        "zh-CN": "红岸基地（1971年）：叶文洁利用太阳放大信号——8年后（1979年；按真实比邻星距离往返为8.49年）来自半人马座α的警告抵达地球。"
+      },
+      "trilogy": {
+        "ru": "Первый сигнал с Земли запускает события на четыре столетия вперёд, хотя даже свету нужны часы, чтобы выйти за пределы Солнечной системы.",
+        "en": "Earth's first message sets four centuries of conflict in motion — yet even light takes hours just to exit our Solar System.",
+        "zh-CN": "地球发出的第一束信号开启了跨越四百年的命运链条——但即便以光速飞行，离开太阳系仍需数小时之久。"
+      },
+      "redemption": {
+        "ru": "От антенны «Красного берега» тянется нить к финальной борьбе за судьбу Вселенной.",
+        "en": "From Red Coast's dish stretches the thread connecting humanity's first broadcast to the ultimate fate of the cosmos.",
+        "zh-CN": "从红岸天线射出的第一道电波，最终串联起延展至时间尽头的宇宙命运。"
+      }
+    },
+    "l1": {
+      "hook": {
+        "ru": "Почему радиосигнал до «Вояджера-1» летит почти сутки?",
+        "en": "Why does light take nearly a full day just to reach Voyager 1?",
+        "zh-CN": "为什么光飞到“旅行者1号”就要将近一整天？"
+      },
+      "copy": {
+        "ru": "Свет — самое быстрое, что есть во Вселенной (300 000 км/с). Но космос настолько пуст, что до Солнца луч идёт 8 минут 20 секунд, до Нептуна — 4 часа, а до ближайшей звезды после Солнца — больше 4 лет.",
+        "en": "Light is the fastest thing in the Universe (300,000 km/s). Yet space is so vast that light takes 8 min 20 s to reach the Sun, 4 hours to Neptune, and over 4 years to the nearest star beyond the Sun.",
+        "zh-CN": "光是宇宙中最快的信使（每秒30万公里）。但宇宙空旷得惊人：光从地球到太阳需8分20秒，到海王星需4小时，而到太阳之外最近的恒星则超过4年。"
+      },
+      "tryAction": {
+        "ru": "Нажмите «Импульс света (v = c)» и выберите ракурс «Вся система», чтобы проследить, как свет догоняет планеты и «Вояджер-1».",
+        "en": "Click 'Light Pulse (v = c)' and choose the 'Full' frame to watch an expanding light wave cross the planets and Voyager 1.",
+        "zh-CN": "点击“光速脉冲 (v = c)”并切换“全太阳系”视角，观察光球如何依次掠过行星与旅行者1号。"
+      }
+    },
+    "l2": {
+      "copy": {
+        "ru": "На карте показаны орбиты планет, карликовых планет Цереры и Плутона и главных спутников (МАС дек. 2026: Сатурн — 285, Юпитер — 101, Уран — 29, Нептун — 16). Положения планет рассчитаны по модели VSOP87 и сверены с эфемеридами JPL DE440. «Вояджер-1» (18 ноября 2026 преодолел **1 световой день от Земли** — порог 173,14 а.е. по геоцентрической дистанции; 172,64 а.е. гелиоцентрически на 14 дек. 2026), «Вояджер-2», New Horizons и Europa Clipper (пролёт Земли 3 декабря 2026) отслеживаются по векторам JPL Horizons от 14 декабря 2026 г. Поток падает как $1/(4\\pi r^2)$.",
+        "en": "The map shows the orbits of the planets, dwarf planets Ceres and Pluto, and major moons (IAU Dec 2026 confirmed totals: Saturn 285, Jupiter 101, Uranus 29, Neptune 16). Planetary positions are calculated with VSOP87 and checked against JPL DE440 ephemerides. Voyager 1 (passed **1 light-day from Earth** — 173.14 AU geocentric threshold — on Nov 18, 2026; 172.64 AU heliocentric on Dec 14, 2026), Voyager 2, New Horizons, and Europa Clipper (Dec 3, 2026 Earth gravity-assist flyby) propagate live from Dec 14, 2026 JPL Horizons vectors; free-space flux decays as $1/(4\\pi r^2)$.",
+        "zh-CN": "图中展示了行星、矮行星谷神星和冥王星以及主要卫星的轨道（IAU 2026年12月确认卫星总数：土星285、木星101、天王星29、海王星16）。行星位置采用 VSOP87 模型计算，并与 JPL DE440 星历核对。旅行者1号（2026年11月18日地心距突破**1光日**阈值 173.14 AU，2026年12月14日日心距 172.64 AU）、旅行者2号、新视野号与木卫二快船号（12月3日掠地引力弹弓）均从2026年12月14日 JPL Horizons 历元矢量实时外推。自由空间通量按 $1/(4\\pi r^2)$ 衰减。"
+      },
+      "equations": [
+        "t_{\\text{light}} = \\frac{r}{c}, \\qquad 1\\,\\text{AU}/c \\approx 499.0\\,\\text{s} \\approx 8.32\\,\\text{min}",
+        "P_{\\text{rx}} = P_{\\text{tx}} G_{\\text{tx}} G_{\\text{rx}} \\left(\\frac{\\lambda}{4\\pi r}\\right)^2"
+      ]
+    },
+    "l3": {
+      "copy": {
+        "ru": "Вымышленный «плазменный радиоусилитель» Солнца не имеет физического механизма в короне: плазма на низких частотах скорее рассеивает и поглощает сигнал.\n\nОднако Общая теория относительности даёт реальный астрофизический усилитель — **Солнечную гравитационную линзу (SGL)**. На дистанции за фокусом $r_f \\approx 548\\text{ а.е.}$ гравитационное отклонение лучей фокусирует излучение с усилением до $10^{11}$.",
+        "en": "The novel's solar plasma radio amplifier has no coronal mechanism, yet General Relativity provides a genuine amplifier: the **Solar Gravitational Lens (SGL)** focusing rays beyond $r_f \\approx 548\\text{ AU}$ with amplification up to $10^{11}$.",
+        "zh-CN": "小说中的“太阳等离子体放大器”缺乏物理机制，但广义相对论确有真实的放大器——**太阳引力透镜（SGL）**，焦距始于 $r_f \\approx 548\\text{ AU}$，光学增益可达 $10^{11}$。"
+      },
+      "equations": [
+        "r_{\\text{SGL}} = \\frac{R_\\odot^2}{2 r_s} = \\frac{R_\\odot^2 c^2}{4 G M_\\odot} \\approx 548\\,\\text{AU}",
+        "\\mu_{\\text{SGL}}(\\lambda) \\approx \\frac{4\\pi^2 r_s}{\\lambda} \\sim 10^{11}\\;(\\text{optical})"
+      ],
+      "citations": [
+        {
+          "label": "Turyshev et al. — Direct Multipixel Imaging with the Solar Gravitational Lens (arXiv:2002.11871)",
+          "url": "https://arxiv.org/abs/2002.11871",
+          "year": "2020"
+        },
+        {
+          "label": "NASA/JPL Horizons Ephemeris API (Voyager 1/2 & DE440)",
+          "url": "https://ssd.jpl.nasa.gov/horizons/",
+          "year": "2026"
+        }
+      ]
+    }
+  },
+  {
+    "id": "three-suns",
+    "index": "02",
+    "book": 1,
+    "epistemic": "frontier-2026",
+    "shortNav": {
+      "ru": "Три солнца",
+      "en": "Three Suns",
+      "zh-CN": "三体混沌"
+    },
+    "title": {
+      "ru": "Задача трёх тел и рождение хаоса",
+      "en": "The Three-Body Problem & Chaos",
+      "zh-CN": "三体问题与混沌的诞生"
+    },
+    "storyMotif": {
+      "cosmos": {
+        "ru": "Движение трёх звёзд под взаимным притяжением: от иерархической Альфы Центавра до хаотического распада.",
+        "en": "3D gravitational dynamics: from hierarchical Alpha Centauri to chaotic three-body decay.",
+        "zh-CN": "三维引力动力学：从稳定的半人马座α层级三星到非层级混沌衰变。"
+      },
+      "book1": {
+        "ru": "Цивилизация Трисоляриса раз за разом гибнет, пытаясь вычислить движение трёх солнц, но надёжного календаря не существует.",
+        "en": "Trisolaris rises and perishes trying to predict the dance of three suns — yet no universal closed-form calendar exists.",
+        "zh-CN": "三体文明在毁灭与重生中苦苦推演三颗太阳的运行规律，却始终无法建立永恒的历法。"
+      },
+      "trilogy": {
+        "ru": "Непредсказуемость родной системы толкает Трисолярис к межзвёздной экспансии — хотя реальная Альфа Центавра устроена устойчивее.",
+        "en": "The unpredictability of their home suns drives Trisolaris to interstellar expansion — even though real Alpha Centauri is hierarchically stable.",
+        "zh-CN": "母星系的不可预测迫使三体舰队远征星海——而真实的半人马座α凭借层级结构反而保持了长期稳定。"
+      },
+      "redemption": {
+        "ru": "Хаос трёх тел стал первым уроком цивилизации, которой позже предстоит столкнуться с самим пределом времени.",
+        "en": "Three-body chaos forged a civilization that would eventually confront the very limits of time.",
+        "zh-CN": "三体混沌锤炼出这个文明的生存本能，并最终将其推向时间本身的边界。"
+      }
+    },
+    "l1": {
+      "hook": {
+        "ru": "Закон притяжения простой — почему же траектории невозможно угадать?",
+        "en": "Gravity follows one simple law — why can't we predict three suns forever?",
+        "zh-CN": "万有引力定律如此简洁，为何三颗太阳却无法长期预测？"
+      },
+      "copy": {
+        "ru": "Земля, Луна и Солнце не разлетаются, потому что массы не равны: Солнце в 333 000 раз тяжелее Земли и держит порядок, а Луна лишь плавно отдаляется на 3,8 см в год из-за приливов. Хаос наступает, когда встречаются три почти одинаковых солнца.",
+        "en": "The Sun, Earth, and Moon do not scatter because one star dominates: the Sun is 333,000× heavier than Earth, while tides merely push the Moon outward 3.8 cm/yr. True three-body chaos erupts when three nearly equal suns wrestle each other.",
+        "zh-CN": "太阳、地球与月球之所以稳定，是因为质量极不对称：太阳比地球重33万倍，潮汐仅使月球每年远离3.8厘米。只有当三颗质量相近的恒星互相拉扯时，才会爆发三体混沌。"
+      },
+      "tryAction": {
+        "ru": "Добавьте сдвиг двойнику или нажмите «Импульс звезде», чтобы увидеть, как голубая копия быстро расходится с оригиналом.",
+        "en": "Add a tiny twin nudge or click 'Perturb star' and watch the cyan copy rapidly diverge from the original.",
+        "zh-CN": "为青色孪生系统添加微扰或点击“微扰恒星”，观察它如何迅速偏离原轨迹。"
+      }
+    },
+    "l2": {
+      "copy": {
+        "ru": "Земля и Луна устойчивы из-за иерархии масс ($333\\,000:1$ и $81:1$): Луна обращается глубоко внутри сферы Хилла Земли ($R_H \\approx 1{,}5\\times 10^6\\text{ км}$). Для трёх близких по массе звёзд нелинейное притяжение даёт показатель Ляпунова $\\lambda > 0$ и экспоненциальный рост ошибок на фоне ямы ньютонова потенциала $\\Phi(x, z)$.",
+        "en": "The Sun–Earth–Moon triple avoids chaos via extreme mass ratios ($333{,}000:1$ and $81:1$), keeping the Moon deep inside Earth's Hill sphere ($R_H \\approx 1.5\\times 10^6\\text{ km}$). Equal-mass stars instead yield a positive Lyapunov exponent $\\lambda > 0$ over the Newtonian potential surface $\\Phi(x,z)$.",
+        "zh-CN": "日-地-月系统凭借悬殊质量比（$333{,}000:1$ 与 $81:1$）将月球稳稳锁在地球希尔球内（$R_H \\approx 1.5\\times 10^6\\text{ km}$）。而三颗等质量恒星会产生正李雅普诺夫指数 $\\lambda > 0$ 与指数级发散。"
+      },
+      "equations": [
+        "\\ddot{\\mathbf{r}}_i = -G \\sum_{j \\neq i} \\frac{m_j (\\mathbf{r}_i - \\mathbf{r}_j)}{\\left(|\\mathbf{r}_i - \\mathbf{r}_j|^2 + \\varepsilon^2\\right)^{3/2}}",
+        "|\\delta \\mathbf{x}(t)| \\approx |\\delta \\mathbf{x}_0|\\, e^{\\lambda t}"
+      ]
+    },
+    "l3": {
+      "copy": {
+        "ru": "Даже Солнечная система обладает конечным временем Ляпунова $\\tau_L \\approx 5\\text{ млн лет}$ (Laskar & Gastineau 2009), однако резкая иерархия масс надёжно удерживает планеты на миллиарды лет.\n\nВ неиерархической задаче трёх тел **Li & Liao (2025–2026, arXiv:2508.08568)** открыли **10 059 новых 3D периодических орбит**, включая 21 хореографию и 273 пространственные орбиты «пиано-трио» (пресет в пульте). Наблюдения **JWST/MIRI** (`arXiv:2508.03814`) у **Alpha Cen A** выявили кандидата в планеты **C1/S1**, а **Stone & Leigh (2019)** и **Ginat & Perets (2024)** описали хаотический распад статистически ($f(e) = 2e$).",
+        "en": "**2025–2026 Frontier:** (1) Even our Solar System has Lyapunov time $\\tau_L \\approx 5\\text{ Myr}$ (Laskar & Gastineau 2009), stabilized by mass hierarchy. (2) **Li & Liao (2025/2026, arXiv:2508.08568)** uncovered **10,059 new 3D periodic orbits**, including 21 choreographies and 273 spatial 'piano-trio' orbits (live preset included). (3) JWST/MIRI (`arXiv:2508.03814`) imaged temperate giant candidate **C1/S1** at **Alpha Cen A**, while **Stone & Leigh (2019)** and **Ginat & Perets (2024)** formulated ergodic decay statistics $f(e)=2e$.",
+        "zh-CN": "**2025–2026前沿：** ① 太阳系李雅普诺夫时标约 $\\tau_L \\approx 500\\text{万年}$，依靠质量层级稳住数十亿年；② **Li & Liao（2025/2026，arXiv:2508.08568）** 发现 **10,059 条全新三维周期轨道**（含21条编舞轨与273条“钢琴三重奏”轨道，已在控制台预设中实装）；③ JWST/MIRI（`arXiv:2508.03814`）在半人马座α星A宜居带发现巨行星候选体 **C1/S1**，而 **Stone & Leigh（2019）** 与 **Ginat & Perets（2024）** 给出了混沌三体衰变的遍历统计分布 $f(e) = 2e$。"
+      },
+      "equations": [
+        "H(\\mathbf{q},\\mathbf{p}) = \\sum_i \\frac{|\\mathbf{p}_i|^2}{2m_i} - \\sum_{i<j} \\frac{G m_i m_j}{|\\mathbf{q}_i - \\mathbf{q}_j|}",
+        "f_{\\text{thermal}}(e) = 2e \\quad (\\langle e \\rangle = \\tfrac{2}{3})",
+        "\\sigma(E,\\mathbf{L}) = \\int \\delta(H-E)\\,\\delta(\\mathbf{L}_{\\text{tot}}-\\mathbf{L})\\,d\\Gamma"
+      ],
+      "citations": [
+        {
+          "label": "Li & Liao — 10,059 New 3D Periodic Orbits of the General Three-Body Problem (SCPMA, arXiv:2508.08568)",
+          "url": "https://arxiv.org/abs/2508.08568",
+          "year": "2026"
+        },
+        {
+          "label": "Beichman, Sanghi, Mawet et al. — JWST MIRI Planet Candidate around Alpha Cen A (ApJL, arXiv:2508.03814)",
+          "url": "https://arxiv.org/abs/2508.03814",
+          "year": "2025"
+        },
+        {
+          "label": "Stone & Leigh — A statistical solution to the chaotic three-body problem (Nature 576)",
+          "url": "https://arxiv.org/abs/1909.05272",
+          "year": "2019"
+        },
+        {
+          "label": "Ginat & Perets — Three-Body Binary Formation in Clusters (MNRAS 531, arXiv:2404.08040)",
+          "url": "https://arxiv.org/abs/2404.08040",
+          "year": "2024"
+        }
+      ]
+    }
+  },
+  {
+    "id": "surface-sky",
+    "index": "03",
+    "book": 1,
+    "epistemic": "verified",
+    "shortNav": {
+      "ru": "Небо планеты",
+      "en": "Planet Sky",
+      "zh-CN": "行星天穹"
+    },
+    "title": {
+      "ru": "Вид с поверхности: Эры Стабильности и Хаоса",
+      "en": "Surface Sky: Stable & Chaotic Eras",
+      "zh-CN": "行星表面视角：恒纪元与乱纪元"
+    },
+    "storyMotif": {
+      "cosmos": {
+        "ru": "Реальная геометрия неба с поверхности пробной планеты в живой 3D-системе + радиационный баланс Стефана–Больцмана.",
+        "en": "Live sky geometry from the test planet's horizon coupled to Stefan–Boltzmann radiative equilibrium.",
+        "zh-CN": "基于实时三维轨道的行星地平线天穹，结合斯特藩-玻尔兹曼辐射平衡温度。"
+      },
+      "book1": {
+        "ru": "«Три летящие звезды!» — наблюдатель на поверхности Трисоляриса видит, как звёзды сжимаются в точки и наступает великий холод, либо заполняют полнеба жаром.",
+        "en": "'Three Flying Stars!' — an observer on Trisolaris watches the suns shrink into distant points of deep freeze or swell into a scorching sky.",
+        "zh-CN": "“三颗飞星！”——站在三体行星表面，恒星远去化为寒夜飞星，或骤然逼近将大地化为火海。"
+      },
+      "trilogy": {
+        "ru": "Жёсткий климат Эры Хаоса сформировал цивилизацию, готовую к мгновенному обезвоживанию и бескомпромиссному выживанию.",
+        "en": "Relentless Chaotic Eras forged a civilization built around dehydration and uncompromising survival.",
+        "zh-CN": "极端反复的乱纪元塑造了一个以脱水休眠与绝对生存理性为核心的文明。"
+      },
+      "redemption": {
+        "ru": "В «Возрождении времени» Юнь Тяньмин видит подлинную уязвимость трисоляриан на планете под тремя солнцами.",
+        "en": "In The Redemption of Time, Yun Tianming confronts the Trisolarans' own fragility beneath this unforgiving triple sky.",
+        "zh-CN": "在《观想之宙》中，云天明在这片严酷的三日天穹下第一次窥见三体人真实的脆弱。"
+      }
+    },
+    "l1": {
+      "hook": {
+        "ru": "Как выглядит небо, когда над головой одновременно три солнца?",
+        "en": "What does the sky look like when three suns share the horizon?",
+        "zh-CN": "当头顶同时挂着三颗太阳时，天空究竟是什么模样？"
+      },
+      "copy": {
+        "ru": "Чем ближе звезда к планете, тем она больше на небе и тем сильнее греет: расстояние уменьшилось вдвое — поток тепла вырос вчетверо. Если планету уносит далеко в сторону, все три солнца сжимаются в яркие точки, и поверхность быстро остывает.",
+        "en": "Closer stars look huge and heat the ground intensely: half the distance means 4× the heat! When the planet swings far away, all three suns shrink to bright dots and the world freezes solid.",
+        "zh-CN": "恒星越近，在天空中就越大且炙烤越烈：距离减半，热量变为四倍！当行星被甩向远方，三颗太阳缩成“飞星”，大地迅速冰封。"
+      },
+      "tryAction": {
+        "ru": "Оглядитесь по сторонам мышью и переключите орбиты (Хаос ↔ Лагранж) — сравните климат и цвет неба.",
+        "en": "Look around the horizon with your mouse and switch Chaotic ↔ Lagrange regimes to compare sky color and temperature.",
+        "zh-CN": "拖动鼠标环视地平线，并切换“混沌三星 ↔ 拉格朗日”，对比天色与温度剧变。"
+      }
+    },
+    "l2": {
+      "copy": {
+        "ru": "Высота и азимут каждого светила вычисляются в локальной касательной системе вращающейся планеты. Суммарная инсоляция $F = \\sum L_i / (4\\pi r_i^2)$ в безразмерной нормировке к солнечной постоянной $S_\\oplus$ задаёт равновесную температуру $T_{\\text{eq}}$ по закону Стефана–Больцмана (альбедо $A = 0{,}3$, без учёта парниковой инерции атмосферы).",
+        "en": "Each star's altitude, azimuth, and angular radius are transformed into the spinning planet's local tangent frame. Combined irradiance $F = \\sum L_i / (4\\pi r_i^2)$ (normalized to the solar constant $S_\\oplus$ in code) drives Stefan–Boltzmann equilibrium temperature $T_{\\text{eq}}$ (albedo $A = 0.3$, neglecting atmospheric thermal inertia).",
+        "zh-CN": "每颗恒星的地平高度、方位角与视半径实时转换至自转行星的局地切平面。总辐照度 $F = \\sum L_i / (4\\pi r_i^2)$（程序中按太阳常数 $S_\\oplus$ 归一化）按斯特藩-玻尔兹曼定律决定平衡温度 $T_{\\text{eq}}$（反照率 $A = 0.3$，忽略大气热惯性）。"
+      },
+      "equations": [
+        "F(t) = \\sum_{i=1}^{3} \\frac{L_i}{4\\pi\\,|\\mathbf{r}_p(t)-\\mathbf{r}_i(t)|^2}",
+        "\\begin{aligned}T_{\\text{eq}}(t) &= \\left(\\frac{(1-A)\\,F(t)}{4\\sigma}\\right)^{1/4} \\\\ &= 278.33\\,\\text{K}\\left((1-A)\\sum_{i=1}^{3}\\frac{L_i/L_\\odot}{(r_i/\\text{AU})^2}\\right)^{1/4}\\end{aligned}"
+      ]
+    },
+    "l3": {
+      "copy": {
+        "ru": "В реальной экзопланетной климатологии (Kopparapu et al.; циркумбинарные миры Kepler-16b/47) тепловая ёмкость океанов и карбонатно-силикатный цикл сглаживают кратковременные скачки инсоляции $F(t)$.\n\nОднако вековые эксцентрические выбросы в неиерархических тройных системах выводят планету за пределы границы парникового разгона ($F \\gtrsim 1{,}1\\,S_\\oplus$) и глобального оледенения ($F \\lesssim 0{,}35\\,S_\\oplus$).",
+        "en": "In real exoplanet climatology (Kopparapu et al.; circumbinary Kepler-16b/47), ocean thermal inertia buffers short flux spikes, yet secular excursions in non-hierarchical triples rapidly push planets past the runaway greenhouse ($F \\gtrsim 1.1\\,S_\\oplus$) and snowball-glaciation ($F \\lesssim 0.35\\,S_\\oplus$) boundaries.",
+        "zh-CN": "在真实的系外行星气候学（Kopparapu 等；开普勒环双星行星）中，海洋热惯性可缓冲短期通量尖峰，但非层级三体中的长期偏心率剧变会迅速将行星推过失控温室（$F \\gtrsim 1.1\\,S_\\oplus$）或雪球冰封（$F \\lesssim 0.35\\,S_\\oplus$）边界。"
+      },
+      "equations": [
+        "C_{\\text{surf}}\\frac{dT}{dt} = \\frac{1-A(T)}{4}F(t) - \\varepsilon(T)\\sigma T^4"
+      ],
+      "citations": [
+        {
+          "label": "Kopparapu et al. — Habitable Zones around Main-Sequence Stars (ApJ 765)",
+          "url": "https://arxiv.org/abs/1301.6674",
+          "year": "2013"
+        },
+        {
+          "label": "NASA Exoplanet Archive — Proxima Centauri b & d Parameters",
+          "url": "https://exoplanetarchive.ipac.caltech.edu/",
+          "year": "2026"
+        }
+      ]
+    }
+  },
+  {
+    "id": "droplet-qcd",
+    "index": "04",
+    "book": 2,
+    "epistemic": "frontier-2026",
+    "shortNav": {
+      "ru": "Капля и КХД",
+      "en": "Droplet & QCD",
+      "zh-CN": "水滴与强核力"
+    },
+    "title": {
+      "ru": "Сильное взаимодействие: Капля и ядерная паста",
+      "en": "Strong Force: The Droplet & Nuclear Pasta",
+      "zh-CN": "强相互作用：水滴与中子星核面食"
+    },
+    "storyMotif": {
+      "cosmos": {
+        "ru": "Реальная макроскопическая материя сильного взаимодействия в коре нейтронных звёзд (10¹¹–10¹⁴ г/см³).",
+        "en": "Real macroscopic strong-interaction matter inside neutron star crusts (10¹¹–10¹⁴ g/cm³).",
+        "zh-CN": "中子星内壳中真实存在的强相互作用宏观物质（10¹¹–10¹⁴ g/cm³）。"
+      },
+      "book1": {
+        "ru": "Почему атомное ядро в миллионы раз прочнее химических связей — и можно ли сделать из него броню?",
+        "en": "Why are atomic nuclei millions of times tougher than chemical bonds — and could you build armor from them?",
+        "zh-CN": "为什么原子核比化学键坚固百万倍——真的能用它造出战舰装甲吗？"
+      },
+      "trilogy": {
+        "ru": "Битва Судного дня: один трисолярский зонд-капля с абсолютно гладкой зеркальной поверхностью уничтожает флот человечества.",
+        "en": "The Doomsday Battle: a single mirror-smooth Trisolaran droplet built of strong-interaction material tears through Earth's fleet.",
+        "zh-CN": "末日战役：一颗镜面般绝对光滑的强互作用力探测器“水滴”，独自摧毁了人类太空舰队。"
+      },
+      "redemption": {
+        "ru": "Капля наглядно показывает разрыв между обычной химией и веществом, которое удерживает сильное ядерное взаимодействие.",
+        "en": "The Droplet embodies the chasm between electromagnetic chemistry and matter bound by the strong nuclear force.",
+        "zh-CN": "水滴象征着电磁化学材料与强核力束缚物质之间难以逾越的技术鸿沟。"
+      }
+    },
+    "l1": {
+      "hook": {
+        "ru": "Как устроен зонд «Капля» (и чем он отличается от софона) — и бывает ли такое вещество на самом деле?",
+        "en": "What is the Droplet probe (vs. a sophon) — and does strong-interaction matter actually exist?",
+        "zh-CN": "“水滴”探测器与“智子”有何不同？宇宙中真的存在强核力材料吗？"
+      },
+      "copy": {
+        "ru": "Боевой зонд «Капля» (3,5 м) рядом с километровыми крейсерами земного флота — в отличие от микроскопического софона-протона, это макроскопический объект. Хотя сильное взаимодействие удерживает и обычные атомные ядра, макроскопическая сплошная ядерная материя в природе существует лишь в недрах нейтронных звёзд под гигантским тяготением, где чайная ложка вещества ядра весит миллиарды тонн (~2,5×10¹² кг).",
+        "en": "This 3.5 m Trisolaran Droplet glides past kilometer-scale human warships (distinct from a micro-sophon). While the strong force binds every atomic nucleus, bulk macroscopic nuclear matter exists in nature only inside neutron stars under colossal gravity, where a single teaspoon of core matter weighs billions of tons (~2.5×10¹² kg).",
+        "zh-CN": "这艘仅3.5米长的“水滴”正在穿过公里级人类战舰方阵（不同于单质子展开的“智子”）。虽然强核力束缚着所有普通原子核，但在自然界中，宏观大块的强核力致密物质仅存在于巨大引力束缚的中子星内部——那里一茶匙核心物质重达数十亿吨（约 2.5×10¹² kg）。"
+      },
+      "tryAction": {
+        "ru": "Сравните «Бой Судного дня», «Удар по антеннам ГВ» (смену Держателя меча) и осмотр 3,5 м, а затем изучите ядерную пасту внутри звезды.",
+        "en": "Compare the Doomsday Battle, the Swordholder GW-antenna strike, and macro inspection, then inspect neutron-star nuclear pasta.",
+        "zh-CN": "切换“末日战役”、“摧毁引力波天线”（执剑人交接）与微距检视，随后探入中子星核面食。"
+      }
+    },
+    "l2": {
+      "copy": {
+        "ru": "В обычных материалах атомы удерживает электромагнетизм (~1 эВ на связь). Сильное ядерное взаимодействие в миллионы раз сильнее (~МэВ), но действует лишь на дистанции ~1–2 фм (10⁻¹⁵ м). В коре нейтронных звёзд конкуренция короткодействующего сильного притяжения и дальнодействующего кулоновского отталкивания протонов рождает фазы «ядерной пасты».",
+        "en": "Ordinary solids are bound by electromagnetism (~1 eV/bond). The strong force is millions of times stronger (~MeV) yet acts only across ~1–2 fm (10⁻¹⁵ m). Inside neutron-star crusts, competition between short-range strong attraction and long-range Coulomb repulsion creates liquid-crystal 'nuclear pasta' phases.",
+        "zh-CN": "普通固体靠电磁力结合（约1 eV），强核力强百万倍（MeV级）但作用程仅约1–2飞米。在中子星内壳，短程强核吸引与长程库仑排斥的博弈催生了液晶般的“核面食”几何相。"
+      },
+      "equations": [
+        "\\begin{aligned}P_F^{\\text{NR}} &= \\frac{(3\\pi^2)^{2/3}\\,\\hbar^2}{5 m_n}\\, n_n^{5/3} \\\\ &\\sim 10^{31.5}\\text{–}10^{32.5}\\,\\text{Pa}\\;\\;(\\text{inner crust})\\end{aligned}",
+        "\\begin{aligned}\\rho_0 &\\approx 2.7 \\times 10^{14}\\,\\text{g/cm}^3 \\\\ n_0 &\\approx 0.16\\,\\text{fm}^{-3},\\;\\; P_F(n_0) \\approx 5.6\\times 10^{32}\\,\\text{Pa}\\end{aligned}"
+      ]
+    },
+    "l3": {
+      "copy": {
+        "ru": "**Плотная КХД и данные NICER/LIGO (декабрь 2026):** рентгеновское моделирование профилей импульсов **NICER** (PSR J0437−4715: $M = 1{,}418\\,M_\\odot$, $R = 11{,}36^{+0{,}95}_{-0{,}63}\\text{ км}$; PSR J0740+6620, Salmi et al. 2024: $M \\simeq 2{,}08\\,M_\\odot$, $R = 12{,}49^{+1{,}28}_{-0{,}88}\\text{ км}$; PSR J0614−3329: $R = 10{,}29^{+1{,}01}_{-0{,}86}\\text{ км}$) совместно с **GW170817** ($\\Lambda_{1{,}4} = 190^{+390}_{-120}$) жёстко ограничивают уравнение состояния нейтронной материи (резкий кварковый фазовый переход не подтверждён). В холодной коре ($Y_p \\approx 0{,}02\\text{–}0{,}05$) 3D-расчёты (**Xia et al., 2024**) дают последовательность фаз пасты с $\\pm 20\\text{–}30\\%$ модельным разбросом порогов по наклону энергии симметрии $L$ (тогда как «вафли» Каплана характерны для более высокой доли протонов $Y_p \\approx 0{,}3$ в сверхновых).\n\n**Почему 3,5-метровая Капля невозможна при нулевом давлении:** принцип Паули создаёт давление вырождения нейтронов $P_F \\sim 10^{32}\\text{–}10^{33}\\text{ Па}$ на границе коры и ядра ($10^{33}\\text{–}10^{34}\\text{ Па}$ глубже во внешнем ядре). Без тяготения $\\sim 1{,}4\\,M_\\odot$ (или гипотетических самосвязанных странных капель Бодмера — Виттена) объект размером $3{,}5\\text{ м}$ разлетелся бы за $R/v_F \\sim 3 \\times 10^{-8}\\text{ с}$ (причинный предел $R/c \\simeq 1{,}2 \\times 10^{-8}\\text{ с}$).",
+        "en": "**Dense QCD & NICER/GW Constraints (Dec 2026):** NICER pulse-profile modeling (PSR J0437−4715: $M = 1.418\\,M_\\odot$, $R = 11.36^{+0.95}_{-0.63}\\,\\text{km}$; PSR J0740+6620, Salmi et al. 2024: $M \\simeq 2.08\\,M_\\odot$, $R = 12.49^{+1.28}_{-0.88}\\,\\text{km}$; PSR J0614−3329: $R = 10.29^{+1.01}_{-0.86}\\,\\text{km}$) combined with **GW170817** ($\\Lambda_{1.4} = 190^{+390}_{-120}$) tightly constrains the dense EOS with no confirmed first-order quark transition. In cold crusts ($Y_p \\approx 0.02\\text{–}0.05$), 3D simulations (**Xia et al., 2024**) yield pasta phase boundaries with $\\pm 20\\text{–}30\\%$ EOS spread governed by $L$ (Caplan waffle phases arise primarily at higher supernova proton fractions $Y_p \\approx 0.3$).\n\n**Why a 3.5 m zero-pressure Droplet fails:** Pauli exclusion creates $P_F \\sim 10^{32}\\text{–}10^{33}\\,\\text{Pa}$ at the crust–core boundary ($10^{33}\\text{–}10^{34}\\,\\text{Pa}$ deeper in the core). Without $\\sim 1.4\\,M_\\odot$ self-gravity (or speculative Bodmer–Witten strangelets), a 3.5 m bulk nuclear object would violently decompress in $R/v_F \\sim 3 \\times 10^{-8}\\,\\text{s}$ (causal floor $R/c \\simeq 1.2 \\times 10^{-8}\\,\\text{s}$).",
+        "zh-CN": "**致密 QCD 与 NICER/LIGO 观测约束（2026年12月）：** NICER 脉冲轮廓测量（PSR J0437−4715：$1.418\\,M_\\odot, R = 11.36^{+0.95}_{-0.63}\\,\\text{km}$；PSR J0740+6620，Salmi et al. 2024：$2.08\\,M_\\odot, R = 12.49^{+1.28}_{-0.88}\\,\\text{km}$；PSR J0614−3329：$R = 10.29^{+1.01}_{-0.86}\\,\\text{km}$）与 **GW170817**（$\\Lambda_{1.4} = 190^{+390}_{-120}$）共同严格限制了致密核物态方程，尚未证实一级夸克相变。在冷中子星内壳（$Y_p \\approx 0.02\\text{–}0.05$）中，三维量子模拟（**Xia et al., 2024**）给出的核面食相变密度随对称能斜率 $L$ 有约 $\\pm 20\\text{–}30\\%$ 的模型不确定度（而 Caplan“华夫饼”相主要出现在质子丰度更高的超新星环境 $Y_p \\approx 0.3$ 中）。\n\n**为何3.5米零压“水滴”在现实中无法稳定：** 泡利不相容原理在壳核边界产生高达 $10^{32}\\text{–}10^{33}\\,\\text{Pa}$ 的中子简并压（深层外核可达 $10^{33}\\text{–}10^{34}\\,\\text{Pa}$）。缺乏约 $1.4\\,M_\\odot$ 引力束缚（或尚未证实的奇异夸克物质）时，3.5米宏观核物质会在 $R/v_F \\sim 3 \\times 10^{-8}\\,\\text{s}$ 内剧烈解压瓦解（因果下限 $R/c \\simeq 1.2 \\times 10^{-8}\\,\\text{s}$）。"
+      },
+      "equations": [
+        "\\mathcal{L}_{\\text{QCD}} = \\sum_f \\bar{\\psi}_f(i\\gamma^\\mu D_\\mu - m_f)\\psi_f - \\tfrac{1}{4}G_{\\mu\\nu}^a G^{a\\mu\\nu}",
+        "E_{\\text{sym}}(n) = J + L\\frac{n-n_0}{3n_0} + \\mathcal{O}\\!\\left(\\tfrac{(n-n_0)^2}{n_0^2}\\right)"
+      ],
+      "citations": [
+        {
+          "label": "Choudhury et al. — NICER PSR J0437−4715 Mass & Radius (ApJL 971)",
+          "url": "https://arxiv.org/abs/2407.06789",
+          "year": "2024"
+        },
+        {
+          "label": "Salmi et al. — NICER PSR J0740+6620 Radius with Updated Data (ApJ 974, arXiv:2406.14466)",
+          "url": "https://arxiv.org/abs/2406.14466",
+          "year": "2024"
+        },
+        {
+          "label": "Mauviard et al. — NICER PSR J0614−3329 Radius Constraint (arXiv:2506.14883)",
+          "url": "https://arxiv.org/abs/2506.14883",
+          "year": "2025"
+        },
+        {
+          "label": "Xia, Maruyama, Yasutake et al. — Elastic Properties of 3D Nuclear Pasta (arXiv:2411.19013)",
+          "url": "https://arxiv.org/abs/2411.19013",
+          "year": "2024"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dark-forest",
+    "index": "05",
+    "book": 2,
+    "epistemic": "frontier-2026",
+    "shortNav": {
+      "ru": "Тёмный лес",
+      "en": "Dark Forest",
+      "zh-CN": "黑暗森林"
+    },
+    "title": {
+      "ru": "Окрестности Солнца: звёзды Gaia и Тёмный лес",
+      "en": "The Solar Neighborhood: Gaia Stars & Dark Forest",
+      "zh-CN": "太阳邻域：盖亚真实星图与黑暗森林"
+    },
+    "storyMotif": {
+      "cosmos": {
+        "ru": "18 657 реальных 3D-звёзд каталога Gaia DR3 (J2016.0; 11 205 ≤ 130 св. лет) + 207 подтверждённых экзопланет в радиусе 50 св. лет (NASA Exoplanet Archive).",
+        "en": "18,657 real 3D stars from Gaia DR3 (J2016.0; 11,205 ≤ 130 ly) + 207 confirmed exoplanets within 50 ly (NASA Exoplanet Archive).",
+        "zh-CN": "来自 Gaia DR3（J2016.0）星表的 18,657 颗真实三维恒星（其中 11,205 颗 ≤ 130 光年）+ 50光年内 207 颗已确认系外行星（NASA 系外行星档案馆）。"
+      },
+      "book1": {
+        "ru": "4,34 светового года до Альфы Центавра AB — и предупреждение «Не отвечайте!», летящее сквозь реальный звёздный лес вокруг Солнца.",
+        "en": "4.34 light-years to Alpha Centauri AB — and the 'Do not answer!' warning crossing the real stellar neighborhood around our Sun.",
+        "zh-CN": "4.34光年外的半人马座α AB，以及穿越真实恒星森林抵达地球的警告：“不要回答！”"
+      },
+      "trilogy": {
+        "ru": "Ло Цзи проверяет гипотезу Тёмного леса на звезде в 50 световых годах, а софоны пытаются обойти ограничение скорости света.",
+        "en": "Luo Ji tests the Dark Forest hypothesis on a star 50 light-years away, while sophons attempt to bypass light-speed isolation.",
+        "zh-CN": "罗辑向50光年外施放“咒语”验证黑暗森林假说，而智子则试图绕开光速隔离。"
+      },
+      "redemption": {
+        "ru": "В «Возрождении времени» Тёмный лес переосмысляется как тень гораздо более древнего космологического конфликта.",
+        "en": "In The Redemption of Time, the Dark Forest is reframed as collateral fallout from an even older cosmological struggle.",
+        "zh-CN": "在《观想之宙》中，黑暗森林被重新诠释为更古老宇宙冲突投下的阴影。"
+      }
+    },
+    "l1": {
+      "hook": {
+        "ru": "До каких настоящих звёзд уже долетели радиопередачи с Земли?",
+        "en": "Which real stars have Earth's radio broadcasts already reached?",
+        "zh-CN": "地球发出的无线电广播，如今已经飞到了哪些真实恒星？"
+      },
+      "copy": {
+        "ru": "Вокруг вас — настоящие звёзды вокруг Солнца, с их реальными цветами и расстояниями. Голубая сфера — это все земные радиоволны с 1936 года. Подвигайте ползунок года и посмотрите, какие миры она уже накрыла.",
+        "en": "Every dot around you is a real star with its true 3D position and color. The cyan sphere shows Earth's radio waves expanding since 1936. Drag the year slider to see which real worlds it has already crossed.",
+        "zh-CN": "你周围的每一个光点都是拥有真实三维坐标与颜色的恒星。青色球面代表自1936年起向外扩散的地球无线电波。拖动年份滑块，看看它已掠过哪些真实恒星。"
+      },
+      "tryAction": {
+        "ru": "Двигайте год радиосферы (1936 → 2026 → 2100) и кликайте по звёздам-ориентирам.",
+        "en": "Scrub the radio-sphere year (1936 → 2026 → 2100) and inspect landmark stars.",
+        "zh-CN": "拖动无线电球面年份（1936 → 2026 → 2100），查看附近标志性恒星。"
+      }
+    },
+    "l2": {
+      "copy": {
+        "ru": "Координаты звёзд пересчитаны из небесных ($\\text{RA}, \\text{Dec}$, параллакс $\\varpi \\to d = 1000/\\varpi\\text{ пк}$) в 3D, а цвета оценены по эффективной температуре $T_{\\text{eff}}$ из индекса Gaia $BP-RP$. На дистанциях $10\\text{–}50\\text{ св. лет}$ задержка ответа $2d/c$ достигает $20\\text{–}100\\text{ лет}$ — за это время техника соперника способна удвоиться несколько раз.",
+        "en": "Star positions convert ICRS ($\\text{RA}, \\text{Dec}$, parallax $\\varpi \\to d = 1000/\\varpi\\text{ pc}$) into 3D light-years, with colors calibrated from effective temperature $T_{\\text{eff}}$ via Gaia $BP-RP$. Across $10\\text{–}50\\text{ ly}$, round-trip latency $2d/c$ spans $20\\text{–}100\\text{ years}$ — multiple technological doubling cycles.",
+        "zh-CN": "恒星三维坐标由 ICRS 赤经、赤纬与视差（$d = 1000/\\varpi\\text{ pc}$）换算，色温按盖亚 $BP-RP$ 色指数对应的有效温度 $T_{\\text{eff}}$ 着色。在 $10\\text{–}50\\text{ 光年}$ 尺度，往返时延 $2d/c$ 长达 $20\\text{–}100\\text{ 年}$——足够对手完成多轮技术倍增。"
+      },
+      "equations": [
+        "d\\,[\\text{ly}] = \\frac{3261.56}{\\varpi\\,[\\text{mas}]}, \\qquad \\Delta t_{\\text{RTT}} = \\frac{2d}{c}"
+      ]
+    },
+    "l3": {
+      "copy": {
+        "ru": "Каталог **ESA Gaia DR4** (эпоха J2017.5, 2 дек. 2026) объединяет 2,8 млрд источников за 66 месяцев астрометрии, ~550 новых кандидатов в экзопланеты и 26 спящих чёрных дыр (включая **Gaia BH21** ~650 св. лет и **Gaia BH15** ~37,4 $M_\\odot$). Отрисованная здесь автономная 3D-карта опирается на встроенный срез **Gaia DR3** (эпоха J2016.0: 18 657 звёзд, из них 11 205 в пределах 130 св. лет). Отдельно за пределами этой локальной выборки в гало Млечного Пути (~14 000 св. лет, Рыбы) 18 дек. 2026 объявлена ультрабедная железом звезда **DESI 1917** (Aguado et al., *ApJL*, `arXiv:2612.29532`): верхний предел $[\\text{Fe/H}] < -5{,}6$, нижний предел $[\\text{C/Fe}] > +5{,}00$ и аномальное обогащение стронцием (Sr) и барием (Ba), бросающее вызов моделям сверхновых населения III.\n\nВ теории игр релятивистская задержка $2d/c$ разрушает устойчивость кооперации при быстром технологическом скачке. При этом **теорема о запрете сверхсветовой связи** строго доказывает, что квантовая запутанность «софонов» не передаёт информацию: редуцированная матрица плотности Боба $\\rho_B$ инвариантна относительно любых локальных унитарных операций Алисы $U_A$.",
+        "en": "**Dec 2026 Astrophysics:** **ESA Gaia DR4** (reference epoch J2017.5, Dec 2, 2026) maps 2.8B sources across 66 months, adding ~550 exoplanet candidates and 26 dormant black holes (**Gaia BH21** ~650 ly; **Gaia BH15** ~37.4 $M_\\odot$). The offline 3D volume rendered here uses the bundled **Gaia DR3** catalog (epoch J2016.0: 18,657 stars total, 11,205 within 130 ly). Beyond this local volume, the Dec 18, 2026 discovery **DESI 1917** (Aguado et al., *ApJL*, `arXiv:2612.29532`; Galactic halo ~14,000 ly in Pisces) established an iron upper limit $[\\text{Fe/H}] < -5.6$, a carbon lower limit $[\\text{C/Fe}] > +5.00$, and anomalous Sr & Ba enrichment challenging Pop III supernova models. **Game Theory & QM:** Light-speed latency $2d/c$ destabilizes repeated-game trust, while the **No-Communication Theorem** proves entanglement cannot signal FTL: Bob's $\\rho_B$ is invariant under any local unitary $U_A$.",
+        "zh-CN": "**2026年12月天体物理：** **ESA Gaia DR4**（参考历元 J2017.5，12月2日发布）涵盖28亿颗天体、66个月历元测量、约550个系外行星候选体及26个休眠黑洞（**Gaia BH21** 约650光年；**Gaia BH15** 约37.4 $M_\\odot$）。本场景离线渲染的三维星图采用内置 **Gaia DR3** 星表（历元 J2016.0：共 18,657 颗恒星，其中 130 光年内 11,205 颗）。在该近邻切片之外，12月18日公布的银晕古老恒星 **DESI 1917**（Aguado 等，*ApJL*，`arXiv:2612.29532`，双鱼座约14,000光年）给出了极低铁丰度上限 $[\\text{Fe/H}] < -5.6$、碳丰度下限 $[\\text{C/Fe}] > +5.00$ 及异常富集的中子俘获重元素锶（Sr）与钡（Ba），挑战第一代恒星超新星模型。**博弈论与量子力学：** 光速往返时延 $2d/c$ 瓦解重复博弈信任，而**量子不可通讯定理**证明纠缠无法超光速传信。"
+      },
+      "equations": [
+        "\\begin{aligned}\\rho_B' &= \\operatorname{Tr}_A\\!\\left[(U_A \\otimes I)\\,\\rho_{AB}\\,(U_A^\\dagger \\otimes I)\\right] \\\\ &= \\operatorname{Tr}_A(\\rho_{AB}) = \\rho_B\\end{aligned}",
+        "S_{\\text{CHSH}} = 2\\sqrt{2} > 2 \\quad (\\text{CHSH},\\; \\Delta I_{\\text{FTL}} = 0)"
+      ],
+      "citations": [
+        {
+          "label": "ESA Gaia Data Release 4 (Released Dec 2, 2026) & Archive",
+          "url": "https://www.cosmos.esa.int/web/gaia/data-release-4",
+          "year": "2026"
+        },
+        {
+          "label": "Aguado, Allende Prieto, Koposov, Rebolo et al. — DESI 1917: A Stellar Messenger from the Early Universe (ApJL, arXiv:2612.29532, Dec 18, 2026; ESO eso2616)",
+          "url": "https://arxiv.org/abs/2612.29532",
+          "year": "2026"
+        },
+        {
+          "label": "Peres & Terno — Quantum Information and Relativity Theory (Rev. Mod. Phys. 76)",
+          "url": "https://arxiv.org/abs/quant-ph/0212023",
+          "year": "2004"
+        },
+        {
+          "label": "NASA Exoplanet Archive TAP Service (Confirmed < 15 pc)",
+          "url": "https://exoplanetarchive.ipac.caltech.edu/",
+          "year": "2026"
+        }
+      ]
+    }
+  },
+  {
+    "id": "photoid-time",
+    "index": "06",
+    "book": 3,
+    "epistemic": "verified",
+    "shortNav": {
+      "ru": "Фотоид и время",
+      "en": "Photoid & Time",
+      "zh-CN": "光粒与时间膨胀"
+    },
+    "title": {
+      "ru": "Релятивистский удар (Фотоид) и замедление времени",
+      "en": "Relativistic Photoid Strike & Time Dilation",
+      "zh-CN": "相对论光粒打击与时间膨胀"
+    },
+    "storyMotif": {
+      "cosmos": {
+        "ru": "Точная кинематика СТО/ОТО: лоренц-фактор γ, разрушение звезды при Eₖ ≥ U☉ и замедление часов на миллионы лет.",
+        "en": "Exact SR/GR kinematics: Lorentz factor γ, stellar unbinding Eₖ ≥ U☉, and multi-million-year relativistic clock dilation.",
+        "zh-CN": "精确狭义/广义相对论动力学：洛伦兹因子 γ、瓦解恒星的动能阈值 Eₖ ≥ U☉ 与跨越千万年的时间膨胀。"
+      },
+      "book1": {
+        "ru": "Как компактный снаряд (~10¹⁸ кг), разогнанный до (1 − 10⁻¹⁴) c, несёт релятивистскую энергию взрыва звезды — и почему время на летящем корабле течёт медленнее.",
+        "en": "How a compact asteroid-mass projectile (~10¹⁸ kg) accelerated to (1 − 10⁻¹⁴) c carries enough relativistic energy to unbind a star — and why time slows aboard fast starships.",
+        "zh-CN": "约 10¹⁸ 千克的小行星级致密弹丸加速至 (1 − 10⁻¹⁴) c 时如何携带足以瓦解恒星的相对论动能，以及高速飞船上的时间为何骤然变慢。"
+      },
+      "trilogy": {
+        "ru": "Световой снаряд уничтожает одно из трёх солнц Трисоляриса; позже Чэн Синь и Гуань Ифань у Планеты Голубой переживают 12 дней, пока снаружи проходят 18,9 миллиона лет.",
+        "en": "A relativistic photoid shatters one of Trisolaris's three suns; later, Cheng Xin and Guan Yifan spend 12 days inside a death-line bubble near Planet Blue while 18.9 million years pass outside.",
+        "zh-CN": "光粒摧毁三体三颗恒星之一；随后程心与关一帆在蓝星死线中仅度过12天，外界却已流逝1890万年。"
+      },
+      "redemption": {
+        "ru": "Релятивистское замедление времени и «лестничная» миссия Юнь Тяньмина связывают человеческую жизнь с геологическими и космологическими эпохами.",
+        "en": "Relativistic time dilation and Yun Tianming's Staircase voyage bridge a single human lifespan across geological and cosmic epochs.",
+        "zh-CN": "相对论时间膨胀与云天明的阶梯计划，将短暂的人生直接连接至数千万年的宇宙纪元。"
+      }
+    },
+    "l1": {
+      "hook": {
+        "ru": "Насколько близко к скорости света нужно разогнать тело, чтобы разрушить целую звезду?",
+        "en": "How close to light speed must a projectile fly to blow apart an entire star?",
+        "zh-CN": "一颗光粒要多接近光速，才能彻底摧毁一整颗恒星？"
+      },
+      "copy": {
+        "ru": "Чем ближе скорость к скорости света c, тем круче растёт кинетическая энергия: одна лишняя девятка (99,999% → 99,9999%) увеличивает энергию более чем втрое. Время на быстром корабле замедляется так сильно, что 12 дней на борту соответствуют миллионам лет снаружи.",
+        "en": "As speed nears light speed c, kinetic energy skyrockets — adding just one more '9' (99.999% → 99.9999%) more than triples the punch! At the same time, onboard clocks slow so drastically that millions of years can pass outside in 12 ship days.",
+        "zh-CN": "速度越逼近光速 c，动能增长越恐怖——哪怕多加一个“9”（99.999% → 99.9999%），撞击能量就会猛增三倍以上！同时，飞船时钟会慢到船内仅过12天，外界便已流逝数百万年。"
+      },
+      "tryAction": {
+        "ru": "Увеличьте массу снаряда и «девятки скорости», чтобы энергии удара хватило для полного разрушения звезды.",
+        "en": "Increase projectile mass and speed 'nines' until kinetic impact shatters the entire star!",
+        "zh-CN": "增大光粒质量与“速度九位数”，直到撞击动能足以彻底瓦解整颗恒星！"
+      }
+    },
+    "l2": {
+      "copy": {
+        "ru": "Нижняя оценка гравитационной энергии связи Солнца (модель однородного шара) составляет $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2{,}28 \\times 10^{41}\\text{ Дж}$ (для политропы $n=3$ — $2{,}5\\times$, $\\sim 5{,}7 \\times 10^{41}\\text{ Дж}$, а для реалистичной центрально-конденсированной модели Солнца — до $\\sim 6{,}8 \\times 10^{41}\\text{ Дж}$). Чтобы преодолеть порог однородной сферы телом массы $10^{18}\\text{ кг}$, нужно 14 девяток ($\\gamma \\approx 7{,}07 \\times 10^6$, $E_k \\approx 6{,}36 \\times 10^{41}\\text{ Дж} \\approx 2{,}79\\,U_\\odot$); при $10^{20}\\text{ кг}$ достаточно 10 девяток. В реальной гидродинамике доля переданной энергии $\\eta < 1$, поэтому разрушение звезды компактным фотоидом — научно-фантастическая экстраполяция романа.",
+        "en": "The Sun's **uniform-sphere lower bound** gravitational binding energy is $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2.28 \\times 10^{41}\\text{ J}$ (an $n=3$ polytrope is $2.5\\times$, $\\sim 5.7 \\times 10^{41}\\text{ J}$, and a centrally condensed standard solar model reaches $\\sim 6.8 \\times 10^{41}\\text{ J}$). Exceeding this energetic threshold with a $10^{18}\\text{ kg}$ body takes 14 nines ($\\gamma \\approx 7.07 \\times 10^6$, $E_k \\approx 6.36 \\times 10^{41}\\text{ J} \\approx 2.79\\,U_\\odot$), or 10 nines at $10^{20}\\text{ kg}$. Because real hydrodynamic coupling efficiency $\\eta < 1$, shattering a star with a compact photoid remains Liu Cixin's sci-fi extrapolation.",
+        "zh-CN": "太阳引力束缚能的**均匀球下界**为 $U_\\odot = 3GM_\\odot^2 / (5R_\\odot) \\approx 2.28 \\times 10^{41}\\text{ J}$（$n=3$ 多方模型约 $2.5\\times$，即 $\\sim 5.7 \\times 10^{41}\\text{ J}$，真实中心致密太阳模型可达 $\\sim 6.8 \\times 10^{41}\\text{ J}$）。质量 $10^{18}\\text{ kg}$ 的光粒越过均匀球下界需 14 个 9（$\\gamma \\approx 7.07 \\times 10^6$，$E_k \\approx 6.36 \\times 10^{41}\\text{ J} \\approx 2.79\\,U_\\odot$），而 $10^{20}\\text{ kg}$ 仅需 10 个 9。真实流体力学耦合效率 $\\eta < 1$，因此光粒瓦解恒星属于原著的科幻外推。"
+      },
+      "equations": [
+        "\\gamma = \\frac{1}{\\sqrt{1 - \\beta^2}}, \\qquad E_k = (\\gamma - 1)\\, m c^2",
+        "\\begin{aligned}U_\\odot^{\\text{unif}} &= \\frac{3 G M_\\odot^2}{5 R_\\odot} \\approx 2.28 \\times 10^{41}\\,\\text{J} \\\\ &\\text{(standard solar model:\\;}\\sim 6.8\\times 10^{41}\\,\\text{J)}\\end{aligned}"
+      ]
+    },
+    "l3": {
+      "copy": {
+        "ru": "При экстремальных значениях лоренц-фактора $\\gamma$ релятивистский снаряд интенсивно теряет энергию и разрушается при столкновении с фотонами реликтового излучения и межзвёздным газом (механизм, родственный порогу ГЗК около $5\\times 10^{19}\\text{ эВ}$ для протонов космических лучей).\n\n*Граница с каноном книги III:* в романе «Вечная жизнь Смерти» скачок на 18,9 млн лет за 12 дней возникает внутри «линии смерти» со сниженной скоростью света $c$. В реальной физике то же соотношение темпов даёт комбинация СТО и метрики Шварцшильда $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$ без изменения локальной константы $c$.",
+        "en": "**Relativistic Astrophysics & Canon Boundary:** At extreme $\\gamma$, any projectile ablates rapidly against ISM gas and CMB photons (analogous to the GZK cutoff near $5\\times 10^{19}\\text{ eV}$ for cosmic-ray protons). *Book III distinction:* Cheng Xin & Guan Yifan's 12-day → 18.9M-year jump near Planet Blue arises in a fictional reduced-$c$ Death Line, whereas real physics reproduces that exact factor via SR + Schwarzschild GR $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$ without altering local $c$.",
+        "zh-CN": "**相对论天体物理与原著边界：** 在超高 $\\gamma$ 下弹丸会与微波背景光子及星际气体剧烈碰撞烧蚀（类比宇宙线质子约 $5\\times 10^{19}\\text{ eV}$ 的 GZK 截断）。*第三部对照：* 程心与关一帆在蓝星的12天→1890万年跳跃源于低光速“死线”黑域；真实物理则通过狭义与史瓦西广义相对论 $d\\tau/dt = \\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}$ 在保持局域 $c$ 不变下实现相同效应。"
+      },
+      "equations": [
+        "\\frac{d\\tau}{dt} = \\sqrt{\\left(1 - \\frac{r_s}{r}\\right)\\left(1 - \\beta_{\\text{loc}}^2\\right)}",
+        "\\Delta t_{\\text{ext}} = \\frac{\\Delta \\tau}{\\sqrt{(1 - r_s/r)(1 - \\beta_{\\text{loc}}^2)}}"
+      ],
+      "citations": [
+        {
+          "label": "Greisen (1966) & Zatsepin–Kuzmin (1966) — Ultra-High-Energy Cosmic Ray CMB Attenuation (GZK Cutoff)",
+          "url": "https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.16.748",
+          "year": "1966"
+        },
+        {
+          "label": "Misner, Thorne & Wheeler — Gravitation (Relativistic Binding & Proper Time)",
+          "url": "https://press.princeton.edu/books/hardcover/9780691177793/gravitation",
+          "year": "2017"
+        }
+      ]
+    }
+  },
+  {
+    "id": "geometry-cosmos",
+    "index": "07",
+    "book": 3,
+    "epistemic": "frontier-2026",
+    "shortNav": {
+      "ru": "Кривизна и варп",
+      "en": "Curvature & Warp",
+      "zh-CN": "曲率与曲速"
+    },
+    "title": {
+      "ru": "Кривизна пространства, варп-метрика (2024), волны и космология 2026",
+      "en": "Curvature, Physical Warp (2024), GW & 2026 Cosmology",
+      "zh-CN": "空间曲率、物理曲速（2024）、引力波与2026宇宙学"
+    },
+    "storyMotif": {
+      "cosmos": {
+        "ru": "От теоремы Гаусса–Бонне в 3D до квадрупольных волн LVK/LISA и загадки тёмной энергии DESI + Euclid (2026).",
+        "en": "From 3D Gauss–Bonnet geometry to LVK/LISA quadrupole waves and DESI + Euclid (2026) evolving dark energy.",
+        "zh-CN": "从三维高斯-博内几何到 LVK/LISA 四极引力波，再到 DESI + Euclid（2026）演化暗能量之谜。"
+      },
+      "book1": {
+        "ru": "Геометрия пространства определяет саму «прямую» линию — и ключ к тому, как устроена Вселенная в большом масштабе.",
+        "en": "The geometry of space defines what a 'straight line' even means — and holds the key to the Universe's large-scale fate.",
+        "zh-CN": "空间几何重新定义了何谓“直线”，也握着宇宙大尺度命运的钥匙。"
+      },
+      "trilogy": {
+        "ru": "В «Тёмном лесе» и «Вечной жизни» фигурируют гравитационное вещание («Гравитация»), кривизный двигатель и вопрос сжатия Вселенной.",
+        "en": "The Dark Forest and Death's End center on gravitational-wave broadcasting ('Gravity'), curvature propulsion, and whether the Universe will recollapse.",
+        "zh-CN": "《黑暗森林》与《死神永生》聚焦引力波广播、曲率驱动飞船与宇宙是否坍缩的终极命题。"
+      },
+      "redemption": {
+        "ru": "Следы кривизных двигателей («линии смерти» и чёрные домены) становятся границей между эпохами вплоть до «Возрождения времени».",
+        "en": "Curvature-drive wakes ('death lines' and black domains) carve boundaries across epochs into The Redemption of Time.",
+        "zh-CN": "曲率引擎留下的尾迹（死线与黑域）在时空深处划出纪元边界，一直延续至《观想之宙》。"
+      }
+    },
+    "l1": {
+      "hook": {
+        "ru": "Может ли у треугольника быть три прямых угла — и как этим измеряют Вселенную?",
+        "en": "Can a triangle have three 90° corners — and how does that measure the Universe?",
+        "zh-CN": "三角形能有三个直角吗？天文学家又如何借此丈量宇宙？"
+      },
+      "copy": {
+        "ru": "На листе бумаги сумма углов треугольника равна 180°, на сфере превышает 180° (например, 270° и больше), а на седле оказывается меньше 180°. Астрономы измеряют гигантские треугольники между далёкими галактиками и реликтовым фоном, чтобы определить кривизну нашей Вселенной.",
+        "en": "On flat paper, a triangle's angles always add to 180°. On a sphere they exceed 180° (reaching 270° and beyond); on a saddle they fall below 180°. Astronomers measure giant cosmic triangles across ancient galaxies to test the shape of our Universe.",
+        "zh-CN": "在平纸上三角形内角和恒为180°；在球面上超过180°（可达270°甚至更高）；在马鞍面上则小于180°。天文学家正是用跨越亿万光年的“宇宙巨型三角形”来测量宇宙的形状。"
+      },
+      "tryAction": {
+        "ru": "Плавно сдвигайте «Кривизну пространства K» между −1 (седло) и +1 (сфера) — следите за суммой углов — или переключитесь на «Гравволны h₊».",
+        "en": "Drag Space Curvature K between −1 (saddle) and +1 (sphere) to watch the angle sum shift, or switch to 'GW h₊'.",
+        "zh-CN": "在 −1（马鞍面）与 +1（球面）之间拖动“空间曲率 K”观察内角和变化，或切换至“引力波 h₊”。"
+      }
+    },
+    "l2": {
+      "copy": {
+        "ru": "Для поверхности постоянной гауссовой кривизны $K$ теорема Гаусса–Бонне связывает угловой избыток треугольника с его площадью: $\\alpha + \\beta + \\gamma - \\pi = K A$. Поперечная гравитационная волна ($h_+$) поочерёдно сжимает пространство по одной оси и растягивает по перпендикулярной.",
+        "en": "On a surface of constant Gaussian curvature $K$, the Gauss–Bonnet theorem links a triangle's angle excess to its area: $\\alpha + \\beta + \\gamma - \\pi = K A$. Transverse gravitational waves ($h_+$) alternately compress space along one axis while stretching the orthogonal axis.",
+        "zh-CN": "对于常高斯曲率 $K$ 的曲面，高斯-博内定理将三角形内角超量与面积精确相连：$\\alpha + \\beta + \\gamma - \\pi = K A$。横波引力辐射（$h_+$）则沿一个轴压缩同时沿正交轴拉伸空间。"
+      },
+      "equations": [
+        "\\alpha + \\beta + \\gamma - \\pi = K A",
+        "P_{\\text{GW}} = \\frac{32}{5}\\frac{G^4}{c^5}\\frac{(m_1 m_2)^2 (m_1+m_2)}{a^5}"
+      ]
+    },
+    "l3": {
+      "copy": {
+        "ru": "Данные **DESI DR2 + CMB + DESY5** (`arXiv:2503.14738`) дают указание на уровне $2{,}8\\text{–}4{,}2\\,\\sigma$ в пользу динамической тёмной энергии ($w_0 = -0{,}752,\\, w_a = -0{,}86$; CPL — низкокрасносмещённая параметризация, а не закон экстраполяции на $a \\gg 1$), а независимая связка **DES-Y6 (янв. 2026) + DESI DR2 (+ CMB)** даёт $2{,}3\\text{–}3{,}2\\,\\sigma$ в том же квадранте $(w_0 > -1, w_a < 0)$; первый релиз **ESA Euclid DR1-Foundation** (12 нояб. 2026) уточняет параметры $\\Lambda\\text{CDM}$ и кривизны $\\Omega_k$.\n\nВ гравитационно-волновой астрономии миссия **ESA LISA** перешла к постройке лётной платформы, проект **TianQin-2** выходит на межспутниковую интерферометрию, а наземная сеть **LVK** представила каталог **GWTC-5.0** (май 2026). Для сравнения: корабль массы «Гравитации» ($10^9$ кг) излучал бы амплитуду всего порядка $h_0 \\sim 10^{-55}$ (с дистанции Альфы Центавра).",
+        "en": "**December 2026 Frontier:** (1) **DESI DR2 + CMB + DESY5** (`arXiv:2503.14738`) show $2.8\\text{–}4.2\\,\\sigma$ preference (compilation-dependent) for dynamical dark energy ($w_0 = -0.752,\\, w_a = -0.86$; CPL is a low-$z$ fit, not an $a \\gg 1$ extrapolation law), while independent **DES-Y6 (Jan 2026) + DESI DR2 (+ CMB)** reports $2.3\\text{–}3.2\\,\\sigma$ in the same $(w_0 > -1, w_a < 0)$ quadrant, and **ESA Euclid DR1-Foundation (Nov 12, 2026)** sharpens $\\Lambda\\text{CDM}$ and $\\Omega_k$ bounds. (2) **ESA LISA** entered industrial construction (June 2025 OHB contract) and **TianQin-2** prepares inter-satellite laser interferometry alongside **LVK GWTC-5.0** (May 2026), whereas a $10^9\\,\\text{kg}$ starship drive at Alpha Cen distance emits only $h_0 \\sim 10^{-55}$.",
+        "zh-CN": "**2026年12月前沿：** ① **DESI DR2 + CMB + DESY5（arXiv:2503.14738）** 给出演化暗能量信号（视超新星样本而定为 $2.8\\text{–}4.2\\,\\sigma$，$w_0 = -0.752, w_a = -0.86$；CPL 为低红移拟合参数化，不宜外推至 $a \\gg 1$），独立组合 **DES-Y6（2026年1月）+ DESI DR2（+ CMB）** 亦在同一象限 $(w_0 > -1, w_a < 0)$ 给出 $2.3\\text{–}3.2\\,\\sigma$ 线索，**ESA 欧几里得 DR1-Foundation（2026年11月12日）**进一步约束 $\\Lambda\\text{CDM}$ 与曲率；② 空间引力波探测方面，**ESA LISA** 签署工程建造合同，**LVK** 发布 **GWTC-5.0（2026年5月）**，**天琴二号（TianQin-2）**推进星间干涉验证，而百万吨飞船在半人马座α距离上的引力波应变仅 $h_0 \\sim 10^{-55}$。"
+      },
+      "equations": [
+        "\\begin{aligned}\\frac{H^2(a)}{H_0^2} &= \\frac{\\Omega_r}{a^4} + \\frac{\\Omega_m}{a^3} + \\frac{\\Omega_k}{a^2} \\\\ &+ \\Omega_{\\text{DE}}\\,a^{-3(1+w_0+w_a)} e^{-3w_a(1-a)}\\end{aligned}",
+        "h_0 \\approx \\frac{4 G^2 m_1 m_2}{c^4\\, d_L\\, a}\\,(1 + z)"
+      ],
+      "citations": [
+        {
+          "label": "DESI Collaboration — DR2 BAO & Dynamical Dark Energy Constraints (arXiv:2503.14738)",
+          "url": "https://arxiv.org/abs/2503.14738",
+          "year": "2025"
+        },
+        {
+          "label": "Fuchs, Helmerich, Bobrick, Martire et al. — Constant Velocity Physical Warp Drive Solution (CQG 41, arXiv:2405.02709)",
+          "url": "https://arxiv.org/abs/2405.02709",
+          "year": "2024"
+        },
+        {
+          "label": "ESA LISA Mission Adoption & Hardware Construction (ESA / OHB) + TianQin Roadmap",
+          "url": "https://www.esa.int/Science_Exploration/Space_Science/LISA",
+          "year": "2026"
+        },
+        {
+          "label": "ESA Euclid DR1-Foundation & LVK GWTC-5.0 Observing Plans",
+          "url": "https://www.cosmos.esa.int/web/euclid",
+          "year": "2026"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dimensions",
+    "index": "08",
+    "book": 3,
+    "epistemic": "fiction-bridge",
+    "shortNav": {
+      "ru": "4D и 2D-фольга",
+      "en": "4D & 2D Foil",
+      "zh-CN": "四维与二向箔"
+    },
+    "title": {
+      "ru": "Высшие измерения, 4D-срез и проекция в 2D",
+      "en": "Higher Dimensions, 4D Slicing & 2D Projection",
+      "zh-CN": "高维切片、四维空间与二维投影"
+    },
+    "storyMotif": {
+      "cosmos": {
+        "ru": "Точная геометрия ℝ⁴ → ℝ³ (тессеракт и сечение 4-сферы) + математическая проекция π: ℝ³ → ℝ² и реальные аналоги в КТП.",
+        "en": "Exact ℝ⁴ → ℝ³ geometry (tesseract & 4-sphere slicing) + projection π: ℝ³ → ℝ² contrasted with real QFT parallels.",
+        "zh-CN": "精确的 ℝ⁴ → ℝ³ 几何（超立方体与四维球切片）+ 数学投影 π: ℝ³ → ℝ² 及真实量子场论对照。"
+      },
+      "book1": {
+        "ru": "Как отличить изменение размерности от обычной плоской проекции — и почему двумерное существо не видит «верх»?",
+        "en": "How does true dimensionality differ from a flat projection — and why can't a 2D being see 'up'?",
+        "zh-CN": "空间降维与普通平面投影有何本质区别？为什么二维生物无法看见“上方”？"
+      },
+      "trilogy": {
+        "ru": "В «Вечной жизни» экипаж «Голубого пространства» обезвреживает каплю изнутри через 4D-фрагмент, а позже Солнечную систему накрывает Двумерная фольга (эпизод в стиле звёздной ночи Ван Гога).",
+        "en": "In Death's End, Blue Space disables a droplet from the inside via a 4D fragment — before a Dual-Vector Foil flattens the Solar System into a swirling 2D Van Gogh tableau.",
+        "zh-CN": "在《死神永生》中，“蓝色空间号”借四维碎块从内部摧毁水滴；随后二向箔将整个太阳系拉入二维平面。"
+      },
+      "redemption": {
+        "ru": "Переход Солнечной системы в 2D — одна из ступеней цепочки снижений размерности, доведённой до конца в «Возрождении времени».",
+        "en": "The Solar System's fall into 2D is one step in a vast dimensional cascade carried to its conclusion in The Redemption of Time.",
+        "zh-CN": "太阳系跌落二维只是宏大维度跌落链中的一环，并在《观想之宙》中走向终极推演。"
+      }
+    },
+    "l1": {
+      "hook": {
+        "ru": "Как вытащить предмет из закрытого сейфа, не вскрывая стенки?",
+        "en": "How can you reach inside a sealed 3D vault without breaking its walls?",
+        "zh-CN": "不破开外壳，怎样直接触及封闭三维保险箱的内部？"
+      },
+      "copy": {
+        "ru": "Представьте плоского человечка на листе бумаги: замкнутый круг для него — глухой сейф, хотя вы сверху легко видите середину. Для нас так же работает четвёртое измерение: двигая срез шара по 4-й оси, мы видим, как оболочка сжимается в кольцо и открывает центр без взлома стен.",
+        "en": "To a flat drawing on paper, a closed circle is a locked vault — yet from above you can reach straight inside! A 4th dimension works the exact same way for a 3D sphere: sliding the cross-section along the 4th axis shrinks its walls open to expose the core.",
+        "zh-CN": "对纸面上的二维人而言，闭合圆圈是打不开的保险箱，但三维的你一眼就能看见中心！同理，沿第四维坐标轴滑动三维球体的切片，外壳会收缩消隐，无需破壁便能直达核心。"
+      },
+      "tryAction": {
+        "ru": "Вскройте 4D-срезом броню «Капли» («Голубое пространство»), а затем запустите Двумерную фольгу и наблюдайте уход «Звёздного кольца».",
+        "en": "Slice open the Droplet hull in 4D (Blue Space ambush), then trigger the Dual-Vector Foil painting collapse as Halo escapes.",
+        "zh-CN": "用四维切片剖析水滴外壳（“蓝色空间号”伏击），再展开二向箔观察太阳系二维化与“星环号”曲率逃逸。"
+      }
+    },
+    "l2": {
+      "copy": {
+        "ru": "Гиперплоскость $w = w_0$ пересекает 3-сферу $S^3 \\subset \\mathbb{R}^4$ (и броню Капли в засаде «Голубого пространства») по сфере радиуса $r(w_0) = \\sqrt{R^2 - w_0^2}$: при $|w_0| > R$ стена исчезает. Плоская проекция от краевой Двумерной фольги разворачивает систему в картину (Плутон с музеем в стороне), пока «Звёздное кольцо» уходит на световой тяге ($v = c$).",
+        "en": "A hyperplane $w = w_0$ slices a 3-sphere $S^3 \\subset \\mathbb{R}^4$ — and the Droplet's mirror hull during Blue Space's 4D ambush — into radius $r(w_0) = \\sqrt{R^2 - w_0^2}$: once $|w_0| > R$ the outer wall vanishes (Jordan–Brouwer separation). Orthogonal projection from an off-center Dual-Vector Foil unrolls planets into a flat spiral painting while Halo departs at curvature velocity.",
+        "zh-CN": "超平面 $w = w_0$ 截三维超球 $S^3 \\subset \\mathbb{R}^4$ 及“蓝色空间号”伏击中的水滴镜面外壳，截面半径 $r(w_0) = \\sqrt{R^2 - w_0^2}$：当 $|w_0| > R$ 时封闭外壳消失。外缘二向箔将太阳系展开为二维画卷，而曲率飞船“星环号”趁机逃离。"
+      },
+      "equations": [
+        "r_{\\text{slice}}(w_0) = \\sqrt{\\max\\!\\left(0,\\, R^2 - w_0^2\\right)}",
+        "\\pi: \\mathbb{R}^3 \\to \\mathbb{R}^2, \\qquad \\pi(x,y,z) = (x,z)"
+      ]
+    },
+    "l3": {
+      "copy": {
+        "ru": "В квантовой теории поля ближайший реальный аналог смены геометрии пространства — **распад ложного вакуума (механизм Коулмена — де Лучиа)** при метастабильности поля Хиггса, а не сворачивание числа пространственных измерений.\n\nНаблюдательные ограничения жёстко сужают дополнительные измерения: крутильные весы **Eöt-Wash** ограничивают юкавские отклонения закона Ньютона масштабом $\\lambda \\lesssim 38\\text{ мкм}$, **LHC Run 3** исключает ТэВ-состояния моделей ADD, а событие **GW170817** даёт модельно-зависимую оценку $D = 4{,}02^{+0{,}07}_{-0{,}10}$. В голографическом пределе Бекенштейна — Хокинга максимальная энтропия объёма определяется площадью границы $S = k_B c^3 A / (4\\hbar G)$.",
+        "en": "**QFT Boundary & Experimental Limits (Dec 2026):** In QFT, the closest physical transition is **False Vacuum Decay (Coleman–De Luccia)** of a metastable Higgs vacuum, not dimensional collapse.\n\n**Experimental bounds:** **Eöt-Wash** torsion balances constrain gravitational-strength Yukawa deviations down to $\\lambda \\lesssim 38\\,\\mu\\text{m}$, LHC Run 3 excludes TeV-scale ADD states, and **GW170817** yields model-dependent amplitude damping bounds ($D = 4.02^{+0.07}_{-0.10}$). **Bekenstein–Hawking / AdS-CFT holography** bounds 3D entropy by 2D boundary area $S = k_B c^3 A / (4\\hbar G)$.",
+        "zh-CN": "**真实物理界线（2026年12月）：** ① 量子场论中最接近的现象是**伪真空衰变（Coleman–De Luccia）**，而非空间降维；② **额外维实验上限：** Eöt-Wash 微米扭秤将引力强度汤川偏离限制至 $\\lambda \\lesssim 38\\,\\mu\\text{m}$，LHC Run 3 排除了 TeV 能区大额外维，**GW170817** 标准汽笛给出模型依赖的大尺度维数约束 $D = 4.02^{+0.07}_{-0.10}$；③ 全息原理给出三维体积最大熵 $S = k_B c^3 A / (4\\hbar G)$。"
+      },
+      "equations": [
+        "S_{\\text{BH}} = \\frac{k_B c^3 A}{4 \\hbar G}, \\qquad r_s = \\frac{2GM}{c^2}",
+        "\\frac{d_L^{\\text{GW}}}{d_L^{\\text{EM}}} = \\left(\\frac{d_L^{\\text{EM}}}{R_c}\\right)^{(D-4)/2}\\;\\xrightarrow{\\text{LVK}}\\; D = 4.02^{+0.07}_{-0.10}"
+      ],
+      "citations": [
+        {
+          "label": "Coleman & De Luccia — Gravitational effects on and of vacuum decay (Phys. Rev. D 21)",
+          "url": "https://journals.aps.org/prd/abstract/10.1103/PhysRevD.21.3305",
+          "year": "1980"
+        },
+        {
+          "label": "Pardo, Fishbach, Holz & Spergel — Limits on the number of spacetime dimensions from GW170817 (JCAP)",
+          "url": "https://arxiv.org/abs/1801.08160",
+          "year": "2018"
+        },
+        {
+          "label": "Maldacena — The Large-N Limit of Superconformal Field Theories (AdS/CFT)",
+          "url": "https://arxiv.org/abs/hep-th/9711200",
+          "year": "1997"
+        }
+      ]
+    }
+  },
+  {
+    "id": "pocket-universe",
+    "index": "09",
+    "book": 3,
+    "epistemic": "fiction-bridge",
+    "shortNav": {
+      "ru": "Мини-вселенная 647",
+      "en": "Pocket 647",
+      "zh-CN": "647号小宇宙"
+    },
+    "title": {
+      "ru": "Мини-вселенные, кротовые норы и баланс массы космоса",
+      "en": "Pocket Universes, Wormholes & Cosmic Mass Ledger",
+      "zh-CN": "小宇宙、虫洞与宇宙质量账本"
+    },
+    "storyMotif": {
+      "cosmos": {
+        "ru": "Геометрия горловины Морриса–Торна и критическая плотность Вселенной ρc: сколько вещества решает судьбу расширения.",
+        "en": "Morris–Thorne wormhole throat geometry & critical cosmic density ρc: how total mass decides expansion vs recollapse.",
+        "zh-CN": "莫里斯-索恩虫洞喉部几何与宇宙临界密度 ρc：总质量如何决定宇宙膨胀或坍缩。"
+      },
+      "book1": {
+        "ru": "Может ли Вселенная сжаться обратно, если в ней окажется слишком мало вещества?",
+        "en": "Could a Universe fail to recollapse if too little matter remains inside it?",
+        "zh-CN": "如果宇宙中的物质减少到临界值以下，它还会重新坍缩吗？"
+      },
+      "trilogy": {
+        "ru": "Финал «Вечной жизни Смерти»: «Возвращатели» просят цивилизации вернуть массу из мини-вселенных (как 647-я), иначе космос не сможет перезапуститься.",
+        "en": "Climax of Death's End: the Returners broadcast a plea to return mass hidden inside pocket universes like #647 so the cosmos can recollapse and reboot.",
+        "zh-CN": "《死神永生》终章：归零者广播呼吁所有文明归还藏匿在647号等小宇宙中的质量，否则大宇宙将无法坍缩重启。"
+      },
+      "redemption": {
+        "ru": "В «Возрождении времени» устройство мини-вселенных и оставленная в 647-й пятикилограммовая экосистема решают, хватит ли массы Вселенной на новый цикл.",
+        "en": "In The Redemption of Time, pocket-universe architecture and the 5-kilogram ecosystem left behind become the pivot of cosmic renewal.",
+        "zh-CN": "在《观想之宙》中，小宇宙架构与647号留下的五公斤生态球成为宇宙循环重启的关键节点。"
+      }
+    },
+    "l1": {
+      "hook": {
+        "ru": "Как «спрятанная» масса меняет судьбу всей Вселенной?",
+        "en": "How can hiding matter in pocket universes change the fate of the entire cosmos?",
+        "zh-CN": "把物质藏进“小宇宙”，为什么会改变整个大宇宙的命运？"
+      },
+      "copy": {
+        "ru": "Гравитация тормозит разлёт галактик. Если вещества достаточно, расширение со временем сменится сжатием. Но если заметная доля массы уведена в обособленные «мини-вселенные», притяжения не хватит, и космос продолжит расширяться и остывать без конца.",
+        "en": "Gravity acts like a brake pulling galaxies back together. With enough matter, expansion halts and reverses. Hide too much mass inside pocket universes, and the brake fails — the cosmos expands forever into a cold, dark future!",
+        "zh-CN": "引力就像拉住星系的刹车。物质足够多时，膨胀会停下并重新坍缩；若文明把过多质量藏进“口袋小宇宙”，刹车就会失效，宇宙将永远膨胀直至寒冷热寂！"
+      },
+      "tryAction": {
+        "ru": "Сдвигайте ползунок «Доля спрятанной материи (%)» и найдите порог, после которого сжатие сменяется бесконечным расширением.",
+        "en": "Drag the 'Matter hidden away (%)' slider and find the exact tipping point where recollapse flips to eternal expansion!",
+        "zh-CN": "拖动“藏匿物质比例 (%)”滑块，寻找宇宙从坍缩重启翻转为永恒膨胀的临界点！"
+      }
+    },
+    "l2": {
+      "copy": {
+        "ru": "Диаграмма погружения проходимой горловины Морриса–Торна $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ соединяет большой космос с мини-вселенной № 647 (где в недрах светится оставленная 5-килограммовая экосфера). Критическая плотность Вселенной $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8{,}5 \\times 10^{-27}\\text{ кг/м}^3$ (примерно 5 протонов на кубометр). Ползунок изъятия массы — наглядная учебная модель баланса $\\Omega_{\\text{tot}}$ относительно $\\Omega_{\\text{crit}} = 1$.",
+        "en": "The Morris–Thorne traversable wormhole embedding $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ links the parent cosmos to Pocket #647 (housing the glowing 5-kg ecological sphere left behind). Critical cosmic density is $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8.5 \\times 10^{-27}\\text{ kg/m}^3$ (only ~5 protons per cubic meter!). The withdrawal slider is an illustrative toy mass-ledger comparing $\\Omega_{\\text{tot}}$ against $\\Omega_{\\text{crit}} = 1$.",
+        "zh-CN": "可穿越的莫里斯-索恩虫洞嵌入曲面 $z(r) = \\pm 2\\sqrt{b_0(r - b_0)}$ 将大宇宙与647号小宇宙（内部留有发光的5公斤生态球）相连。宇宙临界密度仅为 $\\rho_c = 3H_0^2/(8\\pi G) \\approx 8.5 \\times 10^{-27}\\text{ kg/m}^3$（每立方米仅约5个质子）。质量藏匿滑块是用于演示 $\\Omega_{\\text{tot}}$ 对比 $\\Omega_{\\text{crit}} = 1$ 的教学模型。"
+      },
+      "equations": [
+        "z(r) = \\pm 2\\sqrt{b_0(r - b_0)} \\quad (r \\ge b_0)",
+        "\\rho_c = \\frac{3 H_0^2}{8\\pi G} \\approx 8.5 \\times 10^{-27}\\,\\text{kg/m}^3"
+      ]
+    },
+    "l3": {
+      "copy": {
+        "ru": "Макроскопическая проходимая горловина Морриса — Торна нарушает усреднённое нулевое энергетическое условие (ANEC), хотя в моделях квантовой гравитации (**Maldacena, Milekhin & Popov**) рассматриваются микроскопические кротовые норы, поддерживаемые эффектом Казимира фермионов.\n\nПо данным наблюдений **Planck + DESI (2025–2026)**, в нашей Вселенной доля материи составляет $\\Omega_m \\approx 0{,}31$, а тёмной энергии — $\\Omega_{\\text{DE}} \\approx 0{,}69$. Поэтому её космологическая судьба зависит не от малого дефицита вещества, а от эволюции уравнения состояния тёмной энергии ($w_0, w_a$).",
+        "en": "**GR & 2026 Cosmology:** (1) Macroscopic Morris–Thorne wormholes violate the Averaged Null Energy Condition (ANEC), though quantum-gravity work (Maldacena–Milekhin–Popov; ER=EPR) explores Casimir-supported traversable throats. (2) In our actual Universe (Planck + DESI 2025–2026), $\\Omega_m \\approx 0.31$ and $\\Omega_{\\text{DE}} \\approx 0.69$ — cosmic fate hinges on whether dynamical dark energy ($w_0, w_a$) decays toward negative potential rather than a few kilograms of matter.",
+        "zh-CN": "**广义相对论与2026宇宙学：** ① 宏观可穿越虫洞违反平均零能量条件（ANEC），而量子引力（Maldacena–Milekhin–Popov；ER=EPR）正研究费米子卡西米尔效应支撑的微观虫洞；② 在真实宇宙（Planck + DESI 2025–2026）中 $\\Omega_m \\approx 0.31$、$\\Omega_{\\text{DE}} \\approx 0.69$，宇宙终局取决于演化暗能量（$w_0, w_a$）的势能符号而非区区几公斤物质。"
+      },
+      "equations": [
+        "ds^2 = -c^2 dt^2 + \\frac{dr^2}{1 - b(r)/r} + r^2 d\\Omega^2",
+        "\\Omega_{\\text{tot}} = \\Omega_m + \\Omega_{\\text{DE}} = 1 - \\Omega_k"
+      ],
+      "citations": [
+        {
+          "label": "Morris & Thorne — Wormholes in Spacetime and Their Use for Interstellar Travel (Am. J. Phys. 56)",
+          "url": "https://pubs.aip.org/aapt/ajp/article/56/5/395/1053159",
+          "year": "1988"
+        },
+        {
+          "label": "Maldacena, Milekhin & Popov — Traversable wormholes in four dimensions (CQG)",
+          "url": "https://arxiv.org/abs/1807.04726",
+          "year": "2023"
+        }
+      ]
+    }
+  },
+  {
+    "id": "redemption-time",
+    "index": "10",
+    "book": 4,
+    "epistemic": "book4-bridge",
+    "shortNav": {
+      "ru": "Возрождение времени",
+      "en": "Redemption of Time",
+      "zh-CN": "观想之宙"
+    },
+    "title": {
+      "ru": "10D Калаби–Яу, стрела времени и циклическая космология (CCC)",
+      "en": "10D Calabi–Yau, Arrow of Time & Cyclic Cosmology (CCC)",
+      "zh-CN": "十维卡拉比-丘、时间之箭与共形循环宇宙（CCC）"
+    },
+    "storyMotif": {
+      "cosmos": {
+        "ru": "Компактификация 10D → 4D (квинтика Калаби–Яу) и конформная циклическая космология Meissner & Penrose (2025).",
+        "en": "10D → 4D string compactification (Calabi–Yau quintic) & Meissner–Penrose (2025) Conformal Cyclic Cosmology.",
+        "zh-CN": "十维至四维紧致化（卡拉比-丘五次流形）与 Meissner–Penrose（2025）共形循环宇宙学。"
+      },
+      "book1": {
+        "ru": "Почему время течёт только вперёд и может ли остывшая Вселенная породить новый Большой взрыв?",
+        "en": "Why does time flow only forward — and could a cold far-future Universe ever spark a new Big Bang?",
+        "zh-CN": "时间为何只向前流逝？冰冷的远未来宇宙又能否孕育全新的大爆炸？"
+      },
+      "trilogy": {
+        "ru": "За горизонтом «Вечной жизни»: идея десятимерного «Эдема» и великого перезапуска космоса.",
+        "en": "Beyond Death's End: the vision of a primordial 10-dimensional cosmos and a grand cosmic reboot.",
+        "zh-CN": "越过《死神永生》的终章：关于原初十维“伊甸园”与宇宙重启的终极构想。"
+      },
+      "redemption": {
+        "ru": "«Возрождение времени» (Баошу, авторизованное продолжение): Юнь Тяньмин оказывается в войне между Хозяином (возврат к 10D-свету) и Соглядатаем (сброс к 0D и остановке времени).",
+        "en": "The Redemption of Time (Baoshu's authorized sequel): Yun Tianming enters a cosmic struggle between the Master (rebooting the 10D universe of light) and the Lurker (driving reality to 0D timelessness).",
+        "zh-CN": "《三体X：观想之宙》（宝树授权续作）：云天明卷入“主宰”（重启十维光之宇宙）与“潜伏者”（将宇宙推向零维停滞）之间的终极之战。"
+      }
+    },
+    "l1": {
+      "hook": {
+        "ru": "Может ли конец нашей Вселенной стать началом следующей — и где прячутся лишние измерения?",
+        "en": "Could the cold end of our Universe become the start of the next — and where do extra dimensions hide?",
+        "zh-CN": "我们宇宙冰冷的终结，能否成为下一个宇宙的开端？多余的维度又藏在哪里？"
+      },
+      "copy": {
+        "ru": "Посмотрите на садовый шланг: издалека он кажется плоской линией, но вблизи это объёмная трубка. Физики предполагают, что так же в каждой точке космоса свёрнуты ещё 6 крошечных измерений (фигура в центре), а кольца вокруг показывают рождение новых эонов из остывшего старого.",
+        "en": "A garden hose looks like a 1D line from far away, yet up close it curls into a round tube. String theory imagines 6 tiny dimensions curled like that inside every point (center crystal), while the rings trace cosmic aeons rebooting from one cold Universe into the next.",
+        "zh-CN": "远看花园水管像一根一维细线，走近才见它卷曲成三维圆管。中心晶体象征在空间每点卷缩的6个微小额外维，外围光环则展示旧宇宙在冰冷终局后重启新世代的循环模型。"
+      },
+      "tryAction": {
+        "ru": "Проведите ползунок «Эволюция эона» до конца (переход к новому циклу) и поверните угол проекции.",
+        "en": "Drag 'Aeon evolution' all the way to the Conformal Crossover and rotate the projection angle.",
+        "zh-CN": "将“世代演化”滑块拉至共形跨越点，并旋转额外维投影角。"
+      }
+    },
+    "l2": {
+      "copy": {
+        "ru": "Проекция комплексной кривой $z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2$ (сечение шестимерной квинтики Калаби–Яу) иллюстрирует компактификацию шести скрытых измерений. Циклическая эволюция сопоставляет рост космической энтропии от $\\sim 10^{88}\\,k_B$ в эпоху излучения (через $\\sim 10^{104}\\,k_B$ от современных СМЧД, Egan & Lineweaver 2010) до $\\sim 3\\times 10^{122}\\,k_B$ на горизонте де Ситтера.",
+        "en": "Projecting the complex curve $z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2$ (an affine patch of the 6D Fermat Calabi–Yau quintic) illustrates six compactified extra dimensions. Conformal cyclic evolution tracks entropy growth from $\\sim 10^{88}\\,k_B$ in early radiation (passing today's SMBH-dominated $\\sim 10^{104}\\,k_B$, Egan & Lineweaver 2010) to $\\sim 3\\times 10^{122}\\,k_B$ at the de Sitter horizon.",
+        "zh-CN": "复曲线 $z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2$（卡拉比-丘五次三维流形的仿射二维截面）展示六个紧致化额外维。共形循环演化刻画宇宙熵从早期辐射 $\\sim 10^{88}\\,k_B$（经如今超大质量黑洞主导的 $\\sim 10^{104}\\,k_B$，Egan & Lineweaver 2010）升至德西特视界 $\\sim 3\\times 10^{122}\\,k_B$。"
+      },
+      "equations": [
+        "z_1^5 + z_2^5 = 1 \\subset \\mathbb{C}^2 \\quad (\\text{Calabi–Yau quintic slice})",
+        "\\hat{g}_{\\mu\\nu} = \\Omega^2 g_{\\mu\\nu} \\qquad (\\mathcal{I}^+_{\\text{Aeon }N} \\longleftrightarrow \\mathcal{B}_{\\text{Aeon }N+1})"
+      ]
+    },
+    "l3": {
+      "copy": {
+        "ru": "В работе **Meissner & Penrose (2025)** (`arXiv:2503.24263`) уточнён механизм сшивки эонов в конформной циклической космологии (**CCC**) через эпоху гравитационных волн и сохранение энергии на границе; однако независимый статистический анализ карт Planck (**Jow & Scott, 2020**) не подтвердил статистическую значимость «точек Хокинга» — гипотеза остаётся активно дискутируемой. Тем временем телескоп **JWST** (2024–2026) открыл галактики Космического рассвета при $z > 14$ (`JADES-GS-z14-0`, `MoM-z14`), напрямую тестируя раннюю инфляцию и рост структур.\n\n*Важное эпистемическое разграничение:* **10D-компактификация Калаби–Яу** относится к теории суперструн, тогда как **CCC Пенроуза** — строго 4-мерная конформная теория; мифология «Хозяина и Соглядатая» у Баошу — художественная аллегория.",
+        "en": "**2025–2026 Theoretical Cosmology Frontier:** **Meissner & Penrose (2025)** (`arXiv:2503.24263`) formalized the **CCC** aeon crossover via a Gravitational Wave Epoch (GWE), yet independent Planck analyses (**Jow & Scott, 2020**) found no statistically significant excess of CMB 'Hawking points' — the claim remains contested. Meanwhile, **JWST** (2024–2026) pushed Cosmic Dawn observations past $z > 14$ (`JADES-GS-z14-0`, `MoM-z14`), constraining early structure formation.\n\n*Epistemic distinction:* **10D Calabi–Yau compactification** belongs to superstring theory, whereas **Penrose CCC** is strictly a 4D conformal spacetime proposal; Baoshu's Master vs. Lurker war is mythic fiction.",
+        "zh-CN": "**2025–2026 理论宇宙学前沿：** **Meissner & Penrose（2025）**（`arXiv:2503.24263`）形式化了**共形循环宇宙（CCC）**的引力波纪元跨界机制，但独立 Planck 统计检验（**Jow & Scott, 2020**）未发现显著的“霍金点”超额，学界仍存争议。与此同时，**JWST**（2024–2026）将宇宙黎明观测推进至 $z > 14$（`JADES-GS-z14-0`、`MoM-z14`），直接约束早期宇宙结构演化。\n\n*科学界线：* **十维卡拉比-丘紧致化**属于超弦理论，而 **彭罗斯 CCC** 是严格的四维共形时空假说；宝树笔下的“主宰 vs 潜伏者”属于神话隐喻。"
+      },
+      "equations": [
+        "C_{\\alpha\\beta\\gamma\\delta}\\big|_{\\mathcal{B}} = 0 \\quad \\text{(Weyl Curvature Hypothesis)}",
+        "S_{\\text{dS}} = \\frac{\\pi k_B c^5}{\\hbar G H_\\Lambda^2} = \\frac{3\\pi k_B c^3}{\\hbar G \\Lambda} \\approx 3 \\times 10^{122}\\,k_B"
+      ],
+      "citations": [
+        {
+          "label": "Meissner & Penrose — The Physics of Conformal Cyclic Cosmology (arXiv:2503.24263)",
+          "url": "https://arxiv.org/abs/2503.24263",
+          "year": "2025"
+        },
+        {
+          "label": "Jow & Scott — Re-evaluating evidence for Hawking points in the CMB (JCAP 03)",
+          "url": "https://arxiv.org/abs/1909.09672",
+          "year": "2020"
+        },
+        {
+          "label": "Carniani et al. — Spectroscopic confirmation of JADES-GS-z14-0 at z = 14.32 (Nature 633)",
+          "url": "https://arxiv.org/abs/2405.18485",
+          "year": "2024"
+        }
+      ]
+    }
+  }
+]

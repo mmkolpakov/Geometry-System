@@ -1,6 +1,11 @@
 import * as THREE from "three";
 import { collectDomClarityMetrics, type EphemerisObsSnapshot } from "../observability";
 import { buildHeroAnchorTelemetry } from "../observatoryHeroAnchor";
+import {
+  evaluateTemporalFrameStability,
+  getLookProfile,
+  type LookProfile,
+} from "../../data/lookProfiles";
 import type { EngineAssetRegistry } from "../assetRegistry";
 import type { ObservatoryCameraRig } from "../cameraRig";
 import type { EnginePost } from "../enginePost";
@@ -24,6 +29,8 @@ export interface ObservatoryAuditSnapshot {
   traceCounters: ReturnType<typeof runtimeTrace.getCounters>;
   profileSource: "bundled" | "imported";
   clarityBeat: unknown;
+  lookProfile: LookProfile;
+  temporalStability: ReturnType<typeof evaluateTemporalFrameStability>;
 }
 export interface ObservatoryTelemetryDeps {
   version: string;
@@ -41,12 +48,88 @@ export interface ObservatoryTelemetryDeps {
   getClarityBeat: () => unknown;
   glRendererName: string;
 }
+
+const TEMPORAL_WINDOW_SIZE = 24;
+
+class TemporalFrameWindow {
+  private readonly timeSec = new Float64Array(TEMPORAL_WINDOW_SIZE);
+  private readonly meanLuma = new Float64Array(TEMPORAL_WINDOW_SIZE);
+  private readonly exposure = new Float64Array(TEMPORAL_WINDOW_SIZE);
+  private readonly clearColor = new THREE.Color();
+  private count = 0;
+  private cursor = 0;
+  private lastFrame = -1;
+  private lastAct: string | null = null;
+  private result: ReturnType<typeof evaluateTemporalFrameStability> = {
+    stable: true,
+    flickerSpikes: 0,
+    maxLumaStep: 0,
+    maxExposureStep: 0,
+  };
+
+  read(
+    renderer: THREE.WebGLRenderer,
+    frame: number,
+    act: string,
+  ): ReturnType<typeof evaluateTemporalFrameStability> {
+    if (act !== this.lastAct) {
+      this.lastAct = act;
+      this.count = 0;
+      this.cursor = 0;
+      this.lastFrame = -1;
+    }
+    if (frame !== this.lastFrame) {
+      this.lastFrame = frame;
+      renderer.getClearColor(this.clearColor);
+      this.timeSec[this.cursor] = frame / 60;
+      this.meanLuma[this.cursor] =
+        this.clearColor.r * 0.2126 + this.clearColor.g * 0.7152 + this.clearColor.b * 0.0722;
+      this.exposure[this.cursor] = Number.isFinite(renderer.toneMappingExposure)
+        ? renderer.toneMappingExposure
+        : 1;
+      this.cursor = (this.cursor + 1) % TEMPORAL_WINDOW_SIZE;
+      this.count = Math.min(this.count + 1, TEMPORAL_WINDOW_SIZE);
+      const samples = new Array<{
+        timeSec: number;
+        meanLuma: number;
+        exposure: number;
+      }>(this.count);
+      const start = this.count === TEMPORAL_WINDOW_SIZE ? this.cursor : 0;
+      for (let index = 0; index < this.count; index++) {
+        const slot = (start + index) % TEMPORAL_WINDOW_SIZE;
+        samples[index] = {
+          timeSec: this.timeSec[slot],
+          meanLuma: this.meanLuma[slot],
+          exposure: this.exposure[slot],
+        };
+      }
+      this.result = evaluateTemporalFrameStability(samples);
+    }
+    return this.result;
+  }
+}
+
+const temporalWindows = new WeakMap<ObservatoryTelemetryDeps, TemporalFrameWindow>();
+
+function getTemporalWindow(deps: ObservatoryTelemetryDeps): TemporalFrameWindow {
+  const existing = temporalWindows.get(deps);
+  if (existing) return existing;
+  const created = new TemporalFrameWindow();
+  temporalWindows.set(deps, created);
+  return created;
+}
 export function buildAuditSnapshot(
   deps: ObservatoryTelemetryDeps,
 ): ObservatoryAuditSnapshot {
   const info = deps.renderer.info;
   const target = deps.cameraRig.controls.target;
   const state = deps.getRenderedState();
+  const lookProfile = getLookProfile(state.act);
+  const temporalStability = getTemporalWindow(deps).read(
+    deps.renderer,
+    deps.getRenderFrame(),
+    state.act,
+  );
   const ctrl = deps.sceneLoader.controllers.get(state.act);
   let diagnostics: ObservatoryAuditSnapshot["diagnostics"] = null;
   let invariantsFailed = 0;
@@ -94,6 +177,8 @@ export function buildAuditSnapshot(
     traceCounters: runtimeTrace.getCounters(),
     profileSource: deps.getProfileSource(),
     clarityBeat: deps.getClarityBeat(),
+    lookProfile,
+    temporalStability,
   };
 }
 export function buildObsSnapshot(
