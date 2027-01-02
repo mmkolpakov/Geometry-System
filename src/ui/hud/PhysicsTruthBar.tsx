@@ -346,7 +346,8 @@ export function PhysicsTruthBar() {
   return (
     <div
       data-testid="physics-truth-bar"
-      className="pointer-events-auto mx-auto mt-1 flex max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-xl border border-accent/35 bg-surface/88 px-2.5 py-1 font-mono-tabular text-micro text-accent-strong shadow-lg backdrop-blur-md"
+      className={["pointer-events-auto mx-auto mt-1 flex max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-xl",
+        "border border-accent/35 bg-surface/88 px-2.5 py-1 font-mono-tabular text-micro text-accent-strong shadow-lg backdrop-blur-md"].join(" ")}
     >
       <span className="inline-flex items-center gap-1 font-semibold tracking-wider text-accent">
         <Gauge size={12} />

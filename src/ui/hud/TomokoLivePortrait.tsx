@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { TomokoMood } from "../../content/tomokoGuide";
 import { smoothstep } from "../../domain/blackbody";
-
 export interface TomokoLivePortraitProps {
   speaking?: boolean;
   mood?: TomokoMood;
@@ -9,9 +8,7 @@ export interface TomokoLivePortraitProps {
   className?: string;
   ariaLabel?: string;
 }
-
 type RGB = readonly [number, number, number];
-
 type Pose = {
   time: number;
   lookX: number;
@@ -22,56 +19,44 @@ type Pose = {
   voice: number;
   rim: Float32Array;
 };
-
 type Renderer = {
   draw: (pose: Pose) => void;
   dispose: () => void;
 };
-
 const ATLAS_URL = "./images/tomoko-atlas.webp";
 const FRAME = 256;
 const TAU = Math.PI * 2;
-
 const RIMS: Record<TomokoMood, RGB> = {
   "tea-ceremony": [1.0, 0.72, 0.39],
   warning: [1.0, 0.32, 0.18],
   elegy: [0.46, 0.68, 0.98],
   cosmos: [0.47, 0.86, 1.0],
 };
-
 // Pixel-diff calibrated normalized landmarks for public/images/tomoko-atlas.webp
 const EYES = [0.472, 0.367, 0.195, 0.092] as const;
 const MOUTH = [0.469, 0.545, 0.155, 0.098] as const;
 const EXPRESSION = [0.468, 0.445, 0.255, 0.275] as const;
-
 const VERTEX_SHADER = `#version 300 es
 precision highp float;
-
 in vec2 aPos;
-
 uniform float uTime;
 uniform vec2 uLook;
 uniform float uVoice;
-
 out vec2 vUV;
 out vec2 vScreenUV;
 out float vFgMask;
 out float vFaceMask;
-
 const float TAU = 6.28318530718;
-
 float oval(vec2 p, vec2 center, vec2 radius, float feather) {
   float d = length((p - center) / max(radius, vec2(0.0001)));
   return 1.0 - smoothstep(1.0 - feather, 1.0, d);
 }
-
 void main() {
   vec2 uv = aPos;
   float t = uTime;
   float breath = sin(t * TAU * 0.22);
   float sway = sin(t * TAU * 0.113 + 0.7) + 0.30 * sin(t * TAU * 0.271);
   float nod = uVoice * (0.65 * sin(t * TAU * 1.17) + 0.35 * sin(t * TAU * 1.83 + 0.8));
-
   // Anatomically rigid living motion (ZERO rubber-face shear or perspective warp across any scene!)
   float skull = oval(uv, vec2(0.505, 0.362), vec2(0.215, 0.265), 0.28);
   float neck = oval(uv, vec2(0.515, 0.605), vec2(0.110, 0.120), 0.32);
@@ -81,39 +66,32 @@ void main() {
   // Flat 1.0 plateau across entire face/hair so eyes, nose, and jaw move rigidly together (zero distortion!)
   float headRigid = smoothstep(0.04, 0.22, skull);
   float chest = shoulders * (1.0 - headRigid);
-
   // Subtle rigid Euclidean rotation (<= 1.1 deg) + micro parallax around neck base; background stays 100% locked
   vec2 pivot = vec2(0.505, 0.635);
   vec2 rel = uv - pivot;
   float roll = headRigid * clamp(0.011 * sway - 0.014 * uLook.x, -0.019, 0.019);
   float cr = cos(roll), sr = sin(roll);
   vec2 rotRel = vec2(cr * rel.x - sr * rel.y, sr * rel.x + cr * rel.y);
-
   vec2 headShift = vec2(
     clamp(uLook.x * 0.0065 + 0.0022 * sway, -0.009, 0.009),
     clamp(uLook.y * 0.0045 + 0.0018 * nod - 0.0025 * breath, -0.007, 0.007)
   ) * headRigid;
   vec2 chestShift = vec2(0.0, -0.0032 * breath * chest);
-
   vec2 projFg = pivot + rotRel + headShift + chestShift;
   vec2 screenUV = mix(uv, projFg, smoothstep(0.06, 0.30, fgMask));
-
   vUV = uv;
   vScreenUV = screenUV;
   vFgMask = fgMask;
   vFaceMask = face;
   gl_Position = vec4(screenUV.x * 2.0 - 1.0, 1.0 - screenUV.y * 2.0, 0.0, 1.0);
 }`;
-
 const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
-
 in vec2 vUV;
 in vec2 vScreenUV;
 in float vFgMask;
 in float vFaceMask;
 out vec4 fragColor;
-
 uniform sampler2D uAtlas;
 uniform float uTime;
 uniform vec2 uLook;
@@ -125,43 +103,34 @@ uniform vec3 uRim;
 uniform vec4 uEyes;
 uniform vec4 uMouth;
 uniform vec4 uExpr;
-
 const float TAU = 6.28318530718;
-
 float oval(vec2 p, vec2 center, vec2 radius, float feather) {
   float d = length((p - center) / max(radius, vec2(0.0001)));
   return 1.0 - smoothstep(1.0 - feather, 1.0, d);
 }
-
 float gauss(vec2 p, vec2 center, vec2 radius) {
   vec2 q = (p - center) / max(radius, vec2(0.0001));
   return exp(-dot(q, q) * 1.9);
 }
-
 vec4 frameAt(vec2 uv, vec2 tile) {
   const float inset = 0.5 / 256.0;
   uv = clamp(uv, vec2(inset), vec2(1.0 - inset));
   return texture(uAtlas, (uv + tile) * 0.5);
 }
-
 void main() {
   vec2 uv = vUV;
   float t = uTime;
-
   // 1. Rock-solid static shoji background sampled at unwarped screen coordinates
   vec4 bgStatic = frameAt(vScreenUV, vec2(0.0, 0.0));
-
   // 2. Distortion-free keyframe facial blend (eyes blink, mouth speak, serene micro-smile — zero rubber UV stretch)
   float eyes = oval(uv, uEyes.xy, uEyes.zw, 0.46);
   float mouth = oval(uv, uMouth.xy, uMouth.zw, 0.48);
   float expression = oval(uv, uExpr.xy, uExpr.zw, 0.44);
-
   vec4 fg = frameAt(uv, vec2(0.0, 0.0));
   float sereneWeight = uSerene * (1.0 - 0.85 * uSpeak);
   if (sereneWeight > 0.001 && expression > 0.0) {
     fg = mix(fg, frameAt(uv, vec2(1.0, 1.0)), sereneWeight * expression);
   }
-
   // 3. Subtle live cornea catchlights + micro-gaze strictly inside the irises (never distorts eyelids or nose)
   float openEyes = 1.0 - smoothstep(0.25, 0.85, uBlink);
   if (openEyes > 0.02) {
@@ -184,31 +153,26 @@ void main() {
     float glintR = gauss(uv, rCenter + gaze * 0.55 + vec2(-0.003, -0.002), vec2(0.0055, 0.0045));
     fg.rgb += vec3(0.96, 0.95, 0.92) * (glintL + glintR) * 0.14 * openEyes;
   }
-
   if (uBlink > 0.001 && eyes > 0.0) {
     fg = mix(fg, frameAt(uv, vec2(1.0, 0.0)), uBlink * eyes);
   }
   if (uSpeak > 0.001 && mouth > 0.0) {
     fg = mix(fg, frameAt(uv, vec2(0.0, 1.0)), uSpeak * mouth);
   }
-
   // Composite animated foreground cleanly over rock-solid static background (zero oval halo seam)
   float fgBlend = smoothstep(0.14, 0.52, vFgMask);
   vec4 color = mix(bgStatic, fg, fgBlend);
-
   // Subtle living warm tea-house dust motes drifting across the static shoji background
   float bgOnly = 1.0 - fgBlend;
   vec2 m0 = vec2(0.14 + 0.02 * sin(t * 0.7), fract(0.90 - t * 0.022));
   vec2 m1 = vec2(0.86 + 0.018 * cos(t * 0.6 + 1.3), fract(0.75 - t * 0.017));
   float dust = max(gauss(vScreenUV, m0, vec2(0.009)), gauss(vScreenUV, m1, vec2(0.007))) * bgOnly;
   color.rgb += vec3(1.0, 0.84, 0.56) * dust * 0.14;
-
   // Soft mood key tint strictly on Tomoko's own figure (never draws a glowing oval in empty background air)
   float keySide = smoothstep(0.26, 0.78, uv.x) * fgBlend;
   color.rgb += (1.0 - color.rgb) * uRim * (0.022 * keySide);
   fragColor = color;
 }`;
-
 function buildGridGeometry(gl: WebGL2RenderingContext, segs = 40) {
   const verts = new Float32Array((segs + 1) * (segs + 1) * 2);
   let vo = 0;
@@ -249,7 +213,6 @@ function buildGridGeometry(gl: WebGL2RenderingContext, segs = 40) {
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   return { vbo, ibo, indexCount: indices.length };
 }
-
 function createWebGLRenderer(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
@@ -263,14 +226,12 @@ function createWebGLRenderer(
     powerPreference: "low-power",
   });
   if (!gl || gl.isContextLost()) return null;
-
   const program = gl.createProgram();
   const texture = gl.createTexture();
   const shaders: WebGLShader[] = [];
   let vbo: WebGLBuffer | null = null;
   let ibo: WebGLBuffer | null = null;
   let vao: WebGLVertexArrayObject | null = null;
-
   function dispose() {
     for (const shader of shaders) gl?.deleteShader(shader);
     shaders.length = 0;
@@ -280,12 +241,10 @@ function createWebGLRenderer(
     gl?.deleteTexture(texture);
     gl?.deleteProgram(program);
   }
-
   if (!program || !texture) {
     dispose();
     return null;
   }
-
   try {
     const sources: [number, string][] = [
       [gl.VERTEX_SHADER, VERTEX_SHADER],
@@ -302,7 +261,6 @@ function createWebGLRenderer(
       }
       gl.attachShader(program, shader);
     }
-
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       throw new Error("Portrait program linking failed");
@@ -312,7 +270,6 @@ function createWebGLRenderer(
       gl.deleteShader(shader);
     }
     shaders.length = 0;
-
     gl.useProgram(program);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -323,9 +280,7 @@ function createWebGLRenderer(
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-
     if (gl.getError() !== gl.NO_ERROR) throw new Error("Atlas upload failed");
-
     const uniform = (name: string) => gl.getUniformLocation(program, name);
     const time = uniform("uTime");
     const look = uniform("uLook");
@@ -334,12 +289,10 @@ function createWebGLRenderer(
     const serene = uniform("uSerene");
     const voice = uniform("uVoice");
     const rim = uniform("uRim");
-
     gl.uniform1i(uniform("uAtlas"), 0);
     gl.uniform4f(uniform("uEyes"), ...EYES);
     gl.uniform4f(uniform("uMouth"), ...MOUTH);
     gl.uniform4f(uniform("uExpr"), ...EXPRESSION);
-
     const grid = buildGridGeometry(gl, 40);
     vbo = grid.vbo;
     ibo = grid.ibo;
@@ -352,11 +305,9 @@ function createWebGLRenderer(
       gl.enableVertexAttribArray(posLoc);
       gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
     }
-
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
-
     return {
       draw(pose) {
         gl.uniform1f(time, pose.time);
@@ -376,7 +327,6 @@ function createWebGLRenderer(
     return null;
   }
 }
-
 function createCanvasRenderer(
   canvas: HTMLCanvasElement,
   image: HTMLImageElement,
@@ -384,11 +334,9 @@ function createCanvasRenderer(
 ): Renderer | null {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-
   const n = canvas.width;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-
   if (reduced) {
     return {
       draw() {
@@ -398,7 +346,6 @@ function createCanvasRenderer(
       dispose() {},
     };
   }
-
   function layer(
     column: number,
     row: number,
@@ -421,17 +368,14 @@ function createCanvasRenderer(
     c.fillRect(-10, -10, 20, 20);
     return buffer;
   }
-
   const eyes = layer(1, 0, EYES);
   const lips = layer(0, 1, MOUTH);
   const smile = layer(1, 1, EXPRESSION);
-
   function overlay(buffer: HTMLCanvasElement | null, alpha: number) {
     if (!buffer || alpha < 0.001 || !ctx) return;
     ctx.globalAlpha = alpha;
     ctx.drawImage(buffer, 0, 0, n, n);
   }
-
   return {
     draw(pose) {
       // Static background + pure facial expression overlays (background stays 100% still in 2D fallback)
@@ -449,17 +393,14 @@ function createCanvasRenderer(
     },
   };
 }
-
 function damp(value: number, target: number, rate: number, dt: number): number {
   return value + (target - value) * (1 - Math.exp(-rate * dt));
 }
-
 function createBlinkController() {
   const interval = () => 3.2 + Math.random() * 3.2;
   let next = 1.6 + Math.random() * 2.0;
   let duration = 0.16 + Math.random() * 0.055;
   let second = false;
-
   return (time: number): number => {
     if (time < next) return 0;
     const phase = (time - next) / duration;
@@ -472,7 +413,6 @@ function createBlinkController() {
     return smoothstep(0, 0.32, phase) * (1 - smoothstep(0.43, 1, phase));
   };
 }
-
 export function TomokoLivePortrait({
   speaking = false,
   mood = "tea-ceremony",
@@ -483,15 +423,12 @@ export function TomokoLivePortrait({
   const hostRef = useRef<HTMLSpanElement>(null);
   const live = useRef({ speaking, mood });
   const pixels = size === "sm" ? 40 : 84;
-
   useEffect(() => {
     live.current = { speaking, mood };
   }, [speaking, mood]);
-
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const image = new Image();
     const blinkAt = createBlinkController();
@@ -506,7 +443,6 @@ export function TomokoLivePortrait({
       voice: 0,
       rim: new Float32Array(RIMS[live.current.mood]),
     };
-
     let renderer: Renderer | null = null;
     let canvas: HTMLCanvasElement | null = null;
     let disposed = false;
@@ -520,13 +456,11 @@ export function TomokoLivePortrait({
     let speechTime = 0;
     let wasSpeaking = false;
     let forceCanvas = false;
-
     function stop() {
       if (frameId !== null) cancelAnimationFrame(frameId);
       frameId = null;
       previous = null;
     }
-
     function canAnimate() {
       return (
         !disposed &&
@@ -537,17 +471,14 @@ export function TomokoLivePortrait({
         renderer !== null
       );
     }
-
     function tick(now: number) {
       frameId = null;
       if (!canAnimate()) return;
-
       const dt = previous === null ? 1 / 60 : Math.min(0.05, (now - previous) / 1000);
       previous = now;
       pose.time += dt;
       const t = pose.time;
       const current = live.current;
-
       const idleMs = now - pointerAt;
       if (idleMs > 2600) targetX = targetY = 0;
       const zenIdle = !current.speaking && idleMs > 10_000 ? 1 : 0;
@@ -557,11 +488,9 @@ export function TomokoLivePortrait({
       pose.lookX = damp(pose.lookX, targetX * 0.95 + wanderX, 6.5, dt);
       pose.lookY = damp(pose.lookY, targetY * 0.95 + wanderY, 6.0, dt);
       pose.blink = blinkAt(t);
-
       if (current.speaking && !wasSpeaking) speechTime = 0;
       wasSpeaking = current.speaking;
       if (current.speaking) speechTime += dt;
-
       pose.voice = damp(pose.voice, current.speaking ? 1 : 0, 10, dt);
       const s = speechTime;
       const syllable = TAU * 3.75 * s + 0.52 * Math.sin(TAU * 0.83 * s);
@@ -582,7 +511,6 @@ export function TomokoLivePortrait({
         ? smoothstep(0.04, 0.88, articulation) * phrase
         : 0;
       pose.speak = damp(pose.speak, opening, opening > pose.speak ? 34 : 43, dt);
-
       const calm = current.mood === "tea-ceremony" || current.mood === "cosmos";
       const smileTarget = calm
         ? (zenIdle ? 0.52 : 0.42) +
@@ -592,17 +520,14 @@ export function TomokoLivePortrait({
           ? 0.16
           : 0.04;
       pose.serene = damp(pose.serene, smileTarget, 2.2, dt);
-
       const targetRim = RIMS[current.mood];
       const rimBoost = zenIdle ? 1.14 : 1.0;
       for (let i = 0; i < 3; i++) {
         pose.rim[i] = damp(pose.rim[i], Math.min(1.0, targetRim[i] * rimBoost), 3.5, dt);
       }
-
       renderer?.draw(pose);
       frameId = requestAnimationFrame(tick);
     }
-
     function schedule() {
       if (canAnimate() && frameId === null) {
         frameId = requestAnimationFrame(tick);
@@ -610,14 +535,12 @@ export function TomokoLivePortrait({
         renderer.draw(pose);
       }
     }
-
     function mountCanvas() {
       if (disposed || !loaded || !host) return;
       stop();
       renderer?.dispose();
       renderer = null;
       canvas?.remove();
-
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const nextCanvas = document.createElement("canvas");
       nextCanvas.width = Math.max(64, Math.round(pixels * dpr));
@@ -628,7 +551,6 @@ export function TomokoLivePortrait({
       nextCanvas.setAttribute("aria-hidden", "true");
       host.appendChild(nextCanvas);
       canvas = nextCanvas;
-
       const reduced = motion.matches;
       if (!reduced && !forceCanvas) {
         renderer = createWebGLRenderer(nextCanvas, image);
@@ -640,13 +562,11 @@ export function TomokoLivePortrait({
       renderer?.draw(pose);
       schedule();
     }
-
     const onContextLost = (e: Event) => {
       e.preventDefault();
       forceCanvas = true;
       mountCanvas();
     };
-
     const onPointerMove = (e: PointerEvent) => {
       if (!host) return;
       const rect = host.getBoundingClientRect();
@@ -659,16 +579,13 @@ export function TomokoLivePortrait({
       targetY = dy;
       pointerAt = performance.now();
     };
-
     const onVisChange = () => {
       if (document.hidden) stop();
       else schedule();
     };
-
     const onMotionChange = () => {
       mountCanvas();
     };
-
     let io: IntersectionObserver | null = null;
     if (typeof IntersectionObserver !== "undefined") {
       io = new IntersectionObserver(
@@ -681,7 +598,6 @@ export function TomokoLivePortrait({
       );
       io.observe(host);
     }
-
     image.decoding = "async";
     image.onload = () => {
       if (disposed) return;
@@ -690,11 +606,9 @@ export function TomokoLivePortrait({
       canvas?.addEventListener("webglcontextlost", onContextLost);
     };
     image.src = ATLAS_URL;
-
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("visibilitychange", onVisChange);
     motion.addEventListener?.("change", onMotionChange);
-
     return () => {
       disposed = true;
       stop();
@@ -707,7 +621,6 @@ export function TomokoLivePortrait({
       canvas?.remove();
     };
   }, [pixels]);
-
   return (
     <span
       ref={hostRef}

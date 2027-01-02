@@ -52,7 +52,8 @@ export function OnboardingTour() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-3 bottom-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] z-30 flex justify-center md:inset-x-auto md:bottom-10 md:left-1/2 md:-translate-x-1/2"
+      className={["pointer-events-none fixed inset-x-3",
+        "bottom-[max(1.5rem,calc(env(safe-area-inset-bottom)+1rem))] z-30 flex justify-center md:inset-x-auto md:bottom-10 md:left-1/2 md:-translate-x-1/2"].join(" ")}
     >
       <div
         role="region"

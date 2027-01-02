@@ -419,6 +419,7 @@ export interface ObservatoryState {
   setSolarTimeline: (years: number, nextEra?: SolarEra, fallbackBody?: string) => void;
   setActiveStarSystem: (presetId: string) => void;
   patch: (partial: Partial<ObservatoryState>) => void;
+  selectTriplePreset: (presetId: string) => void;
   pushSimState: (
     next: Omit<SimTelemetry, "energyHistory" | "poincarePoints" | "shapeTrace">,
     poincare: PoincarePoint | null,

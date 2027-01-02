@@ -1,36 +1,14 @@
+import { AdvancedDetails, SliderControl } from "../primitives/PlatformPrimitives";
 import { RotateCcw } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
 import { SI } from "../../domain/constants";
-import {
-  computePhotoidImpactFromExponent,
-  computeTimeDilation,
-  PHOTOID_CANONICAL_STRIKE,
-  PHOTOID_SUBCRITICAL_PRESET,
-  SUN_BINDING_ENERGY_J,
-} from "../../domain/sagaPhysics";
+import { computePhotoidImpactFromExponent, computeTimeDilation, PHOTOID_CANONICAL_STRIKE, PHOTOID_SUBCRITICAL_PRESET, SUN_BINDING_ENERGY_J } from "../../domain/sagaPhysics";
 import type { PulseSoundKind } from "../../engine/cosmicAudio";
 import { useObservatoryStore, type DepthLevel } from "../../state/observatoryStore";
-import { AdvancedDetails } from "../primitives/PlatformPrimitives";
-import { SliderControl } from "../primitives/PlatformPrimitives";
-
-export function PhotoidControls({
-  depth,
-  onPulseSound,
-}: {
-  depth: DepthLevel;
-  onPulseSound: (kind?: PulseSoundKind) => void;
-}) {
-  const {
-    locale,
-    photoidMode,
-    photoidMassExp,
-    photoidSpeedNines,
-    dilationSpeedNines,
-    dilationRsRatio,
-    requestPhotoidReplay,
-    patch,
-  } = useObservatoryStore(
+import { ManifestControls } from "./ManifestControls";
+export function PhotoidControls({ depth, onPulseSound }: { depth: DepthLevel; onPulseSound: (kind?: PulseSoundKind) => void }) {
+  const { locale, photoidMode, photoidMassExp, photoidSpeedNines, dilationSpeedNines, dilationRsRatio, requestPhotoidReplay, patch } = useObservatoryStore(
     useShallow((s) => ({
       locale: s.locale,
       photoidMode: s.photoidMode,
@@ -42,43 +20,12 @@ export function PhotoidControls({
       patch: s.patch,
     })),
   );
-
   const ui = UI_STRINGS[locale];
   const impact = computePhotoidImpactFromExponent(photoidMassExp, photoidSpeedNines);
   const dil = computeTimeDilation(dilationSpeedNines, dilationRsRatio);
-
   return (
     <div className="space-y-3">
-      {/* Decoupled Mode Tabs: Photoid Strike vs Black Hole / Relativistic Time Dilation */}
-      <div className="grid grid-cols-2 gap-1.5">
-        <button
-          type="button"
-          data-testid="photoid-mode-strike"
-          aria-pressed={photoidMode === "strike"}
-          onClick={() => patch({ photoidMode: "strike", photoidFocus: "system" })}
-          className={`rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
-            photoidMode === "strike"
-              ? "border-amber/60 bg-amber/15 text-amber-bright"
-              : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
-          }`}
-        >
-          {ui.focusStarStrike}
-        </button>
-        <button
-          type="button"
-          data-testid="photoid-mode-dilation"
-          aria-pressed={photoidMode === "dilation"}
-          onClick={() => patch({ photoidMode: "dilation", photoidFocus: "gargantua" })}
-          className={`rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
-            photoidMode === "dilation"
-              ? "border-cyan/60 bg-cyan/15 text-cyan-bright"
-              : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
-          }`}
-        >
-          {ui.focusGargantua}
-        </button>
-      </div>
-
+      <ManifestControls actId="photoid-time" depth={depth} onPulseSound={onPulseSound} />
       {photoidMode === "strike" ? (
         <>
           <div className="grid grid-cols-2 gap-1.5">
@@ -94,15 +41,10 @@ export function PhotoidControls({
                 requestPhotoidReplay();
                 onPulseSound("chime");
               }}
-              className={`rounded-lg border px-2 py-1.5 text-xs transition ${
-                !impact.energyExceedsBindingLowerBound
-                  ? "border-cyan/60 bg-cyan/15 font-semibold text-cyan-bright"
-                  : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
-              }`}
+              className={`rounded-lg border px-2 py-1.5 text-xs transition ${!impact.energyExceedsBindingLowerBound ? "border-cyan/60 bg-cyan/15 font-semibold text-cyan-bright" : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"}`}
             >
               {depth === "L1" ? ui.photoidPresetSafeL1 : ui.photoidPresetSafe}
             </button>
-
             <button
               type="button"
               data-testid="photoid-unbind-btn"
@@ -115,71 +57,28 @@ export function PhotoidControls({
                 requestPhotoidReplay();
                 onPulseSound("chirp");
               }}
-              className={`rounded-lg border px-2 py-1.5 text-xs transition ${
-                impact.energyExceedsBindingLowerBound
-                  ? "border-danger/60 bg-danger/15 font-semibold text-danger"
-                  : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"
-              }`}
+              className={`rounded-lg border px-2 py-1.5 text-xs transition ${impact.energyExceedsBindingLowerBound ? "border-danger/60 bg-danger/15 font-semibold text-danger" : "border-white/12 bg-white/4 text-ink-secondary hover:bg-white/10"}`}
             >
               {depth === "L1" ? ui.photoidPresetUnbindL1 : ui.photoidPresetUnbind}
             </button>
           </div>
-
           <button
             type="button"
             onClick={() => {
               requestPhotoidReplay();
               onPulseSound("chirp");
             }}
-            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/12 bg-white/4 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-amber/45 hover:text-white"
+            className={["flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/12 bg-white/4",
+              "px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-amber/45 hover:text-white"].join(" ")}
           >
             <RotateCcw size={12} className="shrink-0" />
             <span>{ui.replayImpact}</span>
           </button>
-
-          <SliderControl
-            label={depth === "L1" ? ui.photoidSpeedL1Label : ui.photoidSpeedLabel}
-            valueText={
-              depth === "L1" ? (
-                `${photoidSpeedNines} ${ui.ninesWord}`
-              ) : (
-                <>
-                  (1 − 10<sup>−{photoidSpeedNines}</sup>) c
-                </>
-              )
-            }
-            tone="cyan"
-            min={1}
-            max={16}
-            step={1}
-            value={photoidSpeedNines}
-            onChange={(v) => patch({ photoidSpeedNines: Math.round(v) })}
-          />
-
-          <div
-            data-testid="photoid-outcome-badge"
-            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium ${
-              impact.energyExceedsBindingLowerBound
-                ? "border-danger/50 bg-danger/12 text-danger"
-                : "border-amber/40 bg-amber/10 text-amber-bright"
-            }`}
-          >
-            <span>
-              {impact.energyExceedsBindingLowerBound
-                ? depth === "L1"
-                  ? ui.photoidUnboundL1
-                  : ui.photoidUnbound
-                : depth === "L1"
-                  ? ui.photoidIntactL1
-                  : ui.photoidIntact}
-            </span>
-            <span className="shrink-0 font-mono-tabular text-micro opacity-90">
-              {impact.ratioToSunBinding >= 100
-                ? impact.ratioToSunBinding.toExponential(1)
-                : impact.ratioToSunBinding.toFixed(2)}× U☉
-            </span>
+          <div data-testid="photoid-outcome-badge" className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium ${impact.energyExceedsBindingLowerBound ? "border-danger/50 bg-danger/12 text-danger" : "border-amber/40 bg-amber/10 text-amber-bright"}`}>
+            <span>{impact.energyExceedsBindingLowerBound ? (depth === "L1" ? ui.photoidUnboundL1 : ui.photoidUnbound) : depth === "L1" ? ui.photoidIntactL1 : ui.photoidIntact}</span>
+            <span className={["shrink-0",
+              "font-mono-tabular text-micro opacity-90"].join(" ")}>{impact.ratioToSunBinding >= 100 ? impact.ratioToSunBinding.toExponential(1) : impact.ratioToSunBinding.toFixed(2)}× U☉</span>
           </div>
-
           <AdvancedDetails locale={locale} count={2}>
             <SliderControl
               label={depth === "L1" ? ui.photoidMassL1Label : ui.photoidMassLabel}
@@ -194,7 +93,6 @@ export function PhotoidControls({
               value={photoidMassExp}
               onChange={(v) => patch({ photoidMassExp: v })}
             />
-
             {depth !== "L1" && (
               <div className="grid grid-cols-2 gap-1.5 font-mono-tabular text-xs">
                 <div className="obs-card rounded-xl px-2.5 py-1.5">
@@ -205,9 +103,7 @@ export function PhotoidControls({
                   <div className="text-micro text-ink-muted">
                     E<sub>k</sub> / U<sub>☉</sub>
                   </div>
-                  <div className={impact.energyExceedsBindingLowerBound ? "text-danger" : "text-amber"}>
-                    {(impact.kineticEnergyJ / SUN_BINDING_ENERGY_J).toExponential(2)}
-                  </div>
+                  <div className={impact.energyExceedsBindingLowerBound ? "text-danger" : "text-amber"}>{(impact.kineticEnergyJ / SUN_BINDING_ENERGY_J).toExponential(2)}</div>
                 </div>
               </div>
             )}
@@ -215,22 +111,6 @@ export function PhotoidControls({
         </>
       ) : (
         <>
-          <SliderControl
-            label={ui.dilationRsLabel}
-            valueText={
-              <>
-                r<sub>s</sub>/r = {dilationRsRatio.toFixed(2)}
-              </>
-            }
-            tone="cyan"
-            min={0}
-            max={0.98}
-            step={0.01}
-            value={dilationRsRatio}
-            hint={depth === "L1" ? undefined : ui.controlHints.dilationRs}
-            onChange={(v) => patch({ dilationRsRatio: v })}
-          />
-
           <div className="obs-card space-y-1 rounded-xl px-3 py-2 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-ink-secondary">{ui.timeDilationTitle}</span>
@@ -240,46 +120,28 @@ export function PhotoidControls({
             </div>
             <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-micro text-ink-muted">
               <span>
-                dτ/dt ({ui.archAudit.photoGrSr}) ={" "}
-                <strong className="text-cyan">{dil.properTimeRate.toExponential(2)}</strong>
+                dτ/dt ({ui.archAudit.photoGrSr}) = <strong className="text-cyan">{dil.properTimeRate.toExponential(2)}</strong>
               </span>
               <span className="text-amber">
-                {(dil.externalYearsFor12ShipDays >= 1000
-                  ? dil.externalYearsFor12ShipDays.toExponential(2)
-                  : dil.externalYearsFor12ShipDays.toFixed(1)
-                )}{" "}
-                {ui.units.yr}
+                {dil.externalYearsFor12ShipDays >= 1000 ? dil.externalYearsFor12ShipDays.toExponential(2) : dil.externalYearsFor12ShipDays.toFixed(1)} {ui.units.yr}
               </span>
             </div>
             <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 font-mono-tabular text-micro text-ink-muted">
               <span>
-                {ui.archAudit.photoSr} √(1 − β²) ={" "}
-                <strong className="text-ink-secondary">
-                  {Math.sqrt(
-                    Math.max(
-                      1e-300,
-                      Math.pow(10, -dilationSpeedNines) *
-                        (2 - Math.pow(10, -dilationSpeedNines)),
-                    ),
-                  ).toExponential(2)}
-                </strong>
+                {ui.archAudit.photoSr} √(1 − β²) = <strong className="text-ink-secondary">{Math.sqrt(Math.max(1e-300, Math.pow(10, -dilationSpeedNines) * (2 - Math.pow(10, -dilationSpeedNines)))).toExponential(2)}</strong>
               </span>
             </div>
             {depth === "L3" && (
               <div className="space-y-0.5 font-mono-tabular text-micro text-ink-muted">
                 <div>
-                  v = (1 − 10<sup>−{dilationSpeedNines}</sup>) · c ≈{" "}
-                  {(SI.C / 1000).toFixed(3)} {ui.units.kms}
+                  v = (1 − 10<sup>−{dilationSpeedNines}</sup>) · c ≈ {(SI.C / 1000).toFixed(3)} {ui.units.kms}
                 </div>
                 <div>
-                  {ui.deltaSpeedLabel}{" "}
-                  {(Math.pow(10, -dilationSpeedNines) * SI.C).toExponential(2)}{" "}
-                  {ui.units.ms}
+                  {ui.deltaSpeedLabel} {(Math.pow(10, -dilationSpeedNines) * SI.C).toExponential(2)} {ui.units.ms}
                 </div>
               </div>
             )}
           </div>
-
           <AdvancedDetails locale={locale} count={1}>
             <SliderControl
               label={depth === "L1" ? ui.photoidSpeedL1Label : ui.photoidSpeedLabel}

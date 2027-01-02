@@ -652,5 +652,29 @@
     "cccBoundaryLabel": "Conformal rebirth boundary",
     "cccHawkingLabel": "Hawking ring imprints (hypothesis)",
     "alphaCenA": "Alpha Centauri A"
+  },
+  "manifestLabels": {
+    "preset": {
+      "chaotic": "Chaotic configuration",
+      "figureEight": "Figure eight",
+      "lagrange": "Lagrange points",
+      "alphaCentauri": "Alpha Centauri",
+      "pianoTrio": "Piano trio",
+      "butterfly": "Butterfly",
+      "brouckeA2": "Broucke A2",
+      "brouckeRosette": "Broucke rosette",
+      "kozaiLidov": "Kozai–Lidov"
+    },
+    "integrator": {
+      "yoshida4": "Yoshida 4",
+      "rk4": "Runge–Kutta 4"
+    },
+    "dim": {
+      "tesseract": "Tesseract",
+      "cell16": "16-cell",
+      "cell24": "24-cell",
+      "hopf": "Hopf fibration",
+      "vault4d": "4D vault"
+    }
   }
 }

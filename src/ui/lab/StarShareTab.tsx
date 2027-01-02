@@ -1,57 +1,14 @@
 import { Check, Compass, Copy, Download, Search, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import labCopy from "../../data/lab-copy.v1.json" with { type: "json" };
 import { OBSERVATORY_ACT_META } from "../../content/actMeta";
 import {
   serializeObservatoryQuery,
-  useObservatoryStore,
-  type Locale,
+  useObservatoryStore
 } from "../../state/observatoryStore";
 
-const COPY: Record<
-  Locale,
-  {
-    searchPlaceholder: string;
-    flyTo: string;
-    postcardHeading: string;
-    postcardDesc: string;
-    generatePng: string;
-    copyLink: string;
-    copied: string;
-    noMatches: string;
-  }
-> = {
-  ru: {
-    searchPlaceholder: "Поиск звезды (Проксима, Сириус, 187J3X1, класс G2V)...",
-    flyTo: "Навести в 3D",
-    postcardHeading: "Открытка-снимок и прямая ссылка",
-    postcardDesc: "Создайте PNG-открытку 1200×630 с текущим 3D-кадром, параметрами сцены и ссылкой для соцсетей или презентации.",
-    generatePng: "Скачать PNG-открытку",
-    copyLink: "Скопировать ссылку",
-    copied: "Ссылка скопирована",
-    noMatches: "Звёзды по запросу не найдены.",
-  },
-  en: {
-    searchPlaceholder: "Search star (Proxima, Sirius, 187J3X1, G2V)...",
-    flyTo: "Focus in 3D",
-    postcardHeading: "Shareable Postcard & Deep Link",
-    postcardDesc: "Render a 1200×630 PNG postcard combining the live 3D viewport, physical telemetry, and deep-link URL.",
-    generatePng: "Download PNG postcard",
-    copyLink: "Copy deep link",
-    copied: "Link copied",
-    noMatches: "No matching stars found.",
-  },
-  "zh-CN": {
-    searchPlaceholder: "搜索恒星（比邻星、天狼星、187J3X1、G2V）...",
-    flyTo: "在 3D 中定位",
-    postcardHeading: "分享明信片与直达链接",
-    postcardDesc: "生成 1200×630 PNG 明信片，合成当前 3D 画面、物理参数与直达链接。",
-    generatePng: "下载 PNG 明信片",
-    copyLink: "复制直达链接",
-    copied: "链接已复制",
-    noMatches: "未找到匹配的恒星。",
-  },
-};
+const COPY = labCopy.starShare;
 
 export function StarShareTab({
   onCaptureWallpaper,
@@ -208,7 +165,8 @@ export function StarShareTab({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={copy.searchPlaceholder}
           data-testid="star-finder-input"
-          className="w-full rounded-xl border border-white/15 bg-slate-950/70 py-2 pr-3 pl-9 text-xs text-ink-primary placeholder:text-ink-muted focus:border-amber/60 focus:outline-none"
+          className={["w-full rounded-xl border border-white/15 bg-slate-950/70 py-2 pr-3 pl-9 text-xs",
+            "text-ink-primary placeholder:text-ink-muted focus:border-amber/60 focus:outline-none"].join(" ")}
         />
       </div>
 
@@ -237,7 +195,8 @@ export function StarShareTab({
                   patch({ act: "dark-forest", selectedLandmarkId: lm.id });
                   closeModal();
                 }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber/40 bg-amber/15 px-2.5 py-1 text-micro font-medium text-amber-bright transition hover:bg-amber/25"
+                className={["inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber/40",
+                  "bg-amber/15 px-2.5 py-1 text-micro font-medium text-amber-bright transition hover:bg-amber/25"].join(" ")}
               >
                 <Compass size={12} />
                 <span>{copy.flyTo}</span>
@@ -259,7 +218,8 @@ export function StarShareTab({
             data-testid="postcard-download-button"
             disabled={renderingCard}
             onClick={() => void handleDownloadPostcard()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber/55 bg-amber/20 px-3 py-1.5 text-xs font-semibold text-amber-bright transition hover:bg-amber/30 disabled:opacity-50"
+            className={["inline-flex items-center gap-1.5 rounded-xl border border-amber/55 bg-amber/20 px-3",
+              "py-1.5 text-xs font-semibold text-amber-bright transition hover:bg-amber/30 disabled:opacity-50"].join(" ")}
           >
             <Download size={13} />
             <span>{copy.generatePng}</span>
@@ -268,7 +228,8 @@ export function StarShareTab({
             type="button"
             data-testid="copy-deeplink-button"
             onClick={() => void handleCopyLink()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:border-amber/50 hover:text-white"
+            className={["inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3",
+              "py-1.5 text-xs font-medium text-ink-primary transition hover:border-amber/50 hover:text-white"].join(" ")}
           >
             {copied ? <Check size={13} className="text-ok" /> : <Copy size={13} />}
             <span>{copied ? copy.copied : copy.copyLink}</span>

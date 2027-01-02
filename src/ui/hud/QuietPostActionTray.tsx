@@ -215,7 +215,8 @@ export function QuietPostActionTray({
               data-testid="director-camera-preset-button"
               onClick={handleCycleCamera}
               title={`${ui.archAudit.viewPrefix}${activePreset.label[locale]}`}
-              className="obs-btn-ghost min-h-[40px] sm:min-h-[36px] min-w-0 max-w-full overflow-hidden px-2 py-1.5 text-left text-micro leading-tight sm:px-3 sm:py-2 sm:text-caption sm:leading-snug"
+              className={["obs-btn-ghost min-h-[40px] sm:min-h-[36px] min-w-0 max-w-full overflow-hidden px-2",
+                "py-1.5 text-left text-micro leading-tight sm:px-3 sm:py-2 sm:text-caption sm:leading-snug"].join(" ")}
             >
               <span className="min-w-0 truncate leading-tight sm:whitespace-normal sm:break-words">
                 <span className="hidden sm:inline">
@@ -246,7 +247,9 @@ export function QuietPostActionTray({
             aria-controls={!hudCollapsed ? "observatory-inspector" : undefined}
             aria-label={`${consoleLabel} (C)`}
             title={`${consoleLabel} (C)`}
-            className="obs-console-nudge inline-flex min-h-[44px] sm:min-h-[36px] min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-sharp border border-accent/34 bg-accent/10 px-2 py-1.5 text-left font-mono-tabular text-micro font-medium leading-snug text-accent-strong transition hover:border-accent-strong/75 hover:bg-accent/18 hover:text-ink-strong sm:px-2.5 sm:py-2 sm:text-caption"
+            className={["obs-console-nudge inline-flex min-h-[44px] sm:min-h-[36px] min-w-0 shrink-0 items-center",
+              "justify-center gap-1.5 rounded-sharp border border-accent/34 bg-accent/10 px-2 py-1.5 text-left",
+              "font-mono-tabular text-micro font-medium leading-snug text-accent-strong transition hover:border-accent-strong/75 hover:bg-accent/18 hover:text-ink-strong sm:px-2.5 sm:py-2 sm:text-caption"].join(" ")}
           >
             <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
             <span aria-hidden="true" className="sm:hidden">⌃</span>

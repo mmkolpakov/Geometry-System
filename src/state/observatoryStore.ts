@@ -630,6 +630,7 @@ export const useObservatoryStore = create<ObservatoryState>((set, get) => ({
     }
     return safe.solarYears !== undefined ? { ...safe, solarYearsRev: s.solarYearsRev + 1 } : safe;
   }),
+  selectTriplePreset: (presetId) => set({ triplePreset: presetId as ObservatoryState["triplePreset"], perturbationVx: 0 }),
   pushSimState: (next, poincare, shapePoint, resetHistory = false) =>
     set((s) => {
       const logDrift = Math.log10(Math.max(1e-12, Math.abs(next.energyDrift)));

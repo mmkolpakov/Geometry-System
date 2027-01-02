@@ -652,5 +652,29 @@
     "cccBoundaryLabel": "共形重启边界",
     "cccHawkingLabel": "霍金环印记（假说）",
     "alphaCenA": "半人马座α星A"
+  },
+  "manifestLabels": {
+    "preset": {
+      "chaotic": "混沌构型",
+      "figureEight": "八字轨道",
+      "lagrange": "拉格朗日点",
+      "alphaCentauri": "半人马座α",
+      "pianoTrio": "钢琴三重奏",
+      "butterfly": "蝴蝶轨道",
+      "brouckeA2": "Broucke A2",
+      "brouckeRosette": "Broucke花环",
+      "kozaiLidov": "Kozai–Lidov"
+    },
+    "integrator": {
+      "yoshida4": "Yoshida 4",
+      "rk4": "Runge–Kutta 4"
+    },
+    "dim": {
+      "tesseract": "超立方体",
+      "cell16": "16胞体",
+      "cell24": "24胞体",
+      "hopf": "Hopf纤维化",
+      "vault4d": "四维穹顶"
+    }
   }
 }

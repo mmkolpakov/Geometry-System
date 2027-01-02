@@ -16,6 +16,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { UI_STRINGS } from "../../content/uiStrings";
+import labCopy from "../../data/lab-copy.v1.json" with { type: "json" };
 import { CANON_VERDICT_LABELS, CANON_VS_REALITY } from "../../content/canonVsReality";
 import {
   BUILTIN_CLASSROOM_MISSIONS,
@@ -38,127 +39,12 @@ import {
 import { ModalDialog } from "../primitives/PlatformPrimitives";
 import { CinemaRecorderTab } from "./CinemaRecorderTab";
 import { StarShareTab } from "./StarShareTab";
-
 /** Localized ON/OFF toggle label for Lab modal switches. */
 export function formatLabToggleLabel(active: boolean, locale: Locale): string {
   const arch = UI_STRINGS[locale].archAudit;
   return active ? arch.labOn : arch.labOff;
 }
-
-const LAB_COPY: Record<
-  Locale,
-  {
-    title: string;
-    subtitle: string;
-    close: string;
-    tabs: Record<LabTabId, string>;
-    importIntro: string;
-    uploadFile: string;
-    pastePlaceholder: string;
-    validateBtn: string;
-    applyBtn: string;
-    exportBtn: string;
-    schemaBtn: string;
-    resetBtn: string;
-    templatesHeading: string;
-    appliedMsg: string;
-    launchStep: string;
-    showIn3d: string;
-    canonLabel: string;
-    realityLabel: string;
-    truthSwitch: string;
-    truthDesc: string;
-  }
-> = {
-  ru: {
-    title: "Лаборатория и расширения",
-    subtitle: "Импорт конфигураций · Миссии 5×15 · Поиск звёзд · Канон vs Наука · Запись",
-    close: "Закрыть",
-    tabs: {
-      import: "Импорт / API",
-      missions: "Миссии 5×15",
-      stars: "Звезда и открытка",
-      compare: "Канон vs Наука",
-      record: "Запись",
-    },
-    importIntro:
-      "Точки расширения по стандартам индустрии: загрузите или вставьте CCSDS OMM JSON, NORAD 3LE/TLE, REBOUND N-body JSON/CSV, Gaia/IVOA CSV, FLRW/CPL космологию или EphemerisConfigV1 (JSON Schema 2020-12).",
-    uploadFile: "Загрузить файл",
-    pastePlaceholder: "Вставьте CCSDS OMM JSON, NORAD TLE, REBOUND N-body JSON/CSV, Gaia CSV или MissionPack JSON...",
-    validateBtn: "Проверить",
-    applyBtn: "Применить в сцену",
-    exportBtn: "Экспорт .ephemeris.json",
-    schemaBtn: "JSON Schema v1",
-    resetBtn: "Сброс к канону 2026",
-    templatesHeading: "Готовые шаблоны (1 клик)",
-    appliedMsg: "Конфигурация применена в активную сцену.",
-    launchStep: "Открыть шаг",
-    showIn3d: "Показать в 3D",
-    canonLabel: "Канон трилогии",
-    realityLabel: "Астрофизика 2026",
-    truthSwitch: "Режим «Наука» (без bloom + телеметрия)",
-    truthDesc: "Отключает киношную засветку и выводит живые физические константы поверх 3D-сцены.",
-  },
-  en: {
-    title: "Observatory Lab & Extensions",
-    subtitle: "Config Import · 5×15 Missions · Star Finder · Canon vs Reality · Recorder",
-    close: "Close",
-    tabs: {
-      import: "Import / API",
-      missions: "5×15 Missions",
-      stars: "Stars & Postcard",
-      compare: "Canon vs Science",
-      record: "Recorder",
-    },
-    importIntro:
-      "Industry-standard extension points: drop or paste CCSDS OMM JSON, NORAD 3LE/TLE, REBOUND N-body JSON/CSV, Gaia/IVOA CSV, FLRW/CPL cosmology, or EphemerisConfigV1 (JSON Schema Draft 2020-12).",
-    uploadFile: "Upload file",
-    pastePlaceholder: "Paste CCSDS OMM JSON, NORAD TLE, REBOUND N-body JSON/CSV, Gaia CSV, or MissionPack JSON...",
-    validateBtn: "Validate",
-    applyBtn: "Apply to scene",
-    exportBtn: "Export .ephemeris.json",
-    schemaBtn: "JSON Schema v1",
-    resetBtn: "Reset canonical 2026",
-    templatesHeading: "1-click standard templates",
-    appliedMsg: "Configuration applied to the live 3D scene.",
-    launchStep: "Launch step",
-    showIn3d: "Show in 3D",
-    canonLabel: "Trilogy Canon",
-    realityLabel: "2026 Astrophysics",
-    truthSwitch: "Science Truth Overlay (bloom off + live telemetry)",
-    truthDesc: "Disables cinematic bloom glare and displays exact live physical invariants.",
-  },
-  "zh-CN": {
-    title: "实验室与扩展接口",
-    subtitle: "配置导入 · 5×15实验任务 · 恒星明信片 · 设定与实证对比 · 录屏",
-    close: "关闭",
-    tabs: {
-      import: "导入 / 接口",
-      missions: "5×15 任务",
-      stars: "恒星与明信片",
-      compare: "原著 vs 实证",
-      record: "录制视频",
-    },
-    importIntro:
-      "支持行业标准配置扩展：导入或粘贴 CCSDS OMM JSON、NORAD 3LE/TLE、REBOUND 三体 JSON/CSV、Gaia CSV、CPL 宇宙学 JSON 或 EphemerisConfigV1。",
-    uploadFile: "选择文件",
-    pastePlaceholder: "粘贴 CCSDS OMM JSON、NORAD TLE、REBOUND N-body JSON/CSV、Gaia CSV 或任务包 JSON...",
-    validateBtn: "校验格式",
-    applyBtn: "应用到 3D 场景",
-    exportBtn: "导出 .ephemeris.json",
-    schemaBtn: "JSON Schema v1",
-    resetBtn: "恢复2026标准数据",
-    templatesHeading: "一键标准示例",
-    appliedMsg: "配置已成功载入当前 3D 场景。",
-    launchStep: "前往步骤",
-    showIn3d: "在 3D 中演示",
-    canonLabel: "三体原著设定",
-    realityLabel: "2026 实证天体物理",
-    truthSwitch: "科学模式（关闭辉光 + 实时参数条）",
-    truthDesc: "关闭电影辉光并在画面顶部显示精确物理不变量。",
-  },
-};
-
+const LAB_COPY = labCopy.observatoryLab;
 export function ObservatoryLabModal({
   onCaptureWallpaper,
 }: {
@@ -196,7 +82,6 @@ export function ObservatoryLabModal({
   const [parseResult, setParseResult] = useState<ImportResult | null>(null);
   const [appliedFlash, setAppliedFlash] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-
   const open = state.activeModal === "lab";
   const copy = LAB_COPY[state.locale];
   const activePresetMeta = useMemo(() => {
@@ -206,21 +91,18 @@ export function ObservatoryLabModal({
       hash: computeStarSystemHash(preset).slice(0, 8),
     };
   }, [state.activeStarSystemId, state.customStarSystem]);
-
   const allMissions = useMemo(() => {
     const builtins = BUILTIN_CLASSROOM_MISSIONS.map((m) =>
       localizeBuiltinMission(m, state.locale),
     );
     return [...state.customMissions, ...builtins];
   }, [state.customMissions, state.locale]);
-
   const runValidate = (text = rawInput, fname = filename) => {
     setAppliedFlash(false);
     const res = defaultImporterRegistry.parseAuto(text, { filename: fname });
     setParseResult(res);
     return res;
   };
-
   const handleFileChange = async (file: File | undefined) => {
     if (!file) return;
     const text = await file.text();
@@ -228,14 +110,12 @@ export function ObservatoryLabModal({
     setFilename(file.name);
     runValidate(text, file.name);
   };
-
   const handleApplyImport = () => {
     const res = parseResult?.ok ? parseResult : runValidate();
     if (!res.ok || !res.data) return;
     state.applyImportedConfig(res.data);
     setAppliedFlash(true);
   };
-
   const handleExportSnapshot = () => {
     const json = exportObservatoryConfigV1({
       name: "Ephemeris Observatory Config",
@@ -269,7 +149,6 @@ export function ObservatoryLabModal({
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-
   const tabMeta: Array<{ id: LabTabId; icon: typeof Upload }> = [
     { id: "import", icon: Upload },
     { id: "missions", icon: BookOpen },
@@ -277,7 +156,6 @@ export function ObservatoryLabModal({
     { id: "compare", icon: Scale },
     { id: "record", icon: Video },
   ];
-
   return (
     <ModalDialog
       open={open}
@@ -308,7 +186,6 @@ export function ObservatoryLabModal({
             <X size={16} />
           </button>
         </div>
-
         {/* Science Truth quick switch */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber/25 bg-amber/8 px-3 py-2">
           <div>
@@ -329,7 +206,6 @@ export function ObservatoryLabModal({
             {formatLabToggleLabel(state.truthOverlay, state.locale)}
           </button>
         </div>
-
         {/* Tab strip */}
         <div
           role="tablist"
@@ -357,12 +233,10 @@ export function ObservatoryLabModal({
             );
           })}
         </div>
-
         {/* TAB 1: Industry-Standard Config Importer & Extension Points */}
         {state.labTab === "import" && (
           <div className="space-y-3.5">
             <p className="text-xs leading-relaxed text-ink-secondary">{copy.importIntro}</p>
-
             {/* 7 1-click industry templates */}
             <div>
               <div className="mb-1.5 text-micro font-semibold tracking-wider text-ink-muted uppercase">
@@ -391,7 +265,6 @@ export function ObservatoryLabModal({
                 ))}
               </div>
             </div>
-
             {/* File upload / paste box */}
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -423,7 +296,8 @@ export function ObservatoryLabModal({
                   href="./schemas/ephemeris-config-v1.schema.json"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-ink-secondary hover:border-white/30 hover:text-white"
+                  className={["inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3",
+                    "py-1.5 text-xs font-medium text-ink-secondary hover:border-white/30 hover:text-white"].join(" ")}
                 >
                   <FileCode2 size={13} />
                   <span>{copy.schemaBtn}</span>
@@ -443,7 +317,6 @@ export function ObservatoryLabModal({
                   </button>
                 )}
               </div>
-
               <textarea
                 rows={6}
                 value={rawInput}
@@ -453,9 +326,9 @@ export function ObservatoryLabModal({
                 }}
                 placeholder={copy.pastePlaceholder}
                 data-testid="import-raw-textarea"
-                className="w-full rounded-xl border border-white/15 bg-slate-950/80 p-2.5 font-mono text-micro leading-relaxed text-ink-primary placeholder:text-ink-muted focus:border-amber/60 focus:outline-none"
+                className={["w-full rounded-xl border border-white/15 bg-slate-950/80 p-2.5 font-mono text-micro",
+                  "leading-relaxed text-ink-primary placeholder:text-ink-muted focus:border-amber/60 focus:outline-none"].join(" ")}
               />
-
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -478,7 +351,6 @@ export function ObservatoryLabModal({
                   <span className="text-xs font-medium text-ok">{copy.appliedMsg}</span>
                 )}
               </div>
-
               {parseResult && (
                 <div
                   className={`rounded-xl border p-2.5 text-xs ${
@@ -540,7 +412,6 @@ export function ObservatoryLabModal({
             </div>
           </div>
         )}
-
         {/* TAB 2: Classroom 5x15 Missions (isolated subscriber so non-mission tabs skip 41.7Hz sim ticks) */}
         {state.labTab === "missions" && (
           <LabMissionsTab
@@ -549,12 +420,10 @@ export function ObservatoryLabModal({
             onLaunchStep={state.applyDeepLinkQuery}
           />
         )}
-
         {/* TAB 3: Star Finder & Shareable PNG Postcard */}
         {state.labTab === "stars" && (
           <StarShareTab onCaptureWallpaper={onCaptureWallpaper} />
         )}
-
         {/* TAB 4: Canon vs 2026 Reality Split-Compare */}
         {state.labTab === "compare" && (
           <div className="space-y-2.5">
@@ -608,10 +477,8 @@ export function ObservatoryLabModal({
             })}
           </div>
         )}
-
         {/* TAB 5: Cinema Recorder (16:9 / 9:16 WebM) */}
         {state.labTab === "record" && <CinemaRecorderTab />}
-
         <div
           data-testid="lab-runtime-telemetry"
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-inset/70 px-3 py-1.5 font-mono-tabular text-micro text-ink-secondary"
@@ -625,7 +492,6 @@ export function ObservatoryLabModal({
     </ModalDialog>
   );
 }
-
 function LabMissionsTab({
   missions,
   launchLabel,
@@ -693,7 +559,8 @@ function LabMissionsTab({
                       <button
                         type="button"
                         onClick={() => onLaunchStep(step.query!)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber/40 bg-amber/12 px-2 py-1 text-micro font-medium text-amber-bright hover:bg-amber/25"
+                        className={["inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber/40",
+                          "bg-amber/12 px-2 py-1 text-micro font-medium text-amber-bright hover:bg-amber/25"].join(" ")}
                       >
                         <Play size={11} />
                         <span>{launchLabel}</span>

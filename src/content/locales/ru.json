@@ -652,5 +652,29 @@
     "cccBoundaryLabel": "Граница перезапуска (эон → эон)",
     "cccHawkingLabel": "Кольца Хокинга (гипотеза следов ЧД)",
     "alphaCenA": "Альфа Центавра A"
+  },
+  "manifestLabels": {
+    "preset": {
+      "chaotic": "Хаотическая конфигурация",
+      "figureEight": "Восьмёрка",
+      "lagrange": "Точки Лагранжа",
+      "alphaCentauri": "Альфа Центавра",
+      "pianoTrio": "Фортепианное трио",
+      "butterfly": "Бабочка",
+      "brouckeA2": "Бруке A2",
+      "brouckeRosette": "Розетка Бруке",
+      "kozaiLidov": "Козаи — Лидов"
+    },
+    "integrator": {
+      "yoshida4": "Йошида 4",
+      "rk4": "Рунге — Кутта 4"
+    },
+    "dim": {
+      "tesseract": "Тессеракт",
+      "cell16": "16-ячеечник",
+      "cell24": "24-ячеечник",
+      "hopf": "Расслоение Хопфа",
+      "vault4d": "4D-сейф"
+    }
   }
 }

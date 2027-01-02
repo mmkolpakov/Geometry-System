@@ -13,13 +13,12 @@ import {
   type PerformanceMode,
   type SpoilerTier,
 } from "../../state/observatoryStore";
-
+import { Popover } from "../primitives/PlatformPrimitives";
 const LOCALE_LABELS: Record<Locale, string> = {
   ru: "RU",
   en: "EN",
   "zh-CN": "中文",
 };
-
 export function SettingsPopover() {
   const {
     locale,
@@ -54,19 +53,16 @@ export function SettingsPopover() {
       toggleHelp: s.toggleHelp,
     })),
   );
-
   const { open, setOpen, wrapRef, triggerRef } = useDismissablePopover();
   const [copied, setCopied] = useState(false);
   const ui = UI_STRINGS[locale];
   const labLabel =
     ui.archAudit.lab;
-
   useEffect(() => {
     if (!copied) return;
     const t = window.setTimeout(() => setCopied(false), 1800);
     return () => window.clearTimeout(t);
   }, [copied]);
-
   const handleCopyShare = async () => {
     try {
       if (!navigator.clipboard?.writeText) return;
@@ -78,7 +74,6 @@ export function SettingsPopover() {
       // Clipboard API may be blocked in restricted contexts
     }
   };
-
   return (
     <div ref={wrapRef} className="sm:relative">
       <button
@@ -97,18 +92,16 @@ export function SettingsPopover() {
         <Settings size={14} className={open ? "text-amber" : "text-ink-secondary"} />
         <span className="hidden font-mono-tabular uppercase sm:inline">{LOCALE_LABELS[locale]}</span>
       </button>
-
-      {open && (
-        <div
+      <Popover open={open}
           role="dialog"
           data-testid="settings-popover"
           aria-label={ui.settingsTitle}
-          className="obs-panel obs-scroll absolute inset-x-0 top-full z-(--z-popover) mt-2 max-h-[min(78dvh,calc(100dvh-5rem))] w-auto space-y-3 overflow-y-auto rounded-2xl bg-panel-bar/96 p-3.5 text-xs text-ink-primary shadow-2xl backdrop-blur-xl sm:left-auto sm:right-0 sm:w-72"
+          className={["obs-panel obs-scroll absolute inset-x-0 top-full z-(--z-popover) mt-2 max-h-[min(78dvh,calc(100dvh-5rem))] w-auto space-y-3",
+            "overflow-y-auto rounded-2xl bg-panel-bar/96 p-3.5 text-xs text-ink-primary shadow-2xl backdrop-blur-xl sm:left-auto sm:right-0 sm:w-72"].join(" ")}
         >
           <div className="font-semibold tracking-wider uppercase text-amber">
             {ui.settingsTitle}
           </div>
-
           <div className="space-y-1">
             <div className="text-ink-muted">{ui.languageLabel}</div>
             <div
@@ -134,7 +127,6 @@ export function SettingsPopover() {
               ))}
             </div>
           </div>
-
           <label className="block space-y-1">
             <span className="text-ink-muted">{ui.spoilerGroupLabel}</span>
             <select
@@ -151,7 +143,6 @@ export function SettingsPopover() {
               ))}
             </select>
           </label>
-
           <div className="space-y-1">
             <div className="text-ink-muted">{ui.performanceLabel}</div>
             <div
@@ -221,7 +212,6 @@ export function SettingsPopover() {
               </span>
             </button>
           </div>
-
           <div className="grid grid-cols-1 gap-1.5 border-t border-white/10 pt-2.5">
             <button
               type="button"
@@ -230,7 +220,8 @@ export function SettingsPopover() {
                 openLab();
                 setOpen(false);
               }}
-              className="obs-touch-target flex items-center gap-2 rounded-lg border border-accent/25 bg-accent/8 px-3 py-2 text-xs text-accent-paper transition hover:bg-accent/16 sm:hidden"
+              className={["obs-touch-target flex items-center gap-2 rounded-lg border border-accent/25",
+                "bg-accent/8 px-3 py-2 text-xs text-accent-paper transition hover:bg-accent/16 sm:hidden"].join(" ")}
             >
               <FlaskConical size={13} className="shrink-0 text-amber" />
               <span>{labLabel}</span>
@@ -242,7 +233,8 @@ export function SettingsPopover() {
                 toggleHelp();
                 setOpen(false);
               }}
-              className="obs-touch-target flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white lg:hidden"
+              className={["obs-touch-target flex items-center gap-2 rounded-lg border border-white/10 bg-white/5",
+                "px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white lg:hidden"].join(" ")}
             >
               <CircleQuestionMark size={13} className="shrink-0 text-ink-muted" />
               <span>{ui.helpButton}</span>
@@ -253,7 +245,8 @@ export function SettingsPopover() {
                 requestCameraReset();
                 setOpen(false);
               }}
-              className="obs-touch-target flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white"
+              className={["obs-touch-target flex items-center gap-2 rounded-lg border border-white/10",
+                "bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white"].join(" ")}
             >
               <RotateCcw size={13} className="shrink-0 text-amber" />
               <span>{ui.resetView}</span>
@@ -261,7 +254,8 @@ export function SettingsPopover() {
             <button
               type="button"
               onClick={() => void handleCopyShare()}
-              className="obs-touch-target flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white"
+              className={["obs-touch-target flex items-center gap-2 rounded-lg border border-white/10",
+                "bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white"].join(" ")}
             >
               {copied ? <Check size={13} className="shrink-0 text-ok" /> : <Share2 size={13} className="shrink-0 text-accent" />}
               <span>{copied ? ui.copied : ui.share}</span>
@@ -272,14 +266,14 @@ export function SettingsPopover() {
                 togglePresentationMode();
                 setOpen(false);
               }}
-              className="obs-touch-target flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white"
+              className={["obs-touch-target flex items-center gap-2 rounded-lg border border-white/10",
+                "bg-white/5 px-3 py-2 text-xs text-ink-secondary transition hover:bg-white/12 hover:text-white"].join(" ")}
             >
               <EyeOff size={13} className="shrink-0 text-ink-muted" />
               <span>{ui.presentation}</span>
             </button>
           </div>
-        </div>
-      )}
+        </Popover>
     </div>
   );
 }

@@ -43,12 +43,18 @@ export function SceneClarityPassport() {
   }, [act, clarityReplayCounter]);
   if (!(ABSTRACT_CLARITY_ACTS as readonly string[]).includes(act) || !hudCollapsed || tomokoOpen || presentationMode || activeModal !== "none") return null;
   const spec = ABSTRACT_CLARITY_SPECS[act as keyof typeof ABSTRACT_CLARITY_SPECS];
-  const headings = { ru: { physical: "масштаб", topological: "топология", replay: "Повторить цикл ясности", passport: "Паспорт ясности сцены" }, en: { physical: "scale", topological: "topology", replay: "Replay clarity cycle", passport: "Scene clarity passport" }, "zh-CN": { physical: "尺度", topological: "拓扑", replay: "重播清晰循环", passport: "场景清晰护照" } }[locale];
+  const headings = {
+    ru: { physical: "масштаб", topological: "топология", replay: "Повторить цикл ясности", passport: "Паспорт ясности сцены" },
+    en: { physical: "scale", topological: "topology", replay: "Replay clarity cycle", passport: "Scene clarity passport" },
+    "zh-CN": { physical: "尺度", topological: "拓扑", replay: "重播清晰循环", passport: "场景清晰护照" },
+  }[locale];
   return (
     <section data-testid="scene-clarity-passport" data-phase={phase} aria-label={headings.passport} className="clarity-passport">
       <div className="clarity-header">
         <div className="clarity-kicker">{spec.scaleKind === "topological" ? headings.topological : headings.physical}</div>
-        <button type="button" data-testid="scene-clarity-replay" onClick={replayClarityCycle} className="clarity-replay" aria-label={headings.replay} title={headings.replay}>↺</button>
+        <button type="button" data-testid="scene-clarity-replay" onClick={replayClarityCycle} className="clarity-replay" aria-label={headings.replay} title={headings.replay}>
+          ↺
+        </button>
       </div>
       <div className="clarity-scale">
         {(Object.keys(spec.phases) as Array<"object" | "process" | "scale">).map((key, index) => (

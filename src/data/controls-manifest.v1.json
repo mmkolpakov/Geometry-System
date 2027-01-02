@@ -1,0 +1,574 @@
+{
+  "schemaVersion": "controls-manifest.v1",
+  "acts": {
+    "red-coast": {
+      "controls": [
+        {
+          "type": "toggle",
+          "depth": "L1",
+          "key": "solarPhysicalScale",
+          "labelKey": "scalePhysical",
+          "extraPatch": {
+            "solarFramePreset": null
+          },
+          "testId": "solar-scale-toggle",
+          "offLabelKey": "scaleOrrery",
+          "postAction": "requestFlyToSelected"
+        }
+      ]
+    },
+    "three-suns": {
+      "controls": [
+        {
+          "type": "preset",
+          "depth": "L1",
+          "key": "triplePreset",
+          "labelKey": "manifestLabels.preset.chaotic",
+          "options": [
+            {
+              "id": "chaotic",
+              "labelKey": "presets.chaotic",
+              "testId": "manifest-triplePreset-chaotic"
+            },
+            {
+              "id": "alpha-centauri",
+              "labelKey": "presets.alpha-centauri",
+              "testId": "manifest-triplePreset-alpha-centauri"
+            },
+            {
+              "id": "figure-eight",
+              "labelKey": "presets.figure-eight",
+              "testId": "manifest-triplePreset-figure-eight"
+            },
+            {
+              "id": "lagrange",
+              "labelKey": "presets.lagrange",
+              "testId": "manifest-triplePreset-lagrange"
+            },
+            {
+              "id": "butterfly",
+              "labelKey": "presets.butterfly",
+              "testId": "manifest-triplePreset-butterfly"
+            },
+            {
+              "id": "broucke-a2",
+              "labelKey": "presets.broucke-a2",
+              "testId": "manifest-triplePreset-broucke-a2"
+            },
+            {
+              "id": "broucke-rosette",
+              "labelKey": "presets.broucke-rosette",
+              "testId": "manifest-triplePreset-broucke-rosette"
+            },
+            {
+              "id": "kozai-lidov",
+              "labelKey": "presets.kozai-lidov",
+              "testId": "manifest-triplePreset-kozai-lidov"
+            },
+            {
+              "id": "piano-trio-3d",
+              "labelKey": "presets.piano-trio-3d",
+              "testId": "manifest-triplePreset-piano-trio-3d"
+            }
+          ],
+          "storeAction": "selectTriplePreset",
+          "colsClass": "grid-cols-2"
+        },
+        {
+          "type": "segmented",
+          "depth": "L2",
+          "key": "integrator",
+          "labelKey": "integratorLabel",
+          "options": [
+            {
+              "id": "yoshida4",
+              "labelKey": "manifestLabels.integrator.yoshida4",
+              "testId": "manifest-integrator-yoshida4"
+            },
+            {
+              "id": "rk4",
+              "labelKey": "manifestLabels.integrator.rk4",
+              "testId": "manifest-integrator-rk4"
+            }
+          ]
+        },
+        {
+          "type": "slider",
+          "depth": "L1",
+          "key": "perturbationVx",
+          "labelKey": "perturbationLabel",
+          "min": 0,
+          "max": 0.05,
+          "step": 0.001,
+          "tone": "cyan",
+          "hintKey": "perturbationLabel",
+          "format": "fixed-3",
+          "testId": "manifest-perturbation-vx"
+        }
+      ]
+    },
+    "surface-sky": {
+      "controls": [
+        {
+          "type": "preset",
+          "depth": "L1",
+          "key": "triplePreset",
+          "labelKey": "manifestLabels.preset.chaotic",
+          "options": [
+            {
+              "id": "chaotic",
+              "labelKey": "presets.chaotic",
+              "testId": "manifest-triplePreset-chaotic"
+            },
+            {
+              "id": "alpha-centauri",
+              "labelKey": "presets.alpha-centauri",
+              "testId": "manifest-triplePreset-alpha-centauri"
+            },
+            {
+              "id": "figure-eight",
+              "labelKey": "presets.figure-eight",
+              "testId": "manifest-triplePreset-figure-eight"
+            },
+            {
+              "id": "lagrange",
+              "labelKey": "presets.lagrange",
+              "testId": "manifest-triplePreset-lagrange"
+            },
+            {
+              "id": "butterfly",
+              "labelKey": "presets.butterfly",
+              "testId": "manifest-triplePreset-butterfly"
+            },
+            {
+              "id": "broucke-a2",
+              "labelKey": "presets.broucke-a2",
+              "testId": "manifest-triplePreset-broucke-a2"
+            },
+            {
+              "id": "broucke-rosette",
+              "labelKey": "presets.broucke-rosette",
+              "testId": "manifest-triplePreset-broucke-rosette"
+            },
+            {
+              "id": "kozai-lidov",
+              "labelKey": "presets.kozai-lidov",
+              "testId": "manifest-triplePreset-kozai-lidov"
+            },
+            {
+              "id": "piano-trio-3d",
+              "labelKey": "presets.piano-trio-3d",
+              "testId": "manifest-triplePreset-piano-trio-3d"
+            }
+          ],
+          "storeAction": "selectTriplePreset",
+          "colsClass": "grid-cols-2"
+        },
+        {
+          "type": "slider",
+          "depth": "L1",
+          "key": "surfaceFov",
+          "labelKey": "surfaceZoomLabel",
+          "min": 20,
+          "max": 120,
+          "step": 1,
+          "tone": "cyan",
+          "hintKey": "surfaceZoomLabel",
+          "format": "integer",
+          "testId": "manifest-surface-fov"
+        }
+      ]
+    },
+    "droplet-qcd": {
+      "controls": [
+        {
+          "type": "segmented",
+          "depth": "L1",
+          "key": "dropletView",
+          "labelKey": "dropletExterior",
+          "options": [
+            {
+              "id": "exterior",
+              "labelKey": "dropletExterior",
+              "testId": "manifest-dropletView-exterior"
+            },
+            {
+              "id": "pasta",
+              "labelKey": "dropletPasta",
+              "testId": "manifest-dropletView-pasta"
+            }
+          ]
+        },
+        {
+          "type": "segmented",
+          "depth": "L1",
+          "key": "dropletScenario",
+          "labelKey": "dropletBattleLabel",
+          "options": [
+            {
+              "id": "inspect",
+              "labelKey": "dropletInspectLabel",
+              "testId": "droplet-inspect-btn",
+              "extraPatch": {
+                "dropletView": "exterior"
+              },
+              "pulseSound": "chime"
+            },
+            {
+              "id": "battle",
+              "labelKey": "dropletBattleLabel",
+              "testId": "droplet-battle-btn",
+              "extraPatch": {
+                "dropletView": "exterior"
+              },
+              "pulseSound": "braaam"
+            },
+            {
+              "id": "swordholder",
+              "labelKey": "dropletSwordholderLabel",
+              "testId": "droplet-swordholder-btn",
+              "extraPatch": {
+                "dropletView": "exterior"
+              },
+              "pulseSound": "braaam"
+            }
+          ],
+          "when": {
+            "key": "dropletView",
+            "equals": "exterior"
+          }
+        }
+      ]
+    },
+    "dark-forest": {
+      "controls": [
+        {
+          "type": "slider",
+          "depth": "L1",
+          "key": "radioYear",
+          "labelKey": "radioYearLabel",
+          "min": 1936,
+          "max": 2210,
+          "step": 1,
+          "tone": "cyan",
+          "hintKey": "radioYearLabel",
+          "format": "integer",
+          "testId": "manifest-radio-year"
+        },
+        {
+          "type": "slider",
+          "depth": "L2",
+          "key": "techDoublingYears",
+          "labelKey": "techDoublingsLabel",
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "format": "integer",
+          "testId": "manifest-tech-doubling",
+          "hintKey": "techDoublingsLabel"
+        }
+      ]
+    },
+    "photoid-time": {
+      "controls": [
+        {
+          "type": "segmented",
+          "depth": "L1",
+          "key": "photoidMode",
+          "labelKey": "photoidMassL1Label",
+          "options": [
+            {
+              "id": "strike",
+              "labelKey": "focusStarStrike",
+              "testId": "photoid-mode-strike",
+              "extraPatch": {
+                "photoidFocus": "system"
+              }
+            },
+            {
+              "id": "dilation",
+              "labelKey": "focusGargantua",
+              "testId": "photoid-mode-dilation",
+              "extraPatch": {
+                "photoidFocus": "gargantua"
+              }
+            }
+          ]
+        },
+        {
+          "type": "slider",
+          "depth": "L1",
+          "key": "photoidSpeedNines",
+          "labelKey": "photoidSpeedL1Label",
+          "min": 1,
+          "max": 16,
+          "step": 1,
+          "tone": "cyan",
+          "hintKey": "photoidSpeedL1Label",
+          "format": "integer",
+          "testId": "manifest-photoid-speed",
+          "when": {
+            "key": "photoidMode",
+            "equals": "strike"
+          }
+        },
+        {
+          "type": "slider",
+          "depth": "L1",
+          "key": "dilationRsRatio",
+          "labelKey": "dilationRsLabel",
+          "min": 0,
+          "max": 0.98,
+          "step": 0.01,
+          "format": "fixed-2",
+          "testId": "manifest-rs-ratio",
+          "when": {
+            "key": "photoidMode",
+            "equals": "dilation"
+          }
+        }
+      ]
+    },
+    "geometry-cosmos": {
+      "controls": [
+        {
+          "type": "slider",
+          "depth": "L1",
+          "key": "curvatureK",
+          "labelKey": "curvatureLabel",
+          "when": [
+            {
+              "key": "warpMode",
+              "equals": false
+            },
+            {
+              "key": "gwRipples",
+              "equals": false
+            }
+          ],
+          "min": -1,
+          "max": 1,
+          "step": 0.01,
+          "tone": "cyan",
+          "hintKey": "controlHints.curvatureK",
+          "format": "fixed-2",
+          "testId": "manifest-curvature-k",
+          "hideHintOnL1": true
+        },
+        {
+          "type": "segmented",
+          "depth": "L1",
+          "key": "geometryProbe",
+          "labelKey": "curvatureModeLabel",
+          "when": [
+            {
+              "key": "warpMode",
+              "equals": false
+            },
+            {
+              "key": "gwRipples",
+              "equals": false
+            }
+          ],
+          "options": [
+            {
+              "id": "triangle",
+              "labelKey": "geometryProbeLabels.triangle",
+              "testId": "geom-probe-triangle"
+            },
+            {
+              "id": "circle",
+              "labelKey": "geometryProbeLabels.circle",
+              "testId": "geom-probe-circle"
+            },
+            {
+              "id": "parallels",
+              "labelKey": "geometryProbeLabels.parallels",
+              "testId": "geom-probe-parallels"
+            }
+          ]
+        },
+        {
+          "type": "toggle",
+          "depth": "L3",
+          "key": "warpMode",
+          "labelKey": "warpShortLabel"
+        }
+      ]
+    },
+    "dimensions": {
+      "controls": [
+        {
+          "type": "segmented",
+          "depth": "L1",
+          "key": "dimMode",
+          "labelKey": "sliceTopologyLabel",
+          "options": [
+            {
+              "id": "slice4d",
+              "labelKey": "sliceTopologyLabel",
+              "testId": "manifest-dimMode-slice4d"
+            },
+            {
+              "id": "flatten2d",
+              "labelKey": "flatten2dLabel",
+              "testId": "manifest-dimMode-flatten2d"
+            }
+          ]
+        },
+        {
+          "type": "segmented",
+          "depth": "L1",
+          "key": "dimObject",
+          "labelKey": "sliceTopologyLabel",
+          "options": [
+            {
+              "id": "tesseract",
+              "labelKey": "manifestLabels.dim.tesseract",
+              "testId": "manifest-dimObject-tesseract",
+              "extraPatch": {
+                "dimIsoclinic": false
+              }
+            },
+            {
+              "id": "cell16",
+              "labelKey": "manifestLabels.dim.cell16",
+              "testId": "manifest-dimObject-cell16",
+              "extraPatch": {
+                "dimIsoclinic": false
+              }
+            },
+            {
+              "id": "cell24",
+              "labelKey": "manifestLabels.dim.cell24",
+              "testId": "manifest-dimObject-cell24",
+              "extraPatch": {
+                "dimIsoclinic": false
+              }
+            },
+            {
+              "id": "hopf",
+              "labelKey": "manifestLabels.dim.hopf",
+              "testId": "manifest-dimObject-hopf",
+              "extraPatch": {
+                "dimIsoclinic": true
+              }
+            },
+            {
+              "id": "vault4d",
+              "labelKey": "manifestLabels.dim.vault4d",
+              "testId": "manifest-dimObject-vault4d",
+              "extraPatch": {
+                "dimIsoclinic": false
+              }
+            }
+          ],
+          "when": {
+            "key": "dimMode",
+            "equals": "slice4d"
+          }
+        },
+        {
+          "type": "slider",
+          "depth": "L1",
+          "key": "flattenProgress",
+          "labelKey": "flattenL1Label",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "tone": "cyan",
+          "hintKey": "flattenL1Label",
+          "format": "percent",
+          "testId": "manifest-flatten-progress",
+          "when": {
+            "key": "dimMode",
+            "equals": "flatten2d"
+          },
+          "extraPatch": {
+            "flattenAnimating": false
+          }
+        }
+      ]
+    },
+    "pocket-universe": {
+      "controls": [
+        {
+          "type": "slider",
+          "depth": "L1",
+          "key": "pocketMassWithdrawnPct",
+          "labelKey": "pocketWithdrawnL1Label",
+          "min": 0,
+          "max": 44,
+          "step": 1,
+          "tone": "cyan",
+          "hintKey": "pocketWithdrawnL1Label",
+          "format": "integer",
+          "testId": "manifest-pocket-withdrawn"
+        },
+        {
+          "type": "segmented",
+          "depth": "L1",
+          "key": "wormholeView",
+          "labelKey": "wormholeViewLabels.embedding",
+          "options": [
+            {
+              "id": "embedding",
+              "labelKey": "wormholeViewLabels.embedding",
+              "testId": "manifest-wormholeView-embedding"
+            },
+            {
+              "id": "portal3d",
+              "labelKey": "wormholeViewLabels.portal3d",
+              "testId": "manifest-wormholeView-portal3d"
+            }
+          ]
+        }
+      ]
+    },
+    "redemption-time": {
+      "controls": [
+        {
+          "type": "slider",
+          "depth": "L1",
+          "key": "cccProgress",
+          "labelKey": "cccProgressLabel",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "tone": "cyan",
+          "hintKey": "cccProgressLabel",
+          "format": "percent",
+          "testId": "manifest-ccc-progress",
+          "when": {
+            "key": "act10View",
+            "equals": "ccc-aeons"
+          }
+        },
+        {
+          "type": "segmented",
+          "depth": "L1",
+          "key": "act10View",
+          "labelKey": "act10ViewLabels.ccc-aeons",
+          "options": [
+            {
+              "id": "calabi-yau",
+              "labelKey": "act10ViewLabels.calabi-yau",
+              "testId": "manifest-act10View-calabi-yau"
+            },
+            {
+              "id": "compactification",
+              "labelKey": "act10ViewLabels.compactification",
+              "testId": "manifest-act10View-compactification"
+            },
+            {
+              "id": "ccc-aeons",
+              "labelKey": "act10ViewLabels.ccc-aeons",
+              "testId": "manifest-act10View-ccc-aeons"
+            }
+          ],
+          "colsClass": "grid-cols-3"
+        }
+      ]
+    }
+  }
+}

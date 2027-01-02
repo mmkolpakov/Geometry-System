@@ -20,7 +20,6 @@ import {
 import type { HRStarSample, LandmarkStar, Locale } from "../state/observatoryStore";
 import { PlotCard } from "./components/PlotCard";
 import { SliderControl } from "./primitives/PlatformPrimitives";
-
 function svgPolyline<T>(
   points: readonly T[],
   project: (pt: T, index: number) => readonly [number, number],
@@ -33,7 +32,6 @@ function svgPolyline<T>(
   }
   return d;
 }
-
 function cosmologyTrackPath(
   pts: readonly { tGyr: number; a: number }[],
   yBottom: number,
@@ -45,7 +43,6 @@ function cosmologyTrackPath(
     yBottom - (Math.min(maxA, p.a) / maxA) * ySpan,
   ]);
 }
-
 function PlotFrame({
   width = 260,
   height,
@@ -67,7 +64,6 @@ function PlotFrame({
     </svg>
   );
 }
-
 function AxisLabel({
   x,
   y,
@@ -89,7 +85,6 @@ function AxisLabel({
     </text>
   );
 }
-
 interface AxisGridTick {
   key: string | number;
   pos: number;
@@ -99,7 +94,6 @@ interface AxisGridTick {
   anchor?: "start" | "middle" | "end";
   size?: number;
 }
-
 function AxisGrid({
   orientation,
   span,
@@ -143,7 +137,6 @@ function AxisGrid({
     </>
   );
 }
-
 const DRIFT_GRID_TICKS: readonly AxisGridTick[] = [-10, -6, -2].map((lvl) => ({
   key: lvl,
   pos: 68 - ((lvl + 12) / 12) * 60 - 4,
@@ -153,7 +146,6 @@ const DRIFT_GRID_TICKS: readonly AxisGridTick[] = [-10, -6, -2].map((lvl) => ({
     </>
   ),
 }));
-
 export const EnergyDriftPlot = memo(function EnergyDriftPlot({
   history,
   label,
@@ -170,7 +162,6 @@ export const EnergyDriftPlot = memo(function EnergyDriftPlot({
       return [((pt.t - minT) / spanT) * 260, 64 - ((clamped + 12) / 12) * 60];
     });
   }, [history]);
-
   return (
     <PlotCard title={label} meta="log₁₀|ΔE/E₀|" metaTone="cyan">
       <PlotFrame height={68}>
@@ -182,7 +173,6 @@ export const EnergyDriftPlot = memo(function EnergyDriftPlot({
     </PlotCard>
   );
 });
-
 export const PoincarePlot = memo(function PoincarePlot({
   points,
   title,
@@ -217,7 +207,6 @@ export const PoincarePlot = memo(function PoincarePlot({
     </PlotCard>
   );
 });
-
 export const StoneLeighChart = memo(function StoneLeighChart({
   result,
   title,
@@ -277,12 +266,10 @@ export const StoneLeighChart = memo(function StoneLeighChart({
     </PlotCard>
   );
 });
-
 let cachedLcdmReference: ReturnType<typeof integrateCosmology> | null = null;
 function getLcdmReference() {
   return (cachedLcdmReference ??= integrateCosmology(COSMOLOGY_PRESETS.lcdm));
 }
-
 export const CosmologyPlot = memo(function CosmologyPlot({
   params,
   title,
@@ -300,7 +287,6 @@ export const CosmologyPlot = memo(function CosmologyPlot({
   const todayX = 12 + (14 / 69) * 240;
   const todayY = 88 - (1 / 5) * 78;
   const okDisp = Math.abs(active.omegaK) < 0.005 ? 0 : active.omegaK;
-
   return (
     <PlotCard
       title={title}
@@ -335,7 +321,6 @@ export const CosmologyPlot = memo(function CosmologyPlot({
     </PlotCard>
   );
 });
-
 export const GWBenchmarkChart = memo(function GWBenchmarkChart({
   title,
   locale,
@@ -374,7 +359,6 @@ export const GWBenchmarkChart = memo(function GWBenchmarkChart({
     </PlotCard>
   );
 });
-
 export function NoCommPanel({
   aliceAngleDeg,
   onChangeAngle,
@@ -417,7 +401,6 @@ export function NoCommPanel({
     </PlotCard>
   );
 }
-
 const HR_MIN_LOG_T = Math.log10(2400);
 const HR_MAX_LOG_T = Math.log10(14000);
 const hrToXY = (tempK: number, lumScale: number) => ({
@@ -438,7 +421,6 @@ const HR_SPECTRAL_TICKS: readonly AxisGridTick[] = [
   anchor: "middle",
   size: 8,
 }));
-
 export const GaiaHRDiagram = memo(function GaiaHRDiagram({
   stars,
   selectedLandmark,
@@ -459,12 +441,10 @@ export const GaiaHRDiagram = memo(function GaiaHRDiagram({
       }),
     [stars],
   );
-
   const lmPt = selectedLandmark
     ? hrToXY(selectedLandmark.tempK, Math.max(0.28, Math.min(2.9, (13.0 - selectedLandmark.absMag) / 4.2)))
     : null;
   const sunPt = hrToXY(ASTRO.SOLAR_TEFF_K, (13.0 - 4.83) / 4.2);
-
   return (
     <PlotCard title={title} meta={`${stars.length} ${ui.hrSampleLabel}`} metaTone="cyan">
       <PlotFrame height={108}>
@@ -486,7 +466,6 @@ export const GaiaHRDiagram = memo(function GaiaHRDiagram({
     </PlotCard>
   );
 });
-
 export function PocketMassChart({
   massWithdrawnPct,
   title,
@@ -503,7 +482,6 @@ export function PocketMassChart({
     }),
     [massWithdrawnPct],
   );
-
   return (
     <PlotCard
       title={title}
@@ -536,9 +514,7 @@ export function PocketMassChart({
     </PlotCard>
   );
 }
-
 const CCC_SAMPLES = Array.from({ length: 51 }, (_, i) => i / 50);
-
 export function CCCEntropyPlot({
   progress,
   title,
@@ -560,7 +536,6 @@ export function CCCEntropyPlot({
   const cur = evaluateCCCStage(progress);
   const cx = 12 + progress * 238;
   const cy = 80 - ((cur.logEntropyS - 84) / 42) * 70;
-
   return (
     <PlotCard
       title={title}
@@ -576,14 +551,12 @@ export function CCCEntropyPlot({
     </PlotCard>
   );
 }
-
 const SHAPE_TILT_COS = Math.cos(0.36);
 const SHAPE_TILT_SIN = Math.sin(0.36);
 const projectShapePoint = ([sx, sy, sz]: readonly [number, number, number]): readonly [number, number] => [
   64 + sx * 38,
   48 - (sz * SHAPE_TILT_COS + sy * SHAPE_TILT_SIN) * 38,
 ];
-
 /** Orthographic projection of Montgomery's Shape Sphere S^2 for 3-body configuration ratios. */
 export const ShapeSpherePlot = memo(function ShapeSpherePlot({
   trace,
@@ -596,7 +569,6 @@ export const ShapeSpherePlot = memo(function ShapeSpherePlot({
 }) {
   const path = useMemo(() => svgPolyline(trace, projectShapePoint), [trace]);
   const [hx, hy] = projectShapePoint(trace.length > 0 ? trace[trace.length - 1] : [0, 0, 1]);
-
   return (
     <PlotCard title={title} meta="S²" metaTone="cyan">
       <div data-testid="shape-sphere-plot" className="flex items-center gap-3">

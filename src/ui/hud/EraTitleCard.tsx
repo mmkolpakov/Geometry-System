@@ -97,7 +97,8 @@ export function EraTitleCard() {
       }`}
       style={{
         background:
-          "radial-gradient(ellipse 64% 48% at 50% 50%, color-mix(in oklab, var(--color-canvas) 88%, transparent) 0%, color-mix(in oklab, var(--color-canvas) 56%, transparent) 58%, color-mix(in oklab, var(--color-canvas) 84%, transparent) 100%)",
+          "radial-gradient(ellipse 64% 48% at 50% 50%, color-mix(in oklab, var(--color-canvas) 88%, transparent) 0%, " +
+            "color-mix(in oklab, var(--color-canvas) 56%, transparent) 58%, color-mix(in oklab, var(--color-canvas) 84%, transparent) 100%)",
       }}
     >
       <div className="flex max-w-[38rem] flex-col items-center text-center">

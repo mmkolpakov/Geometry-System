@@ -231,7 +231,8 @@ export function ObservatoryHUD({
 
   if (presentationMode) {
     return (
-      <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-end pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
+      <div className={["pointer-events-none fixed inset-0 z-20 flex flex-col justify-end pt-[max(1rem,env(safe-area-inset-top))]",
+        "pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]"].join(" ")}>
         <div
           data-testid="presentation-toolbar"
           onFocus={() => setBarVisible(true)}
@@ -246,7 +247,8 @@ export function ObservatoryHUD({
               data-testid="save-wallpaper-4k-button"
               disabled={capturing}
               onClick={() => void handleSaveWallpaper()}
-              className="obs-bar obs-touch-target flex items-center gap-1.5 rounded-xl border-amber/40 px-3 py-2 text-xs font-medium text-amber-bright transition hover:border-amber disabled:opacity-60"
+              className={["obs-bar obs-touch-target flex items-center gap-1.5 rounded-xl border-amber/40 px-3",
+                "py-2 text-xs font-medium text-amber-bright transition hover:border-amber disabled:opacity-60"].join(" ")}
             >
               {savedFlash ? <Check size={14} className="text-ok" /> : <Camera size={14} />}
               <span>{savedFlash ? ui.wallpaperSaved : ui.saveWallpaper}</span>
@@ -275,7 +277,8 @@ export function ObservatoryHUD({
                 type="button"
                 data-testid="stereo-exit-pill"
                 onClick={() => setStereoMode("off")}
-                className="obs-bar obs-touch-target flex items-center gap-1.5 rounded-xl border-amber/55 px-3 py-2 text-xs font-medium text-amber-bright transition hover:border-amber"
+                className={["obs-bar obs-touch-target flex items-center gap-1.5 rounded-xl",
+                  "border-amber/55 px-3 py-2 text-xs font-medium text-amber-bright transition hover:border-amber"].join(" ")}
               >
                 <Glasses size={14} />
                 <span>{ui.stereo.exitStereo}</span>
@@ -321,7 +324,9 @@ export function ObservatoryHUD({
   }
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.625rem,env(safe-area-inset-right))] pb-[max(0.625rem,env(safe-area-inset-bottom))] pl-[max(0.625rem,env(safe-area-inset-left))] sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
+    <div className={["pointer-events-none fixed inset-0 z-20 flex flex-col justify-between",
+      "pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.625rem,env(safe-area-inset-right))] pb-[max(0.625rem,env(safe-area-inset-bottom))]",
+      "pl-[max(0.625rem,env(safe-area-inset-left))] sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]"].join(" ")}>
       {/* Adaptive top edge scrim (no blur rectangle, protects brand over bright planetary limbs) */}
       <div className={`obs-scrim-top pointer-events-none fixed inset-x-0 top-0 z-10 ${act === "surface-sky" || act === "pocket-universe" ? "obs-scrim-top--light h-[88px]" : "h-[156px]"}`} />
 

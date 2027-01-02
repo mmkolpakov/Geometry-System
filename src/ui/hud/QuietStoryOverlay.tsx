@@ -189,7 +189,8 @@ export function QuietStoryOverlay({
             </button>
           </div>
 
-          <div className="pointer-events-auto self-end flex w-full items-center justify-between gap-2.5 text-left sm:w-auto min-w-0 max-w-full break-words rounded-xl border border-accent/20 bg-panel-bar/82 px-3.5 py-2 font-mono-tabular text-caption leading-snug text-ink-warm drop-shadow-[0_1px_6px] drop-shadow-canvas/98 backdrop-blur-md">
+          <div className={["pointer-events-auto self-end flex w-full items-center justify-between gap-2.5 text-left sm:w-auto min-w-0 max-w-full break-words rounded-xl border",
+            "border-accent/20 bg-panel-bar/82 px-3.5 py-2 font-mono-tabular text-caption leading-snug text-ink-warm drop-shadow-[0_1px_6px] drop-shadow-canvas/98 backdrop-blur-md"].join(" ")}>
             <div className="min-w-0 overflow-hidden">
               <div className="-ml-4 flex flex-wrap items-baseline gap-y-0.5">
                 {topSegments.map((seg, segIdx) => (
@@ -252,7 +253,8 @@ export function QuietStoryOverlay({
               aria-controls={!hudCollapsed ? "observatory-inspector" : undefined}
               aria-label={`${consoleLabel} (C)`}
               title={`${consoleLabel} (C)`}
-              className="obs-touch-target obs-console-nudge inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-accent/34 bg-accent/10 px-2 py-1 text-caption font-medium text-accent-strong transition hover:border-accent-strong/75 hover:bg-accent/18 hover:text-ink-strong"
+              className={["obs-touch-target obs-console-nudge inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-accent/34",
+                "bg-accent/10 px-2 py-1 text-caption font-medium text-accent-strong transition hover:border-accent-strong/75 hover:bg-accent/18 hover:text-ink-strong"].join(" ")}
             >
               <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 sm:inline" />
               <span aria-hidden="true" className="sm:hidden">⌃</span>

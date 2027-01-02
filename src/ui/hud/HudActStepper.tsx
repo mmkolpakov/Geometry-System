@@ -87,7 +87,8 @@ export function HudActStepper() {
           disabled={currentIdx <= 0}
           title={ui.prevAct}
           aria-label={ui.prevAct}
-          className="obs-bar obs-touch-target max-sm:min-w-[36px] flex shrink-0 items-center justify-center rounded-xl p-2 text-ink-secondary transition hover:text-white disabled:opacity-35"
+          className={["obs-bar obs-touch-target max-sm:min-w-[36px] flex shrink-0 items-center",
+            "justify-center rounded-xl p-2 text-ink-secondary transition hover:text-white disabled:opacity-35"].join(" ")}
         >
           <ChevronLeft size={15} />
         </button>
@@ -104,7 +105,8 @@ export function HudActStepper() {
                   }
                 : undefined
             }
-            className="obs-scroll flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto overscroll-contain p-1 px-3 scroll-px-4 touch-pan-x sm:justify-start sm:gap-1 sm:pl-3 sm:pr-7 sm:scroll-px-6"
+            className={["obs-scroll flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto",
+              "overscroll-contain p-1 px-3 scroll-px-4 touch-pan-x sm:justify-start sm:gap-1 sm:pl-3 sm:pr-7 sm:scroll-px-6"].join(" ")}
           >
             {OBSERVATORY_ACT_META.map((item, itemIdx) => {
               const active = item.id === act;
@@ -149,7 +151,8 @@ export function HudActStepper() {
           disabled={currentIdx >= ACT_ORDER.length - 1}
           title={ui.nextAct}
           aria-label={ui.nextAct}
-          className="obs-bar obs-touch-target max-sm:min-w-[36px] flex shrink-0 items-center justify-center rounded-xl p-2 text-ink-secondary transition hover:text-white disabled:opacity-35"
+          className={["obs-bar obs-touch-target max-sm:min-w-[36px] flex shrink-0 items-center",
+            "justify-center rounded-xl p-2 text-ink-secondary transition hover:text-white disabled:opacity-35"].join(" ")}
         >
           <ChevronRight size={15} />
         </button>

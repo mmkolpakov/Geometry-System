@@ -130,7 +130,8 @@ export function StereoXRPopover({
           aria-modal="false"
           data-testid="stereo-xr-popover"
           aria-label={s.dialogTitle}
-          className="obs-panel obs-scroll absolute inset-x-0 top-full z-(--z-popover) mt-2 max-h-[min(70dvh,calc(100dvh-5rem))] w-auto space-y-2.5 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-80"
+          className={["obs-panel obs-scroll absolute inset-x-0 top-full z-(--z-popover) mt-2 max-h-[min(70dvh,calc(100dvh-5rem))]",
+            "w-auto space-y-2.5 overflow-y-auto rounded-2xl p-3.5 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-80"].join(" ")}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="font-semibold tracking-wider uppercase text-amber">

@@ -132,7 +132,9 @@ export function HudInspector({
       data-hud-role="inspector"
       data-testid="observatory-inspector"
       aria-label={tomokoUi.controlsHeading}
-      className="obs-panel obs-inspector-shell obs-scroll pointer-events-auto mt-auto h-[clamp(7rem,calc(33dvh-132px),27dvh)] max-h-[min(62dvh,460px)] w-full min-h-0 min-w-0 max-w-full overflow-y-auto overscroll-contain rounded-2xl border-accent/18 px-3 py-1.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:h-[31.9dvh] md:w-[clamp(21rem,23.5vw,32rem)] md:p-3.5 xl:p-4"
+      className={["obs-panel obs-inspector-shell obs-scroll pointer-events-auto mt-auto",
+        "h-[clamp(7rem,calc(33dvh-132px),27dvh)] max-h-[min(62dvh,460px)] w-full min-h-0 min-w-0 max-w-full overflow-y-auto",
+        "overscroll-contain rounded-2xl border-accent/18 px-3 py-1.5 text-ink-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-amber/60 md:h-[31.9dvh] md:w-[clamp(21rem,23.5vw,32rem)] md:p-3.5 xl:p-4"].join(" ")}
     >
       {/* Control Deck Header */}
       <div className="flex shrink-0 items-start justify-between gap-2.5">
@@ -189,7 +191,9 @@ export function HudInspector({
                 requestFlyToSelected();
                 onPulseSound("chime");
               }}
-              className="obs-touch-target flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border border-accent/16 bg-ink-warm/[0.04] px-2 py-1 text-center text-micro leading-[1.15] font-medium whitespace-normal text-ink-warm transition hover:border-accent-strong/55 hover:bg-accent/14 hover:text-ink-strong md:rounded-full md:px-2.5 [@media(pointer:fine)]:md:min-h-[26px] min-h-[44px]"
+              className={["obs-touch-target flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border",
+                "border-accent/16 bg-ink-warm/[0.04] px-2 py-1 text-center text-micro leading-[1.15] font-medium",
+                "whitespace-normal text-ink-warm transition hover:border-accent-strong/55 hover:bg-accent/14 hover:text-ink-strong md:rounded-full md:px-2.5 [@media(pointer:fine)]:md:min-h-[26px] min-h-[44px]"].join(" ")}
             >
               {jump.label}
             </button>
@@ -211,7 +215,9 @@ export function HudInspector({
                 applyStoryBeatQuery(beat.query);
                 onPulseSound("chime");
               }}
-              className="obs-touch-target flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border border-accent/16 bg-ink-warm/[0.04] px-2 py-1 text-center text-micro leading-[1.15] font-medium whitespace-normal text-ink-warm transition hover:border-accent-strong/55 hover:bg-accent/14 hover:text-ink-strong md:rounded-full md:px-2.5 [@media(pointer:fine)]:md:min-h-[26px] min-h-[44px]"
+              className={["obs-touch-target flex min-h-[34px] min-w-0 items-center justify-center rounded-xl border",
+                "border-accent/16 bg-ink-warm/[0.04] px-2 py-1 text-center text-micro leading-[1.15] font-medium",
+                "whitespace-normal text-ink-warm transition hover:border-accent-strong/55 hover:bg-accent/14 hover:text-ink-strong md:rounded-full md:px-2.5 [@media(pointer:fine)]:md:min-h-[26px] min-h-[44px]"].join(" ")}
             >
               {beat.label[locale]}
             </button>
@@ -271,7 +277,8 @@ export function HudInspector({
           }
           title={replayLabel}
           aria-label={`↻ ${replayLabel}`}
-          className="obs-touch-target inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-accent/18 bg-ink-warm/[0.04] px-3 py-1 text-xs font-medium text-ink-warm transition hover:border-accent-strong/60 hover:text-ink-strong"
+          className={["obs-touch-target inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-accent/18",
+            "bg-ink-warm/[0.04] px-3 py-1 text-xs font-medium text-ink-warm transition hover:border-accent-strong/60 hover:text-ink-strong"].join(" ")}
         >
           <span aria-hidden="true">↻</span>
           <span>{replayLabel}</span>
@@ -284,7 +291,8 @@ export function HudInspector({
           aria-controls="observatory-inspector"
           aria-label={`${collapseLabel} ${consoleLabel}`}
           title={`${collapseLabel} ${consoleLabel} (C)`}
-          className="obs-touch-target inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-accent/34 bg-accent/10 px-3 py-1 text-xs font-medium text-accent-strong transition hover:border-accent-strong/75 hover:bg-accent/18 hover:text-ink-strong"
+          className={["obs-touch-target inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-accent/34 bg-accent/10 px-3",
+            "py-1 text-xs font-medium text-accent-strong transition hover:border-accent-strong/75 hover:bg-accent/18 hover:text-ink-strong"].join(" ")}
         >
           <span aria-hidden="true" className="md:hidden">▾</span>
           <span aria-hidden="true" className="hidden md:inline">›</span>

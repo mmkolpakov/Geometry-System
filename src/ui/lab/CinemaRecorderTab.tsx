@@ -1,59 +1,13 @@
 import { Download, Film, Square, Video } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import labCopy from "../../data/lab-copy.v1.json" with { type: "json" };
 import { OBSERVATORY_ACT_META } from "../../content/actMeta";
-import { useObservatoryStore, type Locale } from "../../state/observatoryStore";
+import { useObservatoryStore } from "../../state/observatoryStore";
 
 type AspectPreset = "16:9" | "9:16";
 
-const COPY: Record<
-  Locale,
-  {
-    intro: string;
-    aspect: string;
-    captions: string;
-    start: string;
-    stop: string;
-    download: string;
-    unsupported: string;
-    recording: string;
-    ready: string;
-  }
-> = {
-  ru: {
-    intro: "Запишите живой 3D-клип прямо с WebGL-холста в WebM (16:9 для YouTube/лекций или 9:16 для Shorts/Telegram).",
-    aspect: "Формат кадра",
-    captions: "Подпись главы и логотип в кадре",
-    start: "Начать запись",
-    stop: "Остановить",
-    download: "Скачать клип",
-    unsupported: "Этот браузер не поддерживает MediaRecorder для WebM-захвата.",
-    recording: "Идёт запись",
-    ready: "Клип готов к сохранению",
-  },
-  en: {
-    intro: "Capture a live 3D clip directly from the WebGL canvas as WebM (16:9 for lectures/YouTube or 9:16 for Shorts/Reels).",
-    aspect: "Frame aspect",
-    captions: "Burn chapter caption & watermark",
-    start: "Start recording",
-    stop: "Stop",
-    download: "Download clip",
-    unsupported: "MediaRecorder WebM capture is not supported in this browser.",
-    recording: "Recording",
-    ready: "Clip ready to save",
-  },
-  "zh-CN": {
-    intro: "直接从 WebGL 画布录制 3D 视频（16:9 讲座/横屏或 9:16 短视频），导出为 WebM。",
-    aspect: "画面比例",
-    captions: "叠加章节字幕与水印",
-    start: "开始录制",
-    stop: "停止录制",
-    download: "下载视频",
-    unsupported: "当前浏览器不支持 MediaRecorder WebM 录制。",
-    recording: "录制中",
-    ready: "视频已就绪",
-  },
-};
+const COPY = labCopy.cinemaRecorder;
 
 function pickRecorderMime(): string | null {
   if (typeof MediaRecorder === "undefined") return null;

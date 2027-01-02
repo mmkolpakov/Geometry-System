@@ -96,7 +96,8 @@ export function AudioControls({ compact = false }: { compact?: boolean }) {
             aria-modal="false"
             data-testid="music-deck-popover"
             aria-label={ui.audioDeckTitle}
-            className="obs-panel overscroll-contain absolute inset-x-0 top-full z-(--z-popover) mt-2 flex max-h-[min(76dvh,calc(100dvh-5rem))] w-auto flex-col overflow-hidden rounded-2xl p-3 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-76 sm:max-h-[min(560px,calc(100dvh-5rem))]"
+            className={["obs-panel overscroll-contain absolute inset-x-0 top-full z-(--z-popover) mt-2 flex max-h-[min(76dvh,calc(100dvh-5rem))] w-auto flex-col",
+              "overflow-hidden rounded-2xl p-3 text-xs text-ink-primary shadow-2xl sm:left-auto sm:right-0 sm:w-76 sm:max-h-[min(560px,calc(100dvh-5rem))]"].join(" ")}
           >
             <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
               <span className="font-semibold tracking-wider uppercase text-amber">

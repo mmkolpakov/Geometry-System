@@ -295,11 +295,13 @@ export function SagaMapOverlay() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={arch.sagaSearch}
               aria-label={arch.sagaSearch}
-              className="w-full rounded-xl border border-accent/18 bg-panel-raised py-2 pl-9 pr-9 text-base md:text-label text-ink-warm placeholder:text-ink-warm-muted focus:border-accent-strong/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong/55"
+              className={["w-full rounded-xl border border-accent/18 bg-panel-raised py-2 pl-9 pr-9 text-base md:text-label text-ink-warm",
+                "placeholder:text-ink-warm-muted focus:border-accent-strong/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong/55"].join(" ")}
             />
             <kbd
               aria-hidden="true"
-              className="obs-kbd-hint pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 items-center justify-center rounded border border-accent/20 bg-accent/8 px-1.5 py-0.5 font-mono-tabular text-micro leading-none text-ink-warm-muted md:inline-flex"
+              className={["obs-kbd-hint pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 items-center justify-center rounded",
+                "border border-accent/20 bg-accent/8 px-1.5 py-0.5 font-mono-tabular text-micro leading-none text-ink-warm-muted md:inline-flex"].join(" ")}
             >
               /
             </kbd>
@@ -454,7 +456,8 @@ export function SagaMapOverlay() {
                             applyStoryBeatQuery(beat.query, focusedAct.id);
                             closeModal();
                           }}
-                          className="rounded-lg border border-accent/22 bg-accent/8 px-2.5 py-1 text-caption font-medium text-ink-warm transition hover:border-accent-strong/65 hover:bg-accent/18 hover:text-ink-strong"
+                          className={["rounded-lg border border-accent/22 bg-accent/8 px-2.5 py-1 text-caption font-medium",
+                            "text-ink-warm transition hover:border-accent-strong/65 hover:bg-accent/18 hover:text-ink-strong"].join(" ")}
                         >
                           {beat.label[locale]}
                         </button>
@@ -468,7 +471,8 @@ export function SagaMapOverlay() {
                 type="button"
                 data-testid="saga-map-open-cta"
                 onClick={() => navigateToAct(focusedAct.id)}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-cta-warm px-5 py-2.5 text-label font-semibold text-cta-ink shadow-[0_8px_24px] shadow-black/45 transition hover:bg-ink-strong"
+                className={["inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-cta-warm px-5 py-2.5",
+                  "text-label font-semibold text-cta-ink shadow-[0_8px_24px] shadow-black/45 transition hover:bg-ink-strong"].join(" ")}
               >
                 <span>{arch.sagaOpen}</span>
                 <ArrowRight size={15} aria-hidden="true" />

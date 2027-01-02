@@ -121,7 +121,8 @@ export function TomokoNarratorPanel() {
       data-hud-role="tomoko"
       data-testid="tomoko-narrator-panel"
       aria-label={tomokoUi.name}
-      className="obs-panel bg-canvas/95 pointer-events-auto mt-auto flex h-auto max-h-[31.9dvh] w-full min-h-0 min-w-0 max-w-full flex-col overflow-y-auto rounded-sharp border-amber/30 p-3 text-ink-primary md:w-[356px]"
+      className={["obs-panel bg-canvas/95 pointer-events-auto mt-auto flex h-auto max-h-[31.9dvh] w-full min-h-0",
+        "min-w-0 max-w-full flex-col overflow-y-auto rounded-sharp border-amber/30 p-3 text-ink-primary md:w-[356px]"].join(" ")}
     >
       {/* Living Museum 4:5 Portrait + Persona Header (zero AI circle, zero animate-pulse) */}
       <div className="flex shrink-0 items-center gap-3.5">
@@ -210,7 +211,8 @@ export function TomokoNarratorPanel() {
       {/* Scrollable Narration Body: Flat Editorial Column (Zero Nested Box Soup) */}
       <div
         tabIndex={0}
-        className="obs-scroll mt-2 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-2 pr-1 text-label leading-relaxed text-ink-primary focus-visible:outline-2 focus-visible:outline-amber"
+        className={["obs-scroll mt-2 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-2 pr-1",
+          "text-label leading-relaxed text-ink-primary focus-visible:outline-2 focus-visible:outline-amber"].join(" ")}
       >
         {/* Calm Museum Audio-Guide Strip (or Silent Scene Note indicator when viewing a hint) */}
         <div className="flex items-center justify-between gap-2 text-micro font-mono-tabular text-ink-secondary">
@@ -289,7 +291,8 @@ export function TomokoNarratorPanel() {
                   setTomokoOpen(false);
                 }
               }}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber/45 bg-amber/14 px-2.5 py-1 text-caption font-medium text-amber-bright transition hover:bg-amber/24"
+              className={["mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber/45",
+                "bg-amber/14 px-2.5 py-1 text-caption font-medium text-amber-bright transition hover:bg-amber/24"].join(" ")}
             >
               <Eye size={12} aria-hidden="true" />
               <span>{tomokoUi.showAction}</span>
@@ -416,7 +419,8 @@ export function TomokoNarratorPanel() {
             aria-expanded={!hudCollapsed}
             aria-label={`${consoleLabel} (C)`}
             title={`${consoleLabel} (C)`}
-            className="obs-touch-target inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-accent/35 bg-accent/8 px-2.5 py-1 text-caption text-accent-strong transition hover:border-accent/70 hover:text-white"
+            className={["obs-touch-target inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-accent/35",
+              "bg-accent/8 px-2.5 py-1 text-caption text-accent-strong transition hover:border-accent/70 hover:text-white"].join(" ")}
           >
             <SlidersHorizontal size={12} aria-hidden="true" className="hidden shrink-0 md:inline" />
             <span aria-hidden="true" className="md:hidden">⌃</span>

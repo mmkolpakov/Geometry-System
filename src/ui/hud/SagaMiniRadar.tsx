@@ -32,7 +32,8 @@ export function SagaMiniRadar() {
       title={ariaLabel}
       className="pointer-events-auto group hidden lg:flex flex-col items-center gap-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-bright"
     >
-      <span className="relative flex h-[86px] w-[86px] items-center justify-center overflow-hidden rounded-full border border-accent/30 bg-panel-sunken/92 shadow-[0_12px_32px] shadow-black/68 transition group-hover:border-accent-strong/70">
+      <span className={["relative flex h-[86px] w-[86px] items-center justify-center overflow-hidden rounded-full border",
+        "border-accent/30 bg-panel-sunken/92 shadow-[0_12px_32px] shadow-black/68 transition group-hover:border-accent-strong/70"].join(" ")}>
         <svg
           viewBox="64 -10 432 372"
           aria-hidden="true"
@@ -125,7 +126,8 @@ export function SagaMiniRadar() {
           })}
         </svg>
       </span>
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/20 bg-panel-bar/88 px-2.5 py-0.5 font-mono-tabular text-micro leading-none text-ink-warm shadow-md">
+      <span className={["inline-flex items-center gap-1.5 rounded-full border border-accent/20",
+        "bg-panel-bar/88 px-2.5 py-0.5 font-mono-tabular text-micro leading-none text-ink-warm shadow-md"].join(" ")}>
         <span className="text-accent-strong">{label}</span>
         <span className="text-ink-warm-muted">{currentNode.code}</span>
         <kbd className="rounded border border-accent/24 bg-accent/10 px-1 text-micro text-accent-strong">

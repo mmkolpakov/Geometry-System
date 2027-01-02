@@ -101,8 +101,10 @@ export function updateAuRod(
   const pixelsPerWorld = viewportH / (2 * halfHeight);
   const rodWidthPx = Math.min(ROD_WIDTH_PX, Math.max(80, viewportW - MOBILE_ROD_INSET_PX * 2));
   const centerPx = viewportW < 600 ? viewportW * 0.5 : ROD_CENTER_X_PX;
-  const unitWidthPx = 140;
-  const zeroWidthPx = 24;
+  const unitSprite = root.getObjectByName("metrology:auRodLabel:unit") as THREE.Sprite | undefined;
+  const zeroSprite = root.getObjectByName("metrology:auRodLabel:zero") as THREE.Sprite | undefined;
+  const unitWidthPx = Number(unitSprite?.userData.pixelW ?? 140);
+  const zeroWidthPx = Number(zeroSprite?.userData.pixelW ?? 24);
   const zeroCenterPx = Math.max(
     VIEWPORT_MARGIN_PX + zeroWidthPx * 0.5,
     centerPx - rodWidthPx * 0.5,
@@ -178,7 +180,7 @@ function syncAuRodLabels(root: THREE.Object3D, locale: Locale): void {
       sprite.renderOrder = 1001;
       root.add(sprite);
     }
-    if (sprite.userData.text === spec.text) continue;
+     if (sprite.userData.text === spec.text) continue;
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d")!;
     context.font = font;
@@ -207,7 +209,9 @@ function syncAuRodLabels(root: THREE.Object3D, locale: Locale): void {
     material.map = texture;
     material.needsUpdate = true;
      const rodWidthPx = Number(root.userData.rodWidthPx ?? ROD_WIDTH_PX);
-     sprite.scale.set(width / rodWidthPx, height / rodWidthPx, 1);
+      sprite.userData.pixelW = width;
+      sprite.userData.pixelH = height;
+      sprite.scale.set(width / rodWidthPx, height / rodWidthPx, 1);
     sprite.userData.text = spec.text;
   }
 }
@@ -231,7 +235,9 @@ function ensureAuRodLabels(
       root.add(sprite);
     }
     sprite.position.set(centers?.[id] ?? (id === "zero" ? -0.5 : 0.5), AU_LABEL_Y, 0);
-    sprite.scale.set(widthPx / rodWidthPx, 24 / rodWidthPx, 1);
+    sprite.userData.pixelW = Number(sprite.userData.pixelW ?? widthPx);
+    sprite.userData.pixelH = Number(sprite.userData.pixelH ?? 24);
+    sprite.scale.set(sprite.userData.pixelW / rodWidthPx, sprite.userData.pixelH / rodWidthPx, 1);
   }
 }
 

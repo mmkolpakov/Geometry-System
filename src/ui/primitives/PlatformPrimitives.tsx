@@ -39,14 +39,21 @@ export function ModalDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const backdropDownRef = useRef(false);
+  const programmaticCloseRef = useRef(false);
+  const dialogWasOpenRef = useRef(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (!open) {
-      if (dialog.open) dialog.close();
+      if (dialog.open) {
+        programmaticCloseRef.current = true;
+        dialog.close();
+      }
       return;
     }
+    programmaticCloseRef.current = false;
+    dialogWasOpenRef.current = true;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     if (!dialog.open) {
       dialog.showModal?.();
@@ -54,8 +61,10 @@ export function ModalDialog({
     }
     dialog.focus({ preventScroll: true });
     return () => {
-      if (dialog.open) dialog.close();
-      else dialog.removeAttribute("open");
+      if (dialog.open) {
+        programmaticCloseRef.current = true;
+        dialog.close();
+      } else dialog.removeAttribute("open");
       previousFocusRef.current?.focus?.({ preventScroll: true });
       previousFocusRef.current = null;
     };
@@ -73,12 +82,22 @@ export function ModalDialog({
         event.preventDefault();
         onClose();
       }}
-      onClose={onClose}
+      onClose={() => {
+        if (programmaticCloseRef.current) {
+          programmaticCloseRef.current = false;
+          return;
+        }
+        if (dialogWasOpenRef.current) {
+          dialogWasOpenRef.current = false;
+          onClose();
+        }
+      }}
       onPointerDown={(event) => {
         backdropDownRef.current = event.target === event.currentTarget;
       }}
       onClick={(event) => {
-        const closeBackdrop = backdropDownRef.current && event.target === event.currentTarget;
+        const closeBackdrop =
+          backdropDownRef.current && event.target === event.currentTarget;
         backdropDownRef.current = false;
         if (closeBackdrop) onClose();
       }}
@@ -172,13 +191,28 @@ export function AdvancedDetails({
   children: ReactNode;
 }) {
   return (
-    <details data-testid="console-advanced-details" className="obs-advanced-details border-t border-white/10 pt-2.5">
-      <summary className="obs-advanced-summary flex cursor-pointer select-none items-center justify-between gap-2 text-micro font-medium text-ink-secondary transition hover:text-ink-primary">
+    <details
+      data-testid="console-advanced-details"
+      className="obs-advanced-details border-t border-white/10 pt-2.5"
+    >
+      <summary className={["obs-advanced-summary flex cursor-pointer select-none items-center",
+        "justify-between gap-2 text-micro font-medium text-ink-secondary transition hover:text-ink-primary"].join(" ")}>
         <span>
           {SUMMARY_LABELS[locale]}{" "}
-          {count !== undefined && <span aria-hidden="true" className="ml-1 font-mono-tabular text-micro text-ink-muted">({count})</span>}
+          {count !== undefined && (
+            <span
+              aria-hidden="true"
+              className="ml-1 font-mono-tabular text-micro text-ink-muted"
+            >
+              ({count})
+            </span>
+          )}
         </span>
-        <ChevronDown aria-hidden="true" size={14} className="obs-advanced-chevron text-ink-muted" />
+        <ChevronDown
+          aria-hidden="true"
+          size={14}
+          className="obs-advanced-chevron text-ink-muted"
+        />
       </summary>
       <div className="mt-2.5 space-y-3">{children}</div>
     </details>
@@ -218,9 +252,12 @@ export function SliderControl({
 }) {
   const panelRef = useRef<HTMLElement | null>(null);
   const valColor = tone === "cyan" ? "text-cyan" : "text-amber";
-  useEffect(() => () => {
-    if (panelRef.current) delete panelRef.current.dataset.sliderDragging;
-  }, []);
+  useEffect(
+    () => () => {
+      if (panelRef.current) delete panelRef.current.dataset.sliderDragging;
+    },
+    [],
+  );
   const release = () => {
     if (panelRef.current) delete panelRef.current.dataset.sliderDragging;
     window.removeEventListener("pointerup", release);
@@ -228,22 +265,35 @@ export function SliderControl({
     window.removeEventListener("blur", release);
   };
   const handlePointerDown = (event: React.PointerEvent<HTMLInputElement>) => {
-    panelRef.current = event.currentTarget.closest('[data-hud-role="inspector"]') as HTMLElement | null;
+    panelRef.current = event.currentTarget.closest(
+      '[data-hud-role="inspector"]',
+    ) as HTMLElement | null;
     if (!panelRef.current) return;
     panelRef.current.dataset.sliderDragging = "true";
-    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* synthetic pointer events */ }
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* synthetic pointer events */
+    }
     release();
     panelRef.current.dataset.sliderDragging = "true";
     window.addEventListener("pointerup", release);
     window.addEventListener("pointercancel", release);
     window.addEventListener("blur", release);
   };
-  const handleInputChange = (raw: number) => onChange(zeroSnapTolerance > 0 && Math.abs(raw) <= zeroSnapTolerance ? 0 : raw);
+  const handleInputChange = (raw: number) =>
+    onChange(
+      zeroSnapTolerance > 0 && Math.abs(raw) <= zeroSnapTolerance ? 0 : raw,
+    );
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-2 text-xs text-ink-secondary">
         <span className="min-w-0 leading-snug">{label}</span>
-        <span className={`shrink-0 font-mono-tabular ${valColor} ${valueClassName}`}>{valueText}</span>
+        <span
+          className={`shrink-0 font-mono-tabular ${valColor} ${valueClassName}`}
+        >
+          {valueText}
+        </span>
       </div>
       <input
         type="range"
@@ -261,8 +311,18 @@ export function SliderControl({
       {marks && marks.length > 0 && (
         <div className="mt-1 flex items-center justify-between gap-1 font-mono-tabular text-micro text-ink-secondary">
           {marks.map((mark) => {
-            const active = Math.abs(value - mark.value) <= Math.max(step * 0.55, 0.01);
-            return <button key={mark.label} type="button" onClick={() => onChange(mark.value)} className={`rounded px-1.5 py-0.5 transition hover:bg-white/10 hover:text-white ${active ? `${valColor} font-semibold` : "text-ink-secondary"}`}>{mark.label}</button>;
+            const active =
+              Math.abs(value - mark.value) <= Math.max(step * 0.55, 0.01);
+            return (
+              <button
+                key={mark.label}
+                type="button"
+                onClick={() => onChange(mark.value)}
+                className={`rounded px-1.5 py-0.5 transition hover:bg-white/10 hover:text-white ${active ? `${valColor} font-semibold` : "text-ink-secondary"}`}
+              >
+                {mark.label}
+              </button>
+            );
           })}
         </div>
       )}
@@ -271,6 +331,41 @@ export function SliderControl({
   );
 }
 
-export function Popover({ open, children, ...props }: React.HTMLAttributes<HTMLDivElement> & { open: boolean }) {
-  return open ? <div {...props} popover="manual">{children}</div> : null;
+export function Popover({
+  open,
+  children,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { open: boolean }) {
+  const popoverRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = popoverRef.current as
+      | (HTMLDivElement & {
+          showPopover?: () => void;
+          hidePopover?: () => void;
+        })
+      | null;
+    if (!element) return;
+    if (open) {
+      if (typeof element.showPopover === "function") {
+        try {
+          element.showPopover();
+        } catch {
+          element.removeAttribute("popover");
+        }
+      } else {
+        element.removeAttribute("popover");
+      }
+    } else if (typeof element.hidePopover === "function") {
+      try {
+        element.hidePopover();
+      } catch {
+        element.removeAttribute("popover");
+      }
+    }
+  }, [open]);
+  return open ? (
+    <div ref={popoverRef} {...props} data-popover="manual">
+      {children}
+    </div>
+  ) : null;
 }

@@ -144,7 +144,9 @@ export function CompactScaleReadout({ className = "" }: { className?: string }) 
       break;
     }
     case "three-suns":
-      readout = `1 ${ui.scaleUnitLabel} ≈ ${formatNum(presetModelAuPerUnit(triplePreset), 2, locale)} ${ui.units.au} · ${formatEarthDuration(simTime * presetDaysPerSimUnit(triplePreset), locale)}`;
+      readout =
+        `1 ${ui.scaleUnitLabel} ≈ ${formatNum(presetModelAuPerUnit(triplePreset), 2, locale)} ` +
+        `${ui.units.au} · ${formatEarthDuration(simTime * presetDaysPerSimUnit(triplePreset), locale)}`;
       break;
     case "surface-sky": {
       const solUnit = ui.archAudit.solUnit;
